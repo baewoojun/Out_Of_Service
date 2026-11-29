@@ -337,11 +337,11 @@ namespace LotteWorld.MagicIsland
             {"roof", new Color(.30f,.28f,.30f)}, {"door", new Color(.10f,.09f,.08f)},
             {"ground", new Color(.66f,.61f,.50f)}, {"road", new Color(.80f,.72f,.57f)}, {"plaza", new Color(.75f,.66f,.50f)},
             {"lawn", new Color(.36f,.48f,.28f)}, {"water", new Color(.20f,.32f,.38f)},
-            {"lakewater", new Color(.20f,.32f,.38f)}, {"bed", new Color(.16f,.18f,.17f)}, {"lakeside", new Color(.33f,.42f,.27f)}, {"wall", new Color(.42f,.40f,.37f)}, {"rail", new Color(.12f,.12f,.13f)},
+            {"lakewater", new Color(.20f,.32f,.38f)}, {"bed", new Color(.16f,.18f,.17f)}, {"lakeside", new Color(.62f,.59f,.53f)}, {"wall", new Color(.42f,.40f,.37f)}, {"rail", new Color(.12f,.12f,.13f)},
             {"lamp", new Color(.15f,.15f,.16f)}, {"bench", new Color(.40f,.27f,.15f)}, {"bin", new Color(.20f,.24f,.20f)} };
         // 바닥은 옛 야외맵 이어지는 텍스처 재질이 있으면 그걸 씀
         static readonly Dictionary<string, string> Existing = new Dictionary<string, string> {
-            {"ground", "MI_Paving"}, {"road", "MI_PavingDark"}, {"plaza", "MI_StoneGrey"}, {"lawn", "MI_Grass"}, {"water", "MI_Water"}, {"lakewater", "MI_Water"}, {"bed", "MI_LakeBed"}, {"lakeside", "MI_GrassDark"}, {"wall", "MI_StoneDark"} };
+            {"ground", "MI_Paving"}, {"road", "MI_PavingDark"}, {"plaza", "MI_StoneGrey"}, {"lawn", "MI_Grass"}, {"water", "MI_Water"}, {"lakewater", "MI_Water"}, {"bed", "MI_LakeBed"}, {"lakeside", "MI_Paving"}, {"wall", "MI_StoneDark"} };
         static readonly Dictionary<string, Material> MatCache = new Dictionary<string, Material>();
         static Material Mat(string key)
         {
@@ -388,12 +388,26 @@ namespace LotteWorld.MagicIsland
             }
             Done(string.Format("섬 둘레 옹벽 삼각형 {0}, 난간 삼각형 {1}", wt, rt));
         }
+        // CopySerialized 는 메모리 값만 바꾸고 그래픽 버퍼가 옛 모양으로 남는 일이 있어서(11/29: 난간·호숫가가 '그대로' 보임) 배열을 직접 다시 넣음
+        static void CopyMesh(Mesh src, Mesh dst)
+        {
+            dst.Clear();
+            dst.indexFormat = src.indexFormat;
+            dst.vertices = src.vertices;
+            if (src.normals != null && src.normals.Length == src.vertexCount) dst.normals = src.normals;
+            if (src.uv != null && src.uv.Length == src.vertexCount) dst.uv = src.uv;
+            if (src.tangents != null && src.tangents.Length == src.vertexCount) dst.tangents = src.tangents;
+            dst.triangles = src.triangles;
+            dst.RecalculateBounds();
+            dst.UploadMeshData(false);
+            EditorUtility.SetDirty(dst);
+        }
         static void Save(Mesh mesh, Transform grp, string matKey, bool collider)
         {
             Directory.CreateDirectory(MeshDir);
             string path = MeshDir + "/" + mesh.name + ".asset";
             var oldMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (oldMesh != null) { EditorUtility.CopySerialized(mesh, oldMesh); mesh = oldMesh; } else AssetDatabase.CreateAsset(mesh, path);
+            if (oldMesh != null) { CopyMesh(mesh, oldMesh); mesh = oldMesh; } else AssetDatabase.CreateAsset(mesh, path);
             var go = new GameObject(mesh.name.Replace("MIv7_", ""));
             go.transform.SetParent(grp, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -523,7 +537,7 @@ namespace LotteWorld.MagicIsland
                 mesh.RecalculateBounds(); mesh.RecalculateTangents();
                 string path = MeshDir + "/MIv7_" + md.name + ".asset";
                 var oldMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                if (oldMesh != null) { EditorUtility.CopySerialized(mesh, oldMesh); mesh = oldMesh; } else AssetDatabase.CreateAsset(mesh, path);
+                if (oldMesh != null) { CopyMesh(mesh, oldMesh); mesh = oldMesh; } else AssetDatabase.CreateAsset(mesh, path);
                 var go = new GameObject(md.name);
                 go.transform.SetParent(grp, false); go.transform.localPosition = new Vector3(0, md.y, 0);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;

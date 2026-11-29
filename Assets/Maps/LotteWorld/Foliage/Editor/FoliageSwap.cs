@@ -93,6 +93,23 @@ namespace LotteWorld.Look
                     if (n == "Static_PalmTrunk") { cr = new Rule(false, "Tree_Palm_A", "Tree_Palm_B"); minH = 2.5f; refFrac = 0.92f; hide = "Static_PalmLeaf"; }
                     else if (n.EndsWith("_Static_G_Trunk")) { cr = new Rule(false, "Tree_Dead_A", "Tree_Dead_B"); minH = 1.5f; refFrac = 0.62f; }
                     else if (n.EndsWith("_FD2_Bark")) { cr = new Rule(false, "Tree_Dead37_A", "Tree_Dead37_B"); minH = 1.0f; hide = "_FD3_DeadLeaf"; }
+                    // 3b) 놀이기구 FBX 안 덤불(40·41·19)·담쟁이(40·19) — 11/29
+                    string bushVar = n.EndsWith("_Static_STX_Bush") || n.EndsWith("_Static_STX_Leaves") ? "Bush_Green" : (n.EndsWith("_Static_C19_deadbush") ? "Bush_Autumn" : null);
+                    bool ivy = n.EndsWith("_Static_STX_Ivy") || n.EndsWith("_Static_C19_ivy") || n.EndsWith("_Static_C19_ivy2");
+                    if (bushVar != null || ivy)
+                    {
+                        var cl = Clusters(mf.sharedMesh, t.localToWorldMatrix);
+                        if (cl.Count == 0) { Debug.LogWarning("[Foliage] 덩어리를 못 나눔(메시 읽기 불가? 메뉴 한 번 더): " + Path(t)); continue; }
+                        Bounds hostB; Transform host = t.parent != null ? t.parent : t; RendBounds(host.GetComponentsInChildren<Renderer>(false), out hostB);
+                        foreach (var pts in cl)
+                        {
+                            if (bushVar != null) { Bounds b = new Bounds(pts[0], Vector3.zero); foreach (var q in pts) b.Encapsulate(q); if (b.size.y < 0.25f) continue; Place(new Rule(false, bushVar), b, getParent(), null); }
+                            else PlaceIvy(pts, hostB.center, getParent());
+                            Add(count, n); total++;
+                        }
+                        Undo.RecordObject(rr, "Foliage swap"); rr.enabled = false;
+                        continue;
+                    }
                     if (cr != null)
                     {
                         List<Bounds> comps = Components(mf.sharedMesh, t.localToWorldMatrix, minH);
@@ -138,7 +155,8 @@ namespace LotteWorld.Look
                         GameObject src = PrefabUtility.IsAnyPrefabInstanceRoot(go) ? PrefabUtility.GetCorrespondingObjectFromSource(go) : null;
                         if (!go.activeSelf && ((src != null && PrefabRules.ContainsKey(src.name)) || (PrefabUtility.IsAnyPrefabInstanceRoot(go) && PrefabRules.ContainsKey(b))))
                         { Undo.RecordObject(go, "Foliage revert"); go.SetActive(true); back++; continue; }
-                        bool mesh = DecoTree.IsMatch(n) || n == "Deco_RoundBed_Tree" || HasDecoTreeParent(t) || n == "Static_PalmTrunk" || n == "Static_PalmLeaf" || n.EndsWith("_Static_G_Trunk") || n.EndsWith("_FD2_Bark") || n.EndsWith("_FD3_DeadLeaf") || n.Contains("ARC_Spirit");
+                        bool mesh = DecoTree.IsMatch(n) || n == "Deco_RoundBed_Tree" || HasDecoTreeParent(t) || n == "Static_PalmTrunk" || n == "Static_PalmLeaf" || n.EndsWith("_Static_G_Trunk") || n.EndsWith("_FD2_Bark") || n.EndsWith("_FD3_DeadLeaf") || n.Contains("ARC_Spirit")
+                            || n.EndsWith("_Static_STX_Bush") || n.EndsWith("_Static_STX_Leaves") || n.EndsWith("_Static_C19_deadbush") || n.EndsWith("_Static_STX_Ivy") || n.EndsWith("_Static_C19_ivy") || n.EndsWith("_Static_C19_ivy2");
                         if (mesh) { Renderer rr = go.GetComponent<Renderer>(); if (rr != null && !rr.enabled) { Undo.RecordObject(rr, "Foliage revert"); rr.enabled = true; back++; } }
                     }
                 }
@@ -192,6 +210,75 @@ namespace LotteWorld.Look
             foreach (Transform c in inst.GetComponentsInChildren<Transform>(true)) if (c.name.EndsWith("_Pit")) c.gameObject.SetActive(rule.Pit);
             LODGroup lg = inst.GetComponent<LODGroup>(); if (lg != null) lg.RecalculateBounds();
             Undo.RegisterCreatedObjectUndo(inst, "Foliage swap");
+        }
+
+        /// <summary>이어진 덩어리를 만든 뒤, 경계 상자가 겹치는(5 cm) 덩어리끼리 다시 묶음 (잎 카드 여러 장 = 덤불 하나). 월드 점 목록</summary>
+        static List<List<Vector3>> Clusters(Mesh mesh, Matrix4x4 l2w)
+        {
+            var res = new List<List<Vector3>>(); Vector3[] vs; int[] tr;
+            try { vs = mesh.vertices; tr = mesh.triangles; } catch { vs = null; tr = null; }
+            if (vs == null || vs.Length == 0 || tr == null || tr.Length == 0)
+            {
+                string ap = AssetDatabase.GetAssetPath(mesh); var mi = AssetImporter.GetAtPath(ap) as ModelImporter;
+                if (mi != null && !mi.isReadable) { mi.isReadable = true; mi.SaveAndReimport(); }
+                return res;
+            }
+            int n = vs.Length; int[] par = new int[n]; for (int i = 0; i < n; i++) par[i] = i;
+            System.Func<int, int> find = null; find = x => { while (par[x] != x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+            var weld = new Dictionary<Vector3Int, int>();
+            for (int i = 0; i < n; i++)
+            {
+                var k = new Vector3Int(Mathf.RoundToInt(vs[i].x * 500f), Mathf.RoundToInt(vs[i].y * 500f), Mathf.RoundToInt(vs[i].z * 500f)); int j;
+                if (weld.TryGetValue(k, out j)) par[find(i)] = find(j); else weld[k] = i;
+            }
+            for (int i = 0; i < tr.Length; i += 3) { int a = find(tr[i]), b = find(tr[i + 1]), c = find(tr[i + 2]); par[b] = a; par[find(c)] = a; }
+            var groups = new Dictionary<int, List<Vector3>>();
+            for (int i = 0; i < n; i++) { int r = find(i); List<Vector3> L; if (!groups.TryGetValue(r, out L)) groups[r] = L = new List<Vector3>(); L.Add(l2w.MultiplyPoint3x4(vs[i])); }
+            var cl = new List<KeyValuePair<Bounds, List<Vector3>>>();
+            foreach (var L in groups.Values) { Bounds b = new Bounds(L[0], Vector3.zero); foreach (var q in L) b.Encapsulate(q); cl.Add(new KeyValuePair<Bounds, List<Vector3>>(b, L)); }
+            bool merged = true;
+            while (merged)
+            {
+                merged = false;
+                for (int i = 0; i < cl.Count && !merged; i++)
+                    for (int j = i + 1; j < cl.Count; j++)
+                    {
+                        Bounds a = cl[i].Key; a.Expand(0.1f);
+                        if (!a.Intersects(cl[j].Key)) continue;
+                        Bounds m = cl[i].Key; m.Encapsulate(cl[j].Key); var L = cl[i].Value; L.AddRange(cl[j].Value);
+                        cl[i] = new KeyValuePair<Bounds, List<Vector3>>(m, L); cl.RemoveAt(j); merged = true; break;
+                    }
+            }
+            foreach (var kv in cl) res.Add(kv.Value);
+            return res;
+        }
+
+        /// <summary>담쟁이 덩어리 하나 → Ivy_4x3 판(넓이 4.4, 높이 4.1)을 벽 방향(점들의 주축)으로 세움. 길면 여러 장</summary>
+        static void PlaceIvy(List<Vector3> pts, Vector3 hostCenter, Transform parent)
+        {
+            GameObject pf = Prefab("Ivy_4x3"); if (pf == null || pts.Count < 3) return;
+            Vector3 c = Vector3.zero; float y0 = float.MaxValue, y1 = float.MinValue;
+            foreach (var q in pts) { c += q; y0 = Mathf.Min(y0, q.y); y1 = Mathf.Max(y1, q.y); }
+            c /= pts.Count;
+            float sxx = 0, szz = 0, sxz = 0; foreach (var q in pts) { float dx = q.x - c.x, dz = q.z - c.z; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+            float ang = 0.5f * Mathf.Atan2(2 * sxz, sxx - szz); Vector3 ax = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
+            float u0 = float.MaxValue, u1 = float.MinValue; foreach (var q in pts) { float u = Vector3.Dot(q - c, ax); u0 = Mathf.Min(u0, u); u1 = Mathf.Max(u1, u); }
+            float L = Mathf.Max(0.3f, u1 - u0), H = Mathf.Max(0.3f, y1 - y0);
+            float s = Mathf.Clamp(H / 4.1f, 0.15f, 2.5f); int k = Mathf.Max(1, Mathf.RoundToInt(L / (4.4f * s)));
+            Vector3 outward = Vector3.Cross(Vector3.up, ax); Vector3 toC = c - hostCenter; toC.y = 0; if (Vector3.Dot(outward, toC) < 0) outward = -outward;
+            float yaw = -Mathf.Atan2(ax.z, ax.x) * Mathf.Rad2Deg;     // 로컬 X → 벽 방향
+            for (int i = 0; i < k; i++)
+            {
+                Vector3 pos = c + ax * (u0 + L * (i + 0.5f) / k); pos.y = y0;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(pf, parent.gameObject.scene); inst.transform.SetParent(parent, false);
+                Quaternion baseRot = pf.transform.rotation; Vector3 baseScale = pf.transform.localScale;
+                inst.transform.position = pos; inst.transform.localScale = baseScale * s; inst.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * baseRot;
+                Bounds b; RendBounds(inst.GetComponentsInChildren<Renderer>(true), out b);
+                Vector3 bulge = b.center - pos; bulge.y = 0;
+                if (Vector3.Dot(bulge, outward) < 0) inst.transform.rotation = Quaternion.Euler(0f, yaw + 180f, 0f) * baseRot;   // 잎이 벽 바깥쪽으로
+                LODGroup lg = inst.GetComponent<LODGroup>(); if (lg != null) lg.RecalculateBounds();
+                Undo.RegisterCreatedObjectUndo(inst, "Foliage swap");
+            }
         }
 
         /// <summary>메시를 이어진 덩어리로 나눠 월드 경계 상자 목록으로 (높이 minH 이상만)</summary>
