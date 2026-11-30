@@ -15,6 +15,8 @@ namespace OutOfService
         public float Battery { get; private set; } = 1f;
         public int DamageStacks { get; private set; }
         public int SelectedSlot { get; private set; }
+        // 놀이기구 좌석에 앉아 있는 동안 (RideSeats 가 SendMessage("SetSeated") 로 알려 줌): 시점만 돌리고 이동·중력·상호작용은 멈춘다.
+        public bool Seated { get; private set; }
         CharacterController controller;
         MarketProduct heldProduct;
         float verticalLook;
@@ -56,6 +58,7 @@ namespace OutOfService
             transform.Rotate(Vector3.up, mouse.x * 0.12f * MarketControls.Sensitivity);
             verticalLook = Mathf.Clamp(verticalLook - mouse.y * 0.12f * MarketControls.Sensitivity * MarketControls.VerticalSign, -78f, 78f);
             viewCamera.transform.localRotation = Quaternion.Euler(verticalLook, 0, 0);
+            if (Seated) return;
 
             float x = (MarketControls.Held(MarketAction.Right) ? 1 : 0) - (MarketControls.Held(MarketAction.Left) ? 1 : 0);
             float z = (MarketControls.Held(MarketAction.Forward) ? 1 : 0) - (MarketControls.Held(MarketAction.Backward) ? 1 : 0);
@@ -123,6 +126,13 @@ namespace OutOfService
                     }
                 }
             }
+        }
+
+        public void SetSeated(bool seated)
+        {
+            Seated = seated;
+            gravityVelocity = 0f;
+            if (seated && heldProduct != null) { heldProduct.Drop(viewCamera); heldProduct = null; }
         }
 
         public void SuspendInspection()

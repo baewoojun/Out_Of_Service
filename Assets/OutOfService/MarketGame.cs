@@ -8,6 +8,10 @@ namespace OutOfService
     {
         public static MarketGame Instance { get; private set; }
         public int fuses;
+        [Tooltip("탈출에 필요한 퓨즈 수")] public int fusesNeeded = 3;
+        [Tooltip("퓨즈를 주웠을 때 문구. {0} = 모은 수, {1} = 필요한 수")] public string fuseMessage = "전원 퓨즈 {0}/{1} 확보. 정문으로 돌아가라.";
+        [Tooltip("필요한 수를 다 모았을 때 문구 (비우면 fuseMessage)")] public string allFusesMessage = "";
+        public bool HasAllFuses => fuses >= fusesNeeded;
         public bool finished;
         public bool failed;
         public string message = "마감 방송이 반복된다. 출구를 열 방법을 찾아라.";
@@ -31,7 +35,7 @@ namespace OutOfService
         {
             damageFlash = Mathf.MoveTowards(damageFlash, 0f, Time.deltaTime * 0.38f);
             if (failed && !CaughtCutscene.Playing && MarketControls.Pressed(MarketAction.Restart))
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                GameFlow.Restart();   // 빌드 목록에 없는 맵(롯데월드)도 다시 열리게 경로로 연다
         }
 
         public void ShowDamage(int stacks)
@@ -43,6 +47,8 @@ namespace OutOfService
         // 사망·탈출 화면(EndScreen)이 이 두 이벤트를 받는다.
         public static event System.Action Lost;
         public static event System.Action Finished;
+        // 퓨즈를 주울 때마다 (모은 수, 필요한 수). 롯데월드는 다 모으면 놀이기구·탈출로를 켠다.
+        public static event System.Action<int, int> FuseCollected;
 
         public void Lose()
         {
@@ -75,7 +81,9 @@ namespace OutOfService
         public void CollectFuse()
         {
             fuses++;
-            Show($"전원 퓨즈 {fuses}/3 확보. 정문으로 돌아가라.", 4f);
+            string text = HasAllFuses && !string.IsNullOrEmpty(allFusesMessage) ? allFusesMessage : fuseMessage;
+            Show(string.Format(text, fuses, fusesNeeded), 5f);
+            FuseCollected?.Invoke(fuses, fusesNeeded);
         }
 
         public void Finish()
@@ -110,7 +118,7 @@ namespace OutOfService
             float hudWidth = Mathf.Min(310, Screen.width - 32);
             GUI.Box(new Rect(16, 16, hudWidth, 72), "");
             GUI.Label(new Rect(29, 20, hudWidth - 26, 30), "영업 종료", titleStyle);
-            GUI.Label(new Rect(29, 52, hudWidth - 26, 25), $"퓨즈 {fuses}/3", bodyStyle);
+            GUI.Label(new Rect(29, 52, hudWidth - 26, 25), $"퓨즈 {fuses}/{fusesNeeded}", bodyStyle);
             float barWidth = Mathf.Min(180, Screen.width * 0.18f);
             GUI.Box(new Rect(16, Screen.height - 101, barWidth + 32, 65), "");
             GUI.Label(new Rect(27, Screen.height - 96, barWidth, 23), "스태미나", bodyStyle);

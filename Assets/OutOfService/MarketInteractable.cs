@@ -23,8 +23,8 @@ namespace OutOfService
             }
             else if (kind == Kind.Exit)
             {
-                if (game.fuses >= 3) game.Finish();
-                else game.Show($"정문 전원 부족. 퓨즈가 {3 - game.fuses}개 더 필요하다.", 4f);
+                if (game.HasAllFuses) game.Finish();
+                else game.Show($"정문 전원 부족. 퓨즈가 {game.fusesNeeded - game.fuses}개 더 필요하다.", 4f);
             }
             else if (kind == Kind.Battery)
             {

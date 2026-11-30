@@ -1,0 +1,263 @@
+// LWGameplaySetup.cs — 롯데월드 맵을 플레이할 수 있게 놓기 (마켓 맵의 플레이어·게임 관리자·괴물·사망/탈출 화면 재사용)
+// 메뉴 Tools > LotteWorld > Gameplay >
+//   1 플레이어 프리팹 만들기   Scenes/MarketPrototype_v7 의 플레이어(MarketPlayer)를 Gameplay/Prefabs/LW_Player.prefab 로 복사
+//                              + Tag Player + LWDeathJudge(물·추락·맵 밖 사망). 퓨즈 프리팹 LW_Fuse.prefab 도 만듦
+//   2 게임 놓기               Map3_LotteWorld 에 LW_Gameplay 를 새로 만듦 (다시 누르면 LW_Gameplay 만 지우고 새로):
+//                              플레이어(PlayerSpawn 자리) / 게임 관리자(MarketGame + LWGame) / 퓨즈 3개 /
+//                              A11 지하 계단 탈출 셔터(LWEscapeGate) / 토끼 괴물 3마리(LWMonster)
+//                              씬의 MainCamera·Flashlight(LotteWorldFlashlight)는 끔 (플레이어 것이 대신함)
+//                              매직아일랜드 호수·석호·아틀란티스 물에 WaterSurface (빠짐 판정용)
+//                              어드벤처 기구 4개에 탑승(RideSeats) 붙이기 (RidesParkSetup.AddSeats)
+// 퓨즈·괴물 자리는 아래 배열. 옮기고 싶으면 씬에서 직접 옮겨도 됨 (단, 2 를 다시 누르면 배열 자리로 돌아감).
+// 씬 저장은 직접 (Ctrl+S). Undo 됨.
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.Linq;
+using BunnyMonsterKit;
+using LotteWorld.Rides;
+using LotteWorld.Sound;
+using OutOfService;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace LotteWorld.Gameplay.EditorTools
+{
+    public static class LWGameplaySetup
+    {
+        const string Menu = "Tools/LotteWorld/Gameplay/";
+        const string Dir = "Assets/Maps/LotteWorld/Gameplay";
+        const string PrefabDir = Dir + "/Prefabs";
+        const string MatDir = Dir + "/Materials";
+        const string PlayerPrefab = PrefabDir + "/LW_Player.prefab";
+        const string FusePrefab = PrefabDir + "/LW_Fuse.prefab";
+        const string MarketScene = "Assets/Scenes/MarketPrototype_v7.unity";
+        const string BunnyPrefab = "Assets/OutOfService/Monsters/BunnyMonster/BunnyMonster.prefab";
+        const string LotteScene = "Map3_LotteWorld";
+        const string RootName = "LW_Gameplay";
+
+        // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 1·2 어드벤처(회전목마 남쪽, 해적선 북쪽), 3 매직아일랜드 남서쪽 정원
+        static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-205.9f, 194.3f) };
+        // 괴물 자리 (x, z, 나타나는 퓨즈 수). 1 어드벤처 서쪽 처음부터, 2 매직아일랜드 가운데 퓨즈 1개부터, 3 탈출로 근처 퓨즈 3개부터
+        static readonly Vector3[] MonsterSpots = { new Vector3(-60f, 20f, 0), new Vector3(-150f, 240f, 1), new Vector3(60f, -20f, 3) };
+
+        // ------------------------------------------------------------------ 1
+        [MenuItem(Menu + "1 플레이어·퓨즈 프리팹 만들기", false, 1)]
+        public static void BuildPrefabs()
+        {
+            System.IO.Directory.CreateDirectory(PrefabDir); System.IO.Directory.CreateDirectory(MatDir);
+            BuildPlayerPrefab();
+            BuildFusePrefab();
+            AssetDatabase.SaveAssets();
+        }
+
+        static void BuildPlayerPrefab()
+        {
+            var opened = EditorSceneManager.OpenScene(MarketScene, OpenSceneMode.Additive);
+            try
+            {
+                var src = opened.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MarketPlayer>(true)).FirstOrDefault();
+                if (src == null) { Debug.LogError("[LW Gameplay] " + MarketScene + " 에 MarketPlayer 가 없음"); return; }
+                var copy = Object.Instantiate(src.gameObject);
+                copy.name = "LW_Player";
+                SceneManager.MoveGameObjectToScene(copy, opened);
+                copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                copy.tag = "Player";
+                if (!copy.GetComponent<LWDeathJudge>()) copy.AddComponent<LWDeathJudge>();
+                PrefabUtility.SaveAsPrefabAsset(copy, PlayerPrefab);
+                Object.DestroyImmediate(copy);
+                Debug.Log("[LW Gameplay] 플레이어 프리팹: " + PlayerPrefab + " (원본: " + src.name + ")");
+            }
+            finally { EditorSceneManager.CloseScene(opened, true); }
+        }
+
+        static Material Mat(string name, Color baseColor, Color emission, float metal, float smooth)
+        {
+            string path = MatDir + "/" + name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", baseColor); m.SetFloat("_Metallic", metal); m.SetFloat("_Smoothness", smooth);
+            if (emission.maxColorComponent > 0f) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static GameObject Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false); g.transform.localPosition = pos; g.transform.localScale = scale;
+            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return g;
+        }
+
+        static void BuildFusePrefab()
+        {
+            var glass = Mat("LW_FuseGlass", new Color(1f, 0.55f, 0.1f, 1f), new Color(3.2f, 1.4f, 0.2f), 0f, 0.85f);
+            var cap = Mat("LW_FuseCap", new Color(0.75f, 0.72f, 0.65f), Color.black, 1f, 0.6f);
+            var root = new GameObject("LW_Fuse");
+            var visual = new GameObject("Visual").transform; visual.SetParent(root.transform, false); visual.localPosition = new Vector3(0, 1.0f, 0);
+            Part(PrimitiveType.Cylinder, visual, Vector3.zero, new Vector3(0.16f, 0.16f, 0.16f), glass);
+            Part(PrimitiveType.Cylinder, visual, new Vector3(0, 0.19f, 0), new Vector3(0.19f, 0.04f, 0.19f), cap);
+            Part(PrimitiveType.Cylinder, visual, new Vector3(0, -0.19f, 0), new Vector3(0.19f, 0.04f, 0.19f), cap);
+            var lg = new GameObject("Glow").AddComponent<Light>(); lg.transform.SetParent(visual, false);
+            lg.type = LightType.Point; lg.color = new Color(1f, 0.6f, 0.2f); lg.range = 4f; lg.intensity = 2f; lg.shadows = LightShadows.None;
+            var col = root.AddComponent<BoxCollider>(); col.center = new Vector3(0, 1.0f, 0); col.size = new Vector3(0.6f, 0.8f, 0.6f);   // E 로 집는 레이캐스트 대상
+            root.AddComponent<MarketInteractable>().kind = MarketInteractable.Kind.Fuse;
+            root.AddComponent<LWFuseBob>().visual = visual;
+            PrefabUtility.SaveAsPrefabAsset(root, FusePrefab);
+            Object.DestroyImmediate(root);
+            Debug.Log("[LW Gameplay] 퓨즈 프리팹: " + FusePrefab);
+        }
+
+        // ------------------------------------------------------------------ 2
+        [MenuItem(Menu + "2 게임 놓기 (플레이어·퓨즈·탈출로·괴물)", false, 2)]
+        public static void PlaceGame()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogWarning("[LW Gameplay] 플레이 중에는 못 함"); return; }
+            var scene = SceneManager.GetSceneByName(LotteScene);
+            if (!scene.isLoaded) { Debug.LogError("[LW Gameplay] " + LotteScene + " 씬이 열려 있어야 함"); return; }
+            var playerPf = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab);
+            var fusePf = AssetDatabase.LoadAssetAtPath<GameObject>(FusePrefab);
+            if (playerPf == null || fusePf == null) { BuildPrefabs(); playerPf = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab); fusePf = AssetDatabase.LoadAssetAtPath<GameObject>(FusePrefab); }
+            if (playerPf == null) return;
+
+            Undo.IncrementCurrentGroup(); int grp = Undo.GetCurrentGroup();
+            var log = new List<string>();
+            var old = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+            if (old) Undo.DestroyObjectImmediate(old);
+            var root = new GameObject(RootName); Undo.RegisterCreatedObjectUndo(root, "LW gameplay");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            Physics.SyncTransforms();
+
+            // 플레이어
+            var spawn = GameObject.Find("PlayerSpawn");
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPf, scene);
+            player.transform.SetParent(root.transform, false);
+            // 플레이어 루트는 캡슐 가운데라서 발이 바닥에 닿게 (높이/2 - center.y) 만큼 올림. 안 그러면 몸 절반이 바닥 밑이라 빠짐
+            var pcc = player.GetComponent<CharacterController>();
+            float footLift = pcc ? pcc.height * 0.5f - pcc.center.y + 0.05f : 0.05f;
+            if (spawn) player.transform.SetPositionAndRotation(Ground(spawn.transform.position) + Vector3.up * footLift, Quaternion.Euler(0, spawn.transform.eulerAngles.y, 0));
+            log.Add("플레이어 " + player.transform.position.ToString("0.0"));
+
+            // 게임 관리자
+            var gameGo = new GameObject("Game"); gameGo.transform.SetParent(root.transform, false);
+            var game = gameGo.AddComponent<MarketGame>(); game.fusesNeeded = FuseSpots.Length;
+            var lw = gameGo.AddComponent<LWGame>();
+
+            // 탈출로
+            lw.escapeGate = BuildEscapeGate(root.transform, log);
+
+            // 퓨즈
+            var fuses = new GameObject("Fuses").transform; fuses.SetParent(root.transform, false);
+            for (int i = 0; i < FuseSpots.Length; i++)
+            {
+                var f = (GameObject)PrefabUtility.InstantiatePrefab(fusePf, scene);
+                f.name = "Fuse_" + (i + 1); f.transform.SetParent(fuses, false);
+                f.transform.position = Ground(new Vector3(FuseSpots[i].x, 30f, FuseSpots[i].y));
+                log.Add(f.name + " " + f.transform.position.ToString("0.0"));
+            }
+
+            // 괴물
+            var bunnyPf = AssetDatabase.LoadAssetAtPath<GameObject>(BunnyPrefab);
+            if (bunnyPf)
+            {
+                var mons = new GameObject("Monsters").transform; mons.SetParent(root.transform, false);
+                for (int i = 0; i < MonsterSpots.Length; i++)
+                {
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(bunnyPf, scene);
+                    m.name = "Bunny_" + (i + 1); m.transform.SetParent(mons, false);
+                    m.transform.SetPositionAndRotation(Ground(new Vector3(MonsterSpots[i].x, 30f, MonsterSpots[i].y)), Quaternion.Euler(0, Random.Range(0f, 360f), 0));
+                    m.AddComponent<LWMonster>().appearAtFuses = (int)MonsterSpots[i].z;
+                    log.Add(m.name + " " + m.transform.position.ToString("0.0") + " (퓨즈 " + (int)MonsterSpots[i].z + "개부터)");
+                }
+            }
+            else log.Add("토끼 괴물 프리팹 없음: " + BunnyPrefab);
+
+            // 겹치는 카메라·손전등 끄기
+            foreach (var cam in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Camera>(true)))
+                if (cam.CompareTag("MainCamera") && !cam.transform.IsChildOf(root.transform) && cam.gameObject.activeSelf)
+                { Undo.RecordObject(cam.gameObject, "LW cam off"); cam.gameObject.SetActive(false); log.Add("씬 카메라 끔: " + cam.name); }
+            foreach (var fl in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<LotteWorld.Night.LotteWorldFlashlight>(true)))
+                if (fl.gameObject.activeSelf) { Undo.RecordObject(fl.gameObject, "LW flashlight off"); fl.gameObject.SetActive(false); log.Add("씬 손전등 끔: " + fl.name); }
+
+            // 매직아일랜드 물 빠짐 판정
+            int ws = 0;
+            for (int s = 0; s < SceneManager.sceneCount; s++)
+            {
+                var sc = SceneManager.GetSceneAt(s); if (!sc.isLoaded) continue;
+                foreach (var r in sc.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshRenderer>(true)))
+                    if ((r.name == "Lake_Water" || r.name == "Water_Lagoon" || r.name == "Water_AtlantisPool") && !r.GetComponent<WaterSurface>())
+                    { Undo.AddComponent<WaterSurface>(r.gameObject); EditorSceneManager.MarkSceneDirty(sc); ws++; }
+            }
+            log.Add("물 판정 붙임 " + ws);
+
+            // 어드벤처 기구 탑승
+            LotteWorldLook.RidesParkSetup.AddSeats();
+
+            Undo.CollapseUndoOperations(grp);
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log("[LW Gameplay] 게임 놓기:\n  " + string.Join("\n  ", log) + "\n씬 저장은 직접 (Ctrl+S)");
+        }
+
+        // 바닥 높이 (위에서 아래로 쏴서 가장 높은 위쪽 면)
+        static Vector3 Ground(Vector3 p)
+        {
+            foreach (var h in Physics.RaycastAll(new Vector3(p.x, p.y + 30f, p.z), Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+                if (h.normal.y > 0.7f) return h.point;
+            return p;
+        }
+
+        // A11 계단: 계단 디딤판(1층 높이~지하) 꼭짓점으로 내려가는 방향과 폭을 재서 입구에 셔터를 세움
+        static LWEscapeGate BuildEscapeGate(Transform root, List<string> log)
+        {
+            var a11 = GameObject.Find("LotteWorld_Baked/LotteWorld_A11");
+            if (a11 == null) { log.Add("A11 계단 없음 → 탈출로 못 만듦"); return null; }
+            var rail = a11.GetComponentsInChildren<MeshFilter>().FirstOrDefault(m => m.name.Contains("CreamWhite"));
+            var top = new List<Vector3>(); var bottom = new List<Vector3>();
+            foreach (var mf in a11.GetComponentsInChildren<MeshFilter>())
+            {
+                var M = mf.transform.localToWorldMatrix;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    var w = M.MultiplyPoint3x4(v);
+                    if (mf == rail && w.y > -0.3f && w.y < 1.6f) top.Add(w);
+                    if (w.y < -5.2f) bottom.Add(w);
+                }
+            }
+            if (top.Count == 0 || bottom.Count == 0) { log.Add("A11 난간·바닥을 못 찾음"); return null; }
+            Vector3 topC = Avg(top), botC = Avg(bottom);
+            Vector3 dir = botC - topC; dir.y = 0; dir.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            float aMin = top.Min(v => Vector3.Dot(v - topC, dir)), aMax = top.Max(v => Vector3.Dot(v - topC, dir));
+            float sMin = top.Min(v => Vector3.Dot(v - topC, side)), sMax = top.Max(v => Vector3.Dot(v - topC, side));
+            float width = sMax - sMin, length = aMax - aMin;
+            Vector3 entrance = topC + dir * (aMin + 0.4f) + side * ((sMin + sMax) * 0.5f); entrance.y = 0f;
+
+            var gateGo = new GameObject("EscapeGate_A11"); gateGo.transform.SetParent(root, false);
+            gateGo.transform.SetPositionAndRotation(entrance, Quaternion.LookRotation(dir, Vector3.up));
+            var gate = gateGo.AddComponent<LWEscapeGate>();
+
+            var steel = Mat("LW_EscapeShutter", new Color(0.32f, 0.33f, 0.34f), Color.black, 0.8f, 0.35f);
+            var stripe = Mat("LW_EscapeStripe", new Color(0.95f, 0.75f, 0.1f), new Color(0.4f, 0.25f, 0f), 0f, 0.4f);
+            var shutter = new GameObject("Shutter").transform; shutter.SetParent(gateGo.transform, false);
+            float h = 3.2f;
+            Part(PrimitiveType.Cube, shutter, new Vector3(0, h * 0.5f, 0), new Vector3(width, h, 0.12f), steel);
+            for (int i = 0; i < 6; i++) Part(PrimitiveType.Cube, shutter, new Vector3(0, 0.35f + i * 0.5f, -0.07f), new Vector3(width, 0.05f, 0.02f), steel);
+            Part(PrimitiveType.Cube, shutter, new Vector3(0, 0.12f, -0.08f), new Vector3(width, 0.18f, 0.03f), stripe);
+            var blocker = shutter.gameObject.AddComponent<BoxCollider>(); blocker.center = new Vector3(0, h * 0.5f, 0); blocker.size = new Vector3(width + 0.6f, h, 0.4f);
+            gate.shutter = shutter; gate.blocker = blocker;
+            gate.promptBox = new Bounds(new Vector3(0, 1.5f, -2.2f), new Vector3(width + 3f, 3f, 3.5f));
+            gate.exitBox = new Bounds(new Vector3(0, botC.y + 1.2f, length - 2.5f), new Vector3(width + 2f, 3f, 4f));
+
+            var snd = gateGo.AddComponent<AudioSource>(); snd.playOnAwake = false; snd.spatialBlend = 1f; snd.maxDistance = 40f;
+            gate.openSound = snd;
+            log.Add(string.Format("탈출 셔터 {0} 폭 {1:0.0} m, 계단 길이 {2:0.0} m, 방향 {3}", entrance.ToString("0.0"), width, length, dir.ToString("0.00")));
+            return gate;
+        }
+
+        static Vector3 Avg(List<Vector3> l) { var s = Vector3.zero; foreach (var v in l) s += v; return s / l.Count; }
+    }
+}
+#endif

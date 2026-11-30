@@ -126,7 +126,7 @@ namespace OutOfService
             float seconds = Time.timeSinceLevelLoad;
             string time = $"{(int)(seconds / 60f):00}:{(int)(seconds % 60f):00}";
             var game = MarketGame.Instance;
-            return game ? $"버틴 시간  {time}      전원 퓨즈  {game.fuses}/3" : $"버틴 시간  {time}";
+            return game ? $"버틴 시간  {time}      전원 퓨즈  {game.fuses}/{game.fusesNeeded}" : $"버틴 시간  {time}";
         }
     }
 }

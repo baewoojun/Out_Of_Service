@@ -129,6 +129,7 @@ namespace LotteWorld.Rides
             var s = seats[i]; var rot = Quaternion.LookRotation(Forward(i), Vector3.up);
             p.SetParent(s, true);
             p.position = s.position + rot * seatedOffset; p.rotation = rot;
+            p.SendMessage("SetSeated", true, SendMessageOptions.DontRequireReceiver);   // MarketPlayer: 시점만 남기고 이동·중력 멈춤
             if (sitOneShot) sitOneShot.Play();
             Debug.Log("[RideSeats] " + name + " 탑승: " + s.name);
             if (seatingStartsRide && !RideDirector.Active) RideDirector.ActivateAll();
@@ -147,6 +148,7 @@ namespace LotteWorld.Rides
             if (disableWhileSeated != null && disableWhileSeated.Length > 0) { foreach (var b in disableWhileSeated) if (b) b.enabled = true; }
             foreach (var b in autoOff) if (b) b.enabled = true;
             autoOff.Clear();
+            p.SendMessage("SetSeated", false, SendMessageOptions.DontRequireReceiver);
             Debug.Log("[RideSeats] " + name + " 내림: " + seats[seatedAt].name + " → " + x.name);
             seatedAt = -1;
         }
