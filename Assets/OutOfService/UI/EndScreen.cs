@@ -37,7 +37,7 @@ namespace OutOfService
         {
             if (Instance && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
-            retryButton.onClick.AddListener(GameFlow.Restart);
+            retryButton.onClick.AddListener(OnRetry);
             titleButton.onClick.AddListener(GameFlow.ToTitle);
             quitButton.onClick.AddListener(GameFlow.Quit);
             group.alpha = 0f;
@@ -70,7 +70,22 @@ namespace OutOfService
 
         public void ShowEscape()
         {
-            Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터가 올라가고, 반복되던 마감 방송이 멈췄다.", "처음부터 다시");
+            // 다음 맵이 있으면(마트 → 롯데월드) '계속' 으로 넘어가고, 가만히 있어도 autoContinueSeconds 뒤 넘어간다.
+            continueToNext = GameFlow.HasNextLevel;
+            if (continueToNext)
+                Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터를 지나 어두운 통로를 걸었다… 롯데월드 어드벤처 북문이 보인다.", "계속");
+            else
+                Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터가 올라가고, 반복되던 마감 방송이 멈췄다.", "처음부터 다시");
+        }
+
+        [Header("다음 맵")]
+        [SerializeField] float autoContinueSeconds = 7f;
+        bool continueToNext, continuing;
+
+        void OnRetry()
+        {
+            if (continueToNext) { if (!continuing) { continuing = true; GameFlow.NextLevel(); } }
+            else GameFlow.Restart();
         }
 
         void Show(Color back, Color accent, string heading, string line, string retryText)
@@ -119,6 +134,7 @@ namespace OutOfService
                 buttonGroup.blocksRaycasts = true;
                 if (EventSystem.current) EventSystem.current.SetSelectedGameObject(retryButton.gameObject);
             }
+            if (continueToNext && !continuing && t > autoContinueSeconds) { continuing = true; GameFlow.NextLevel(); }
         }
 
         static string StatsText()

@@ -37,6 +37,9 @@ namespace LotteWorld.Gameplay.EditorTools
         const string LotteScene = "Map3_LotteWorld";
         const string RootName = "LW_Gameplay";
 
+        // 시작 자리: 북문 아치 통로 안쪽 (x, z), 남쪽(공원 안)을 봄
+        static readonly Vector2 NorthGateSpawn = new Vector2(-50f, 119f);
+        const float NorthGateYaw = 180f;
         // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 1·2 어드벤처(회전목마 남쪽, 해적선 북쪽), 3 매직아일랜드 남서쪽 정원
         static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-205.9f, 194.3f) };
         // 괴물 자리 (x, z, 나타나는 퓨즈 수). 1 어드벤처 서쪽 처음부터, 2 매직아일랜드 가운데 퓨즈 1개부터, 3 탈출로 근처 퓨즈 3개부터
@@ -54,7 +57,9 @@ namespace LotteWorld.Gameplay.EditorTools
 
         static void BuildPlayerPrefab()
         {
-            var opened = EditorSceneManager.OpenScene(MarketScene, OpenSceneMode.Additive);
+            var already = SceneManager.GetSceneByPath(MarketScene);
+            bool wasOpen = already.IsValid() && already.isLoaded;
+            var opened = wasOpen ? already : EditorSceneManager.OpenScene(MarketScene, OpenSceneMode.Additive);
             try
             {
                 var src = opened.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MarketPlayer>(true)).FirstOrDefault();
@@ -65,11 +70,39 @@ namespace LotteWorld.Gameplay.EditorTools
                 copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 copy.tag = "Player";
                 if (!copy.GetComponent<LWDeathJudge>()) copy.AddComponent<LWDeathJudge>();
+                int saved = SaveSceneOnlyAssets(copy);   // 마트 빌더가 씬 안에만 만든 손 메시·재질 → 에셋으로 (안 그러면 프리팹에서 비어 분홍색)
                 PrefabUtility.SaveAsPrefabAsset(copy, PlayerPrefab);
                 Object.DestroyImmediate(copy);
-                Debug.Log("[LW Gameplay] 플레이어 프리팹: " + PlayerPrefab + " (원본: " + src.name + ")");
+                Debug.Log("[LW Gameplay] 플레이어 프리팹: " + PlayerPrefab + " (원본: " + src.name + ", 씬 전용 메시·재질 " + saved + "개 에셋으로 저장)");
             }
-            finally { EditorSceneManager.CloseScene(opened, true); }
+            finally { if (!wasOpen) EditorSceneManager.CloseScene(opened, true); }
+        }
+
+        // 에셋 파일이 없는(씬 안에서만 만든) 메시·재질을 Gameplay/PlayerAssets 에 저장하고 그걸로 바꿔 끼움
+        static int SaveSceneOnlyAssets(GameObject go)
+        {
+            const string dir = Dir + "/PlayerAssets";
+            System.IO.Directory.CreateDirectory(dir);
+            var done = new Dictionary<Object, Object>(); int n = 0;
+            T Keep<T>(T obj, string ext) where T : Object
+            {
+                if (obj == null || !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(obj))) return obj;
+                if (done.TryGetValue(obj, out var d)) return (T)d;
+                var copy = Object.Instantiate(obj); copy.name = obj.name;
+                string safe = string.Concat(obj.name.Split(System.IO.Path.GetInvalidFileNameChars())).Trim(); if (safe == "") safe = typeof(T).Name;
+                string path = AssetDatabase.GenerateUniqueAssetPath(dir + "/" + safe + ext);
+                AssetDatabase.CreateAsset(copy, path); done[obj] = copy; n++;
+                return copy;
+            }
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true)) mf.sharedMesh = Keep(mf.sharedMesh, ".asset");
+            foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) sm.sharedMesh = Keep(sm.sharedMesh, ".asset");
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = Keep(mats[i], ".mat");
+                r.sharedMaterials = mats;
+            }
+            return n;
         }
 
         static Material Mat(string name, Color baseColor, Color emission, float metal, float smooth)
@@ -132,13 +165,16 @@ namespace LotteWorld.Gameplay.EditorTools
             Physics.SyncTransforms();
 
             // 플레이어
-            var spawn = GameObject.Find("PlayerSpawn");
+            // 시작 자리: 어드벤처 북문(매직아일랜드 쪽 큰 아치) 안쪽, 공원(남쪽)을 보고 섬. 마트에서 탈출하면 여기로 이어짐
+            var spawnGo = new GameObject("Spawn_NorthGate"); spawnGo.transform.SetParent(root.transform, false);
+            // 아치 통로 안이라 지붕을 맞지 않게 1층 바닥 바로 위(2.5 m)에서 아래로 쏨
+            spawnGo.transform.SetPositionAndRotation(Ground(new Vector3(NorthGateSpawn.x, 2.5f, NorthGateSpawn.y), 0f), Quaternion.Euler(0, NorthGateYaw, 0));
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPf, scene);
             player.transform.SetParent(root.transform, false);
             // 플레이어 루트는 캡슐 가운데라서 발이 바닥에 닿게 (높이/2 - center.y) 만큼 올림. 안 그러면 몸 절반이 바닥 밑이라 빠짐
             var pcc = player.GetComponent<CharacterController>();
             float footLift = pcc ? pcc.height * 0.5f - pcc.center.y + 0.05f : 0.05f;
-            if (spawn) player.transform.SetPositionAndRotation(Ground(spawn.transform.position) + Vector3.up * footLift, Quaternion.Euler(0, spawn.transform.eulerAngles.y, 0));
+            player.transform.SetPositionAndRotation(spawnGo.transform.position + Vector3.up * footLift, spawnGo.transform.rotation);
             log.Add("플레이어 " + player.transform.position.ToString("0.0"));
 
             // 게임 관리자
@@ -202,9 +238,9 @@ namespace LotteWorld.Gameplay.EditorTools
         }
 
         // 바닥 높이 (위에서 아래로 쏴서 가장 높은 위쪽 면)
-        static Vector3 Ground(Vector3 p)
+        static Vector3 Ground(Vector3 p, float above = 30f)
         {
-            foreach (var h in Physics.RaycastAll(new Vector3(p.x, p.y + 30f, p.z), Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+            foreach (var h in Physics.RaycastAll(new Vector3(p.x, p.y + above, p.z), Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
                 if (h.normal.y > 0.7f) return h.point;
             return p;
         }
@@ -255,6 +291,22 @@ namespace LotteWorld.Gameplay.EditorTools
             gate.openSound = snd;
             log.Add(string.Format("탈출 셔터 {0} 폭 {1:0.0} m, 계단 길이 {2:0.0} m, 방향 {3}", entrance.ToString("0.0"), width, length, dir.ToString("0.00")));
             return gate;
+        }
+
+        // ------------------------------------------------------------------ 3
+        // 빌드에서도 마트 → 롯데월드로 넘어가게 롯데월드 실내·야외 씬을 빌드 목록에 넣음 (있으면 그대로)
+        [MenuItem(Menu + "3 빌드 목록에 롯데월드 넣기", false, 3)]
+        public static void AddToBuild()
+        {
+            var list = EditorBuildSettings.scenes.ToList();
+            int added = 0;
+            foreach (var path in new[] { "Assets/Maps/LotteWorld/Map3_LotteWorld.unity", "Assets/Maps/LotteWorld/Map3_MagicIsland.unity" })
+            {
+                if (list.Any(s => s.path == path)) continue;
+                list.Add(new EditorBuildSettingsScene(path, true)); added++;
+            }
+            EditorBuildSettings.scenes = list.ToArray();
+            Debug.Log("[LW Gameplay] 빌드 목록: " + added + "개 넣음 → " + string.Join(", ", list.Select(s => System.IO.Path.GetFileNameWithoutExtension(s.path))));
         }
 
         static Vector3 Avg(List<Vector3> l) { var s = Vector3.zero; foreach (var v in l) s += v; return s / l.Count; }

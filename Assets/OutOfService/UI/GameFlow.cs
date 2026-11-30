@@ -1,20 +1,39 @@
+using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace OutOfService
 {
-    // 타이틀 → 맵 → 재시작 / 타이틀 복귀 / 종료를 한곳에서 처리한다.
-    // 씬 이름을 바꾸면 여기 두 상수만 고치면 된다.
+    // 타이틀 → 마트 → 롯데월드 → 재시작 / 타이틀 복귀 / 종료를 한곳에서 처리한다.
+    // 씬 이름을 바꾸면 여기 상수와 표만 고치면 된다.
     public static class GameFlow
     {
         public const string TitleScene = "Title";
         public const string FirstLevelScene = "MarketPrototype_v7";
+        public const string LotteWorldScene = "Map3_LotteWorld";
+
+        // 맵 순서: 이 맵에서 탈출하면 다음 맵으로 (없으면 마지막 맵 → 탈출 화면에서 끝)
+        static readonly Dictionary<string, string> Next = new Dictionary<string, string>
+        {
+            { FirstLevelScene, LotteWorldScene },
+        };
+
+        // 같이 여는 씬: 롯데월드 실내(어드벤처)는 야외(매직아일랜드) 씬과 한 판이라 함께 연다
+        static readonly Dictionary<string, string[]> Companions = new Dictionary<string, string[]>
+        {
+            { LotteWorldScene, new[] { "Map3_MagicIsland" } },
+        };
 
         public static bool HasTitle => Application.CanStreamedLevelBeLoaded(TitleScene);
+
+        public static string NextLevelName => Next.TryGetValue(SceneManager.GetActiveScene().name, out var n) ? n : null;
+        public static bool HasNextLevel => NextLevelName != null && CanLoad(NextLevelName);
 
         public static void StartGame() => Load(FirstLevelScene);
         public static void ToTitle() => Load(TitleScene);
         public static void Restart() => Load(SceneManager.GetActiveScene().path);
+        public static void NextLevel() { if (HasNextLevel) Load(NextLevelName); }
 
         public static void Quit()
         {
@@ -30,19 +49,37 @@ namespace OutOfService
             Time.timeScale = 1f;
             AudioListener.pause = false;
             if (MarketSettings.IsOpen) MarketSettings.Instance.Close();
+            LoadOne(scene, LoadSceneMode.Single);
+            string name = Path.GetFileNameWithoutExtension(scene);
+            if (Companions.TryGetValue(name, out var extra))
+                foreach (var c in extra) LoadOne(c, LoadSceneMode.Additive);
+        }
+
+        static bool CanLoad(string scene)
+        {
+            if (Application.CanStreamedLevelBeLoaded(scene)) return true;
 #if UNITY_EDITOR
-            // 빌드 목록에 없는 씬도 에디터 플레이 중에는 다시 열 수 있게 한다.
+            return !string.IsNullOrEmpty(scene.EndsWith(".unity") ? scene : FindScenePath(scene));
+#else
+            return false;
+#endif
+        }
+
+        static void LoadOne(string scene, LoadSceneMode mode)
+        {
+#if UNITY_EDITOR
+            // 빌드 목록에 없는 씬도 에디터 플레이 중에는 열 수 있게 한다.
             if (!Application.CanStreamedLevelBeLoaded(scene))
             {
                 string path = scene.EndsWith(".unity") ? scene : FindScenePath(scene);
                 if (!string.IsNullOrEmpty(path))
                 {
-                    UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
+                    UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(mode));
                     return;
                 }
             }
 #endif
-            SceneManager.LoadScene(scene);
+            SceneManager.LoadScene(scene, mode);
         }
 
 #if UNITY_EDITOR
