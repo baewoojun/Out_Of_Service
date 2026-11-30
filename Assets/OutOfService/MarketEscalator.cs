@@ -61,7 +61,10 @@ namespace OutOfService
             var feet = new Vector3(capsule.center.x, capsule.min.y, capsule.center.z);
             var travel = TravelAlongBelt(feet, Time.deltaTime);
             if (travel.sqrMagnitude < .00000001f) return;
-            riderController.Move(travel + Vector3.down * .004f);
+            // The walking ramp supplies the vertical rise through collision.
+            // Maintain ground contact while a separate move drives the belt.
+            float groundContact = Mathf.Max(.008f, 2f * Time.deltaTime);
+            riderController.Move(new Vector3(travel.x, -groundContact, travel.z));
             lastRideFrame = Time.frameCount;
         }
         public static Vector3 Travel(Vector3 feet, float seconds)
