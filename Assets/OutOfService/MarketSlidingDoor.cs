@@ -8,13 +8,15 @@ namespace OutOfService
         public Vector3 openOffset=new Vector3(-3.2f,0,0);
         public float speed=2.4f;
         public bool isOpen;
+        public MarketSlidingDoor companion;
         Vector3 closedPosition;
         BoxCollider leaf;
         readonly Collider[] overlaps=new Collider[24];
         public bool IsAtTarget=>Vector3.SqrMagnitude(transform.localPosition-(closedPosition+(isOpen?openOffset:Vector3.zero)))<.000001f;
         public float OpenFraction=>Mathf.Clamp01(Vector3.Distance(transform.localPosition,closedPosition)/openOffset.magnitude);
         void Awake(){closedPosition=transform.localPosition;leaf=GetComponentInChildren<BoxCollider>();}
-        public void Toggle(){isOpen=!isOpen;}
+        public void Toggle(){SetOpen(!isOpen);}
+        public void SetOpen(bool value){isOpen=value;if(companion)companion.isOpen=value;}
         void Update()
         {
             if(IsAtTarget)return;
@@ -28,10 +30,10 @@ namespace OutOfService
                 for(int i=0;i<count;i++){
                     Collider hit=overlaps[i];
                     if(hit.transform.IsChildOf(transform))continue;
-                    if(hit.GetComponentInParent<CharacterController>()||hit.GetComponentInParent<MarketThreat>()||hit.attachedRigidbody){isOpen=true;return;}
+                    if(hit.GetComponentInParent<CharacterController>()||hit.GetComponentInParent<MarketThreat>()||hit.attachedRigidbody){SetOpen(true);return;}
                 }
                 // A saturated query cannot prove the closing space is clear.
-                if(count==overlaps.Length){isOpen=true;return;}
+                if(count==overlaps.Length){SetOpen(true);return;}
             }
             transform.localPosition=next;
         }

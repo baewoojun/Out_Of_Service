@@ -45,13 +45,14 @@ Shader "OutOfService/Thin PET"
                 half _EdgeOpacity;
                 half _EdgeLoss;
             CBUFFER_END
-            struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;UNITY_VERTEX_INPUT_INSTANCE_ID};
-            struct Varyings {float4 positionCS:SV_POSITION;float3 positionWS:TEXCOORD0;half3 normalWS:TEXCOORD1;UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO};
+            #include "MarketBottleOptics.hlsl"
+            struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct Varyings {float4 positionCS:SV_POSITION;float3 positionWS:TEXCOORD0;half3 normalWS:TEXCOORD1;float height:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO};
             Varyings Vert(Attributes v)
             {
                 Varyings o=(Varyings)0;UNITY_SETUP_INSTANCE_ID(v);UNITY_TRANSFER_INSTANCE_ID(v,o);UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 VertexPositionInputs p=GetVertexPositionInputs(v.positionOS.xyz);
-                o.positionCS=p.positionCS;o.positionWS=p.positionWS;o.normalWS=TransformObjectToWorldNormal(v.normalOS);return o;
+                o.positionCS=p.positionCS;o.positionWS=p.positionWS;o.normalWS=TransformObjectToWorldNormal(v.normalOS);o.height=v.uv.y;return o;
             }
             half4 Frag(Varyings v):SV_Target
             {
@@ -62,20 +63,7 @@ Shader "OutOfService/Thin PET"
                 input.shadowCoord=TransformWorldToShadowCoord(v.positionWS);
                 input.bakedGI=SampleSH(input.normalWS);input.shadowMask=half4(1,1,1,1);
                 input.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(v.positionCS);
-                SurfaceData surface=(SurfaceData)0;
-                // The plastic contributes dielectric specular, not a milky diffuse coat.
-                surface.albedo=0;surface.alpha=0;surface.metallic=0;surface.smoothness=_Smoothness;surface.occlusion=1;
-                half3 specular=UniversalFragmentPBR(input,surface).rgb;
-                half edge=pow(1-saturate(dot(input.normalWS,input.viewDirectionWS)),2);
-                float2 normalVS=TransformWorldToViewDir(input.normalWS).xy;
-                float2 offset=normalVS*(_RefractionPixels/1080.0)*(1-edge);
-                offset.x*=_ScaledScreenParams.y/_ScaledScreenParams.x;
-                float2 uv=input.normalizedScreenSpaceUV;
-                // One shared camera color copy. It includes labels and opaque liquid,
-                // avoiding white diffuse accumulation through several bottles.
-                half3 transmitted=SampleSceneColor(uv+offset)*_BaseColor.rgb*(.96-edge*_EdgeLoss);
-                half coverage=saturate(.70+edge*_EdgeOpacity);
-                return half4(transmitted*coverage+specular,coverage);
+                return BottleTransmission(input,v.height,_BaseColor.rgb);
             }
             ENDHLSL
         }
