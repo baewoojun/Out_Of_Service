@@ -1653651,10 +1653651,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d2f356967eaaf684885df4c6c998acc3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OutOfService::OutOfService.PlayerInputReader
-  crouchKey: 306
-  reloadBatteryKey: 114
-  useItemKey: 113
-  mouseSensitivity: 2
+  crouchInputKey: 55
+  reloadInputKey: 32
+  useItemInputKey: 31
+  lookScale: 1
 --- !u!21 &1136550165
 Material:
   serializedVersion: 8
@@ -2425176,7 +2425176,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1657889765}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -2425270,8 +2425270,8 @@ Transform:
   m_GameObject: {fileID: 1657889765}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: -44.7}
-  m_LocalScale: {x: 3.8, y: 3, z: 0.2}
+  m_LocalPosition: {x: 0, y: 1.5, z: -43.45}
+  m_LocalScale: {x: 11.6, y: 3, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1824969418}

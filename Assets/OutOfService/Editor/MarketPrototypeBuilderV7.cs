@@ -2096,7 +2096,10 @@ public static partial class MarketPrototypeBuilderV7
 
     static void BuildObjectives()
     {
-        GameObject exit = Box("LOCKED FRONT EXIT - E", new Vector3(0, 1.5f, -44.7f), new Vector3(3.8f, 3, 0.2f), glass);
+        // 유리 자동문(z -43.76)과 그 앞 기둥·띠(-43.6 근처)보다 안쪽에 둬야 E 를 누를 때 쏘는 선이 문보다 먼저 닿는다.
+        // 보이지 않는 판정 상자로, 자동문 7짝 너비 전체를 덮는다.
+        GameObject exit = Box("LOCKED FRONT EXIT - E", new Vector3(0, 1.5f, -43.45f), new Vector3(11.6f, 3, 0.2f), glass);
+        exit.GetComponent<Renderer>().enabled = false;
         exit.AddComponent<MarketInteractable>().kind = MarketInteractable.Kind.Exit;
         AddFuse("Fuse A - cold display", new Vector3(-37, 1.2f, 39));
         AddFuse("Fuse B - freezer room", new Vector3(42.5f, 1.2f, 40.5f));
