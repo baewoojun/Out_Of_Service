@@ -27,6 +27,11 @@ namespace LotteWorld.Rides
         [Tooltip("비워 두면 MainCamera")] public Transform player;
         public int seed = 1120;
 
+        [Header("멀리 있으면 쉬기 (최적화, RideCulling)")]
+        [Tooltip("멀리 있고 화면에 안 보이는 놀이기구는 움직임 반영을 쉼. 진행 상태는 계속 계산돼서 다시 보면 계속 돌고 있던 자리에 있음")] public bool sleepWhenFar = true;
+        [Tooltip("이 거리(m) 안이면 등 뒤에 있어도 항상 움직임")] public float alwaysMoveDistance = 30f;
+        [Tooltip("화면에 보여도 이 거리(m)보다 멀면 쉼")] public float viewMoveDistance = 400f;
+
         [Header("테스트 (에디터·개발 빌드만)")]
         public bool testKeyEnabled = true;
         [Tooltip("켜기=F8, Shift+F8=되돌리기")] public bool activateOnStart = false;
@@ -53,7 +58,14 @@ namespace LotteWorld.Rides
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Active = false; Activated = null; motors.Clear(); flumes.Clear(); balloonRails.Clear(); instance = null; }
 
-        void Awake() { instance = this; }
+        void Awake() { instance = this; ApplyCulling(); }
+
+        void ApplyCulling()
+        {
+            RideCulling.Enabled = sleepWhenFar;
+            RideCulling.NearDistance = alwaysMoveDistance;
+            RideCulling.ViewDistance = viewMoveDistance;
+        }
 
         // 플레이 시작 때 상태를 Console 에 알림 + 씬에 RideDirector 가 없으면 하나 만들어 F8 이 먹게 함
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -127,6 +139,7 @@ namespace LotteWorld.Rides
 
         void Update()
         {
+            ApplyCulling();   // 플레이 중 인스펙터에서 바꿔 볼 수 있게
             if (!testKeyEnabled || !(Application.isEditor || Debug.isDebugBuild)) return;
             bool f8 = false, shift = false;
 #if ENABLE_INPUT_SYSTEM

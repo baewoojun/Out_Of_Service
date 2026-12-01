@@ -52,6 +52,7 @@ namespace LotteWorld.Rides
         readonly List<Quaternion> startRot = new List<Quaternion>();
         float activatedAt = -1f, vPrev, aSmooth, baseDelay;
         bool ready, started;
+        const float carCullDrop = 6f, carCullRadius = 9f;   // 레일 아래로 매달린 풍선·바구니까지 감싸는 공 (RideCulling)
 
         // ------------------------------------------------------------------ 경로
         public static Vector3 Map(float bx, float by, float z, bool fx, bool fz) { return new Vector3(fx ? -bx : bx, z, fz ? -by : by); }
@@ -173,7 +174,10 @@ namespace LotteWorld.Rides
             {
                 var c = cars[i]; if (!c) continue;
                 s[i] = Mathf.Repeat(s[i] + v * dt, L);
-                c.SetPositionAndRotation(transform.TransformPoint(PointAt(s[i])), FrameAt(s[i]) * q0[i]);
+                // 레일 위 위치는 계속 계산하고, 멀리 있고 안 보이는 열기구는 실제로 옮기는 것만 쉰다
+                Vector3 wp = transform.TransformPoint(PointAt(s[i]));
+                if (!RideCulling.ShouldMove(wp + Vector3.down * carCullDrop, carCullRadius)) { th[i] = 0f; thv[i] = 0f; continue; }
+                c.SetPositionAndRotation(wp, FrameAt(s[i]) * q0[i]);
                 if (!swing[i]) continue;
                 // 진자: 앞으로 가속하면 풍선이 뒤로 처짐 (+각 = 아래쪽이 뒤로)
                 float acc = -(g / len) * th[i] - damping * thv[i] + aSmooth / len;

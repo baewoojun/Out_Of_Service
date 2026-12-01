@@ -37,6 +37,7 @@ namespace LotteWorld.Rides
         readonly List<Vector3> startScale = new List<Vector3>();
         float activatedAt = -1f, baseDelay;
         bool ready;
+        const float boatCullRadius = 5f;   // 배 하나를 감싸는 공 (RideCulling)
 
         void OnEnable() { RideDirector.Register(this); }
         void OnDisable() { RideDirector.Unregister(this); }
@@ -192,7 +193,9 @@ namespace LotteWorld.Rides
                 float sl = Slope(s[i]);
                 float fac = sl > 0.04f ? liftFactor : (sl < -0.04f ? Mathf.Min(dropFactor, 1f + 8f * -sl) : 1f);
                 s[i] = Mathf.Repeat(s[i] + speed * fac * Power * Time.deltaTime, L);
-                Place(i, bob * Power * Mathf.Sin(Time.time * 1.7f + i * 1.3f));
+                // 물길 위 위치는 계속 계산하고, 멀리 있고 안 보이는 배는 실제로 옮기는 것만 쉰다
+                if (RideCulling.ShouldMove(transform.TransformPoint(PointAt(s[i])), boatCullRadius))
+                    Place(i, bob * Power * Mathf.Sin(Time.time * 1.7f + i * 1.3f));
             }
             if (loopAudio) loopAudio.volume = Mathf.Lerp(0.2f, 1f, Power);
         }

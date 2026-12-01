@@ -37,6 +37,13 @@ namespace LotteWorld.Rides
         float baseDelay, noiseSeed;
         float angle, activatedAt = -1f, phase;
         bool started;
+        Vector4 cullSphere;   // 이 놀이기구 전체를 감싸는 공 (RideCulling)
+
+        void Start()
+        {
+            var root = GetComponentInParent<RideRoot>();
+            cullSphere = RideCulling.SphereOf(root != null ? root.transform : transform);
+        }
 
         void Awake()
         {
@@ -138,7 +145,9 @@ namespace LotteWorld.Rides
                 phase += w * Time.deltaTime * Mathf.Lerp(0.6f, 1f, Power);
                 angle = amplitude * Power * Mathf.Sin(phase);
             }
-            transform.localRotation = rest * Quaternion.AngleAxis(angle, axis.normalized);
+            // 각도는 계속 계산하고, 멀리 있고 안 보이면 실제로 돌리는 것만 쉰다 (다시 보이면 그동안 돈 자리에 놓임)
+            if (RideCulling.ShouldMove(cullSphere, cullSphere.w))
+                transform.localRotation = rest * Quaternion.AngleAxis(angle, axis.normalized);
 
             if (loopAudio) { loopAudio.pitch = Mathf.Lerp(0.6f, 1f, Power); loopAudio.volume = Mathf.Lerp(0.2f, 1f, Power); }
         }
