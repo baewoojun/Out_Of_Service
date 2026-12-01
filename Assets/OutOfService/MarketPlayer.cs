@@ -3,167 +3,169 @@ using UnityEngine.InputSystem;
 
 namespace OutOfService
 {
+    // 기존 플레이어 자리를 지키는 연결층.
+    // 이동·시점·스태미나·손전등·인벤토리·1인칭 팔·몸·사망은 플레이어 파트(Assets/PlayerPart)의 컴포넌트가 맡고,
+    // 이 컴포넌트는 맵·괴물·놀이기구·컷신이 부르던 이름(MarketPlayer.Instance, TakeDamage, SetSeated, viewCamera …)을 그대로 이어 준다.
+    // 마트 전용 상호작용(문·상품 들기·퓨즈 같은 MarketInteractable)도 여기서 처리한다 (플레이어 파트의 IInteractable 이 없을 때만).
+    [DefaultExecutionOrder(-50)]
     public class MarketPlayer : MonoBehaviour
     {
         public static MarketPlayer Instance { get; private set; }
         public Camera viewCamera;
         public Light flashlight;
-        public GameObject bareHandsModel;
-        public GameObject flashlightModel;
-        public GameObject calculatorModel;
-        public float Stamina { get; private set; } = 1f;
-        public float Battery { get; private set; } = 1f;
-        public int DamageStacks { get; private set; }
-        public int SelectedSlot { get; private set; }
+        [Tooltip("예전 플레이어용 (안 씀, 에디터 도구 호환)")] public GameObject bareHandsModel, flashlightModel, calculatorModel;
+        [Tooltip("마트 상호작용(문·상품·퓨즈) 거리")] public float interactDistance = 3f;
+
+        public float Stamina => stamina ? stamina.Normalized : 1f;
+        public float Battery => torch ? torch.Charge : 0f;
+        // 플레이어 파트 규칙: 한 번 맞으면 죽는다 (0 또는 3)
+        public int DamageStacks => death && death.IsDead ? 3 : 0;
+        public int SelectedSlot => inventory ? inventory.SelectedIndex : 0;
         // 놀이기구 좌석에 앉아 있는 동안 (RideSeats 가 SendMessage("SetSeated") 로 알려 줌): 시점만 돌리고 이동·중력·상호작용은 멈춘다.
         public bool Seated { get; private set; }
-        CharacterController controller;
+
+        PlayerController controller;
+        PlayerInputReader input;
+        PlayerStamina stamina;
+        PlayerDeath death;
+        PlayerInventory inventory;
+        PlayerInteractor interactor;
+        Flashlight torch;
         MarketProduct heldProduct;
-        float verticalLook;
-        float gravityVelocity;
-        float lastSprintTime;
-        const float JumpHeight = 0.85f;
-        const float Gravity = -18f;
+        bool inspectLocked;
 
         void Awake()
         {
             Instance = this;
-            controller = GetComponent<CharacterController>();
+            controller = GetComponent<PlayerController>();
+            input = GetComponent<PlayerInputReader>();
+            stamina = GetComponent<PlayerStamina>();
+            death = GetComponent<PlayerDeath>();
+            inventory = GetComponent<PlayerInventory>();
+            interactor = GetComponentInChildren<PlayerInteractor>(true);
+            torch = GetComponentInChildren<Flashlight>(true);
+            if (!viewCamera) viewCamera = GetComponentInChildren<Camera>(true);
+            if (!flashlight && torch) flashlight = torch.spotLight;
+            if (death) death.onKilledBy.AddListener(OnKilled);
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            SelectSlot(0);
+        }
+
+        void OnEnable() { MarketGame.Lost += OnGameLost; }
+        void OnDisable() { MarketGame.Lost -= OnGameLost; }
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        // 사망 판정(물·추락)이나 잡힘 컷신 끝으로 게임이 지면 플레이어 파트 쪽도 죽은 상태로 맞춘다 (손 펴짐·쓰러짐·입력 막힘).
+        void OnGameLost()
+        {
+            if (death && !death.IsDead) death.Kill(null);
+        }
+
+        // 플레이어 파트 쪽에서 죽음 (괴물 IDamageable, 디버그 F1 등) → 게임 패배로 넘긴다.
+        void OnKilled(GameObject killer)
+        {
+            var game = MarketGame.Instance;
+            if (game == null || game.failed) return;
+            SuspendInspection();
+            DropHeld();
+            if (killer) game.LoseCaught(killer.transform);
+            else game.Lose();
         }
 
         void Update()
         {
-            if (MarketSettings.InputBlocked || Keyboard.current == null || MarketGame.Instance == null || MarketGame.Instance.finished || MarketGame.Instance.failed) return;
-            if (Cursor.lockState != CursorLockMode.Locked)
+            var game = MarketGame.Instance;
+            if (MarketSettings.InputBlocked || Keyboard.current == null || (game && (game.finished || game.failed)) || (death && death.IsDead))
             {
-                if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                {
-                    Cursor.lockState = CursorLockMode.Locked;
-                    Cursor.visible = false;
-                }
+                SetInspectLock(false);
                 return;
             }
-            if (MarketControls.Pressed(MarketAction.Hands)) SelectSlot(0);
-            if (MarketControls.Pressed(MarketAction.TorchSlot)) SelectSlot(1);
-            Vector2 mouse = Mouse.current == null ? Vector2.zero : Mouse.current.delta.ReadValue();
-            bool inspecting=heldProduct && MarketControls.Held(MarketAction.Inspect);
-            if(heldProduct)heldProduct.SetInspecting(viewCamera,inspecting);
-            if(inspecting){
-                heldProduct.RotateHeld(mouse.x*.45f*MarketControls.Sensitivity,-mouse.y*.45f*MarketControls.Sensitivity*MarketControls.VerticalSign);
-                mouse=Vector2.zero;
-            }
-            transform.Rotate(Vector3.up, mouse.x * 0.12f * MarketControls.Sensitivity);
-            verticalLook = Mathf.Clamp(verticalLook - mouse.y * 0.12f * MarketControls.Sensitivity * MarketControls.VerticalSign, -78f, 78f);
-            viewCamera.transform.localRotation = Quaternion.Euler(verticalLook, 0, 0);
-            if (Seated) return;
 
-            float x = (MarketControls.Held(MarketAction.Right) ? 1 : 0) - (MarketControls.Held(MarketAction.Left) ? 1 : 0);
-            float z = (MarketControls.Held(MarketAction.Forward) ? 1 : 0) - (MarketControls.Held(MarketAction.Backward) ? 1 : 0);
-            Vector3 move = (transform.right * x + transform.forward * z).normalized;
-            bool running = MarketControls.Held(MarketAction.Sprint) && move.sqrMagnitude > 0 && Stamina > 0.05f;
-            if (running)
+            // 상품 돌려 보기 (기본: 마우스 오른쪽): 그동안 시점을 잠그고 마우스로 상품을 돌린다.
+            bool inspecting = heldProduct && MarketControls.Held(MarketAction.Inspect);
+            if (heldProduct) heldProduct.SetInspecting(viewCamera, inspecting);
+            SetInspectLock(inspecting);
+            if (inspecting && Mouse.current != null)
             {
-                Stamina = Mathf.Max(0f, Stamina - 0.28f * Time.deltaTime);
-                lastSprintTime = Time.time;
+                Vector2 mouse = Mouse.current.delta.ReadValue();
+                heldProduct.RotateHeld(mouse.x * .45f * MarketControls.Sensitivity, -mouse.y * .45f * MarketControls.Sensitivity * MarketControls.VerticalSign);
             }
-            else if (Time.time - lastSprintTime > 1.2f)
-                Stamina = Mathf.Min(1f, Stamina + 0.18f * Time.deltaTime);
-            bool wasGrounded = controller.isGrounded;
-            float impactSpeed = -gravityVelocity;
-            if (controller.isGrounded && gravityVelocity < 0) gravityVelocity = -1f;
-            if (controller.isGrounded && MarketControls.Pressed(MarketAction.Jump))
-                gravityVelocity = Mathf.Sqrt(2f * -Gravity * JumpHeight);
-            gravityVelocity += Gravity * Time.deltaTime;
-            controller.Move((move * (running ? 7f : 4.2f) + Vector3.up * gravityVelocity) * Time.deltaTime);
-            if (!wasGrounded && controller.isGrounded && impactSpeed > 13.5f)
-                TakeDamage((impactSpeed - 13.5f) * 7f);
 
-            if (flashlight != null && flashlight.enabled)
-            {
-                Battery = Mathf.Max(0f, Battery - Time.deltaTime / 180f);
-                if (Battery <= 0f)
-                {
-                    flashlight.enabled = false;
-                    MarketGame.Instance.Show("손전등 배터리가 다 됐다. 건전지를 찾아라.", 4f);
-                }
-            }
-            if (MarketControls.Pressed(MarketAction.Flashlight) && flashlight != null && Battery > 0f && SelectedSlot == 1)
-                flashlight.enabled = !flashlight.enabled;
 #if UNITY_EDITOR
-            if (Keyboard.current.kKey.wasPressedThisFrame) TakeDamage(25f);
-            // 에디터 전용: J 로 잡힘 컷신을 바로 본다.
+            // 에디터 전용: K = 맞기(즉사), J = 잡힘 컷신 바로 보기
+            if (Keyboard.current.kKey.wasPressedThisFrame) TakeDamage(25f, FindAnyObjectByType<MarketThreat>()?.transform);
             if (Keyboard.current.jKey.wasPressedThisFrame)
-                MarketGame.Instance?.LoseCaught(FindAnyObjectByType<MarketThreat>()?.transform);
+                game?.LoseCaught(FindAnyObjectByType<MarketThreat>()?.transform);
 #endif
-            if (MarketControls.Pressed(MarketAction.Interact))
-            {
-                if (heldProduct != null)
-                {
-                    heldProduct.Drop(viewCamera);
-                    heldProduct = null;
-                    return;
-                }
-                if (Physics.Raycast(viewCamera.transform.position, viewCamera.transform.forward, out RaycastHit hit, 3f))
-                {
-                    MarketSwingDoor door = hit.collider.GetComponentInParent<MarketSwingDoor>();
-                    MarketSlidingDoor slidingDoor = hit.collider.GetComponentInParent<MarketSlidingDoor>();
-                    if (door != null) door.Toggle();
-                    else if (slidingDoor != null) slidingDoor.Toggle();
-                    else
-                    {
-                        MarketProduct product = hit.collider.GetComponentInParent<MarketProduct>();
-                        if (product != null)
-                        {
-                            heldProduct = product;
-                            product.PickUp(viewCamera);
-                            return;
-                        }
-                        MarketInteractable target = hit.collider.GetComponentInParent<MarketInteractable>();
-                        if (target != null) target.Use();
-                    }
-                }
-            }
+            if (Seated || input == null || !input.InteractPressed) return;
+            // 플레이어 파트의 상호작용 대상(아이템 줍기·숨기·열쇠문)이 있으면 그쪽이 E 를 처리한다.
+            if (interactor != null && interactor.Current != null && interactor.Current.CanInteract(interactor)) return;
+            if (heldProduct != null) { DropHeld(); return; }
+            if (!viewCamera) return;
+            if (!Physics.Raycast(viewCamera.transform.position, viewCamera.transform.forward, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return;
+            if (hit.collider.transform.IsChildOf(transform)) return;
+            var door = hit.collider.GetComponentInParent<MarketSwingDoor>();
+            var slidingDoor = hit.collider.GetComponentInParent<MarketSlidingDoor>();
+            if (door != null) { door.Toggle(); return; }
+            if (slidingDoor != null) { slidingDoor.Toggle(); return; }
+            var product = hit.collider.GetComponentInParent<MarketProduct>();
+            if (product != null) { heldProduct = product; product.PickUp(viewCamera); return; }
+            var target = hit.collider.GetComponentInParent<MarketInteractable>();
+            if (target != null) target.Use();
         }
 
+        void SetInspectLock(bool on)
+        {
+            if (on == inspectLocked || controller == null) return;
+            inspectLocked = on;
+            if (on) controller.LockLook(this); else controller.UnlockLook(this);
+        }
+
+        void DropHeld()
+        {
+            if (heldProduct == null) return;
+            heldProduct.Drop(viewCamera);
+            heldProduct = null;
+        }
+
+        // RideSeats 가 부른다. 좌석은 CharacterController 를 끄고 이름에 Controller 가 든 컴포넌트를 꺼 두므로,
+        // 시점은 살리도록 PlayerController 를 다시 켜고 이동만 잠근다 (CharacterController 가 꺼져 있으면 이동·중력이 적용되지 않음).
         public void SetSeated(bool seated)
         {
             Seated = seated;
-            gravityVelocity = 0f;
-            if (seated && heldProduct != null) { heldProduct.Drop(viewCamera); heldProduct = null; }
+            if (seated) DropHeld();
+            if (controller == null) return;
+            if (seated)
+            {
+                controller.LockMovement(this);
+                if (!controller.enabled && !(death && death.IsDead)) controller.enabled = true;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else controller.UnlockMovement(this);
         }
 
         public void SuspendInspection()
         {
             if (heldProduct && viewCamera) heldProduct.SetInspecting(viewCamera, false);
+            SetInspectLock(false);
         }
 
         public void Recharge(float amount)
         {
-            Battery = Mathf.Clamp01(Battery + amount);
-            MarketGame.Instance.Show("건전지를 교체했다.");
+            if (torch) torch.Battery.Recharge(amount);
+            MarketGame.Instance?.Show("건전지를 교체했다.");
+            HudMessage.Show("건전지를 교체했다.");
         }
 
-        // source: 때린 괴물. 괴물에게 맞아 죽으면 잡힘 컷신이 나온다.
+        // 플레이어 파트 규칙: 어떤 공격이든 즉사. source = 때린 괴물이면 잡힘 컷신이 나온다.
         public void TakeDamage(float amount, Transform source = null)
         {
-            if (amount <= 0 || DamageStacks >= 3) return;
-            DamageStacks++;
-            MarketGame.Instance?.ShowDamage(DamageStacks);
-            if (DamageStacks < 3 || MarketGame.Instance == null) return;
-            if (source) MarketGame.Instance.LoseCaught(source);
-            else MarketGame.Instance.Lose();
-        }
-
-        void SelectSlot(int slot)
-        {
-            SelectedSlot = Mathf.Clamp(slot, 0, 1);
-            if (bareHandsModel != null) bareHandsModel.SetActive(SelectedSlot == 0);
-            if (flashlightModel != null) flashlightModel.SetActive(SelectedSlot == 1);
-            if (calculatorModel != null) calculatorModel.SetActive(false);
-            if (SelectedSlot != 1 && flashlight != null) flashlight.enabled = false;
+            if (amount <= 0) return;
+            MarketGame.Instance?.ShowDamage(3);
+            if (death) death.Kill(source ? source.gameObject : null);
+            else if (source) MarketGame.Instance?.LoseCaught(source);
+            else MarketGame.Instance?.Lose();
         }
     }
 }

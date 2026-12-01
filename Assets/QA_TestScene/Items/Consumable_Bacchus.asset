@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b99da12f756d0c54aa367a200dbd4c20, type: 3}
+  m_Name: Consumable_Bacchus
+  m_EditorClassIdentifier: OutOfService::OutOfService.ConsumableData
+  id: drink_bacchus
+  displayName: "\uBC15\uCE74\uC2A4"
+  description: 
+  icon: {fileID: 0}
+  type: 1
+  maxStack: 2
+  heldPrefab: {fileID: 4407713996731085067, guid: b42d694ec01dac840a6d95dc5f5d5a72, type: 3}
+  staminaAmount: 100
+  useTime: 0.8
+  canMoveWhileUsing: 1
+  useNoiseRadius: 0
+  useClip: {fileID: 0}

@@ -1,0 +1,81 @@
+using UnityEngine;
+
+namespace OutOfService
+{
+    /// <summary>
+    /// 카메라 정면으로 레이를 쏴서 IInteractable 을 찾고, E 키로 상호작용.
+    /// HUD 담당은 CurrentPrompt 를 읽어 화면 중앙에 띄우면 된다.
+    /// 카메라(CameraPivot)에 붙인다.
+    /// </summary>
+    public class PlayerInteractor : MonoBehaviour
+    {
+        public float interactDistance = 2.2f;
+        public LayerMask interactMask = ~0;
+
+        public PlayerController Controller { get; private set; }
+        public PlayerInventory Inventory { get; private set; }
+        public PlayerDeath Death { get; private set; }
+        public PlayerStamina Stamina { get; private set; }
+        public PlayerHiding Hiding { get; private set; }
+        public PlayerOutfit Outfit { get; private set; }
+
+        public IInteractable Current { get; private set; }
+        public string CurrentPrompt { get; private set; }
+
+        private PlayerInputReader _input;
+
+        private void Awake()
+        {
+            Controller = GetComponentInParent<PlayerController>();
+            Inventory = GetComponentInParent<PlayerInventory>();
+            Death = GetComponentInParent<PlayerDeath>();
+            Stamina = GetComponentInParent<PlayerStamina>();
+            Hiding = GetComponentInParent<PlayerHiding>();
+            Outfit = GetComponentInParent<PlayerOutfit>();
+            _input = GetComponentInParent<PlayerInputReader>();
+        }
+
+        private void Update()
+        {
+            if (Death != null && Death.IsDead)
+            {
+                Current = null;
+                CurrentPrompt = null;
+                return;
+            }
+
+            // 숨어 있는 동안에는 숨은 장소와만 상호작용 (E 로 나오기)
+            if (Hiding != null && Hiding.IsHidden)
+            {
+                Current = Hiding.CurrentSpot;
+            }
+            else
+            {
+                Current = FindTarget();
+            }
+
+            CurrentPrompt = (Current != null && Current.CanInteract(this)) ? Current.GetPrompt(this) : null;
+
+            if (_input != null && _input.InteractPressed && Current != null && Current.CanInteract(this))
+            {
+                Current.Interact(this);
+            }
+        }
+
+        private IInteractable FindTarget()
+        {
+            RaycastHit hit;
+            if (Physics.Raycast(transform.position, transform.forward, out hit, interactDistance, interactMask, QueryTriggerInteraction.Collide))
+            {
+                return hit.collider.GetComponentInParent<IInteractable>();
+            }
+            return null;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawRay(transform.position, transform.forward * interactDistance);
+        }
+    }
+}
