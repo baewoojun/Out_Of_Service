@@ -1,0 +1,247 @@
+<title>숨을 장소 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 폐장 뒤 보안실 도면 느낌의 어두운 한 가지 화면. 위에 공통 규칙, 아래에 맵별 시안 카드(그림 + 설명) 격자 */
+:root{
+  color-scheme:dark;
+  --bg:#12151a; --panel:#1a1f27; --line:#2c3440; --fg:#e4e7ea; --muted:#96a0ab;
+  --obj:#3a4553; --obj2:#252c36; --floor:#1f252e;
+  --player:#5fd0c2; --danger:#e0564c; --glow:#f2c35b;
+  --display:"Do Hyeon","Noto Sans KR",sans-serif; --body:"Noto Sans KR","Malgun Gothic",sans-serif;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,5vw,44px);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0;text-wrap:balance}
+h3{font-size:17px;font-weight:700;margin:0}
+p{margin:0;max-width:65ch}
+.lede{color:var(--muted)}
+.head{display:flex;flex-direction:column;gap:12px}
+.sec{display:flex;flex-direction:column;gap:18px}
+.sechead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.sechead span{color:var(--muted);font-size:13px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--panel);padding:14px 16px;min-width:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-size:22px;color:var(--glow);display:block;line-height:1}
+.steps b{display:block;margin:6px 0 2px}
+.steps small{color:var(--muted);font-size:13px;line-height:1.5;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.card{display:flex;flex-direction:column;gap:10px;min-width:0}
+.card svg{width:100%;height:auto;display:block;background:var(--panel)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:1px 8px;border:1px solid var(--line);color:var(--muted)}
+.tag.reuse{color:var(--player);border-color:var(--player)}
+.tag.new{color:var(--glow);border-color:var(--glow)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+dt{color:var(--muted);white-space:nowrap}
+dd{margin:0;min-width:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:baseline}
+/* 그림 */
+.o{fill:var(--obj)} .o2{fill:var(--obj2)} .fl{fill:var(--floor)}
+.ln{fill:none;stroke:var(--line);stroke-width:2} .ed{fill:none;stroke:var(--muted);stroke-width:1.5}
+.pl{fill:var(--player)} .mo{fill:var(--danger)} .gl{fill:var(--glow)}
+.see{fill:var(--glow);opacity:.16} .cap{fill:var(--muted);font:12px var(--body)}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="stand" overflow="visible"><circle class="pl" cx="0" cy="-58" r="9"/><rect class="pl" x="-10" y="-47" width="20" height="47" rx="7"/></symbol>
+  <symbol id="crouch" overflow="visible"><circle class="pl" cx="6" cy="-30" r="9"/><rect class="pl" x="-14" y="-22" width="28" height="22" rx="9"/></symbol>
+  <symbol id="bunny" overflow="visible"><rect class="mo" x="-5" y="-98" width="5" height="26" rx="2"/><rect class="mo" x="3" y="-94" width="5" height="22" rx="2" transform="rotate(18 5 -72)"/><circle class="mo" cx="0" cy="-64" r="12"/><rect class="mo" x="-13" y="-52" width="26" height="52" rx="9"/></symbol>
+</svg>
+
+<div class="wrap">
+  <div class="head">
+    <h1>숨을 장소 시안</h1>
+    <p class="lede">마트와 롯데월드 맵에 이미 놓여 있는 소품 중에서 숨는 장소로 쓸 수 있는 것만 9개 골랐습니다. 새로 만들어야 하는 모델은 없습니다. 그림은 배치와 숨는 자세를 보여 주는 약도입니다.</p>
+    <div class="legend"><span><i style="background:var(--player)"></i>플레이어</span><span><i style="background:var(--danger)"></i>괴물</span><span><i style="background:var(--glow)"></i>숨은 채 보이는 범위</span></div>
+  </div>
+
+  <section class="sec">
+    <div class="sechead"><h2>괴물이 놓치는 흐름</h2><span>모든 숨는 장소에 똑같이 적용</span></div>
+    <ol class="steps">
+      <li><b>쫓아온다</b><small>괴물이 플레이어를 보고 달려옵니다.</small></li>
+      <li><b>시야 밖에서 숨는다</b><small>E로 숨습니다. 괴물이 보는 앞에서 숨으면 들킨 것으로 처리해 끌려 나옵니다.</small></li>
+      <li><b>마지막 본 자리로 온다</b><small>괴물이 플레이어를 놓친 지점까지 걸어옵니다.</small></li>
+      <li><b>근처를 뒤진다</b><small>8~12초 동안 주변 3~4곳을 돌며 두리번거립니다. 숨은 곳 바로 앞을 지나가기도 합니다.</small></li>
+      <li><b>다른 곳으로 간다</b><small>못 찾으면 원래 배회로 돌아갑니다. 그 뒤에 나오면 안전합니다.</small></li>
+    </ol>
+    <p class="lede">플레이어 쪽 숨기 기능(HideSpot)은 이미 들어 있습니다. 괴물이 "놓치고, 뒤지고, 포기하는" 동작은 아직 없어서 새로 만들어야 합니다.</p>
+  </section>
+
+  <section class="sec">
+    <div class="sechead"><h2>마트</h2><span>1층 식품·창고, 2층 의류</span></div>
+    <div class="grid">
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="직원 사물함 안에 서서 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <rect class="o" x="60" y="30" width="46" height="140"/><rect class="o" x="110" y="30" width="46" height="140"/><rect class="o" x="160" y="30" width="46" height="140"/>
+          <rect class="o2" x="114" y="36" width="38" height="130"/>
+          <use href="#stand" x="133" y="166"/>
+          <path class="see" d="M146 108 L300 70 L300 150 Z"/>
+          <path class="ed" d="M68 46h30M68 52h30M68 58h30M168 46h30M168 52h30M168 58h30M118 46h30M118 52h30M118 58h30"/>
+          <use href="#bunny" x="270" y="170"/>
+          <text class="cap" x="12" y="20">환기 틈으로 밖을 본다</text>
+        </svg>
+        <h3>직원 사물함</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (직원 사물함 12개)</span><span class="tag">직원 구역</span></div>
+        <dl><dt>숨는 방식</dt><dd>문을 열고 들어가 서서 숨습니다.</dd><dt>시야</dt><dd>문 위쪽 환기 틈으로 좁게 보입니다. 시점 회전은 잠급니다.</dd><dt>긴장 요소</dt><dd>괴물이 사물함 줄 앞을 천천히 지나갑니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="탈의실 커튼 뒤에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <rect class="o2" x="70" y="24" width="120" height="146"/>
+          <path class="ed" d="M66 24h128"/>
+          <use href="#stand" x="150" y="168"/>
+          <path class="o" d="M70 26 q10 70 0 132 h74 q-8 -66 0 -132 z"/>
+          <path class="see" d="M152 108 L300 80 L300 150 Z"/>
+          <rect class="gl" x="140" y="160" width="20" height="8" opacity=".5"/>
+          <use href="#bunny" x="262" y="170"/>
+          <text class="cap" x="12" y="20">커튼 아래로 발이 보인다</text>
+        </svg>
+        <h3>탈의실 커튼</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (탈의실 9칸)</span><span class="tag">2층 의류 매장</span></div>
+        <dl><dt>숨는 방식</dt><dd>칸에 들어가 커튼을 칩니다.</dd><dt>시야</dt><dd>커튼 틈으로 매장이 세로로 길게 보입니다.</dd><dt>긴장 요소</dt><dd>커튼 아래로 괴물의 발이 지나가는 게 보입니다. 2층 괴물 바로 옆이라 가장 쓸모가 큽니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="팔레트 랙 아래 상자 더미 뒤에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <path class="ed" d="M50 20v150M210 20v150M50 96h160M50 40h160"/>
+          <rect class="o" x="60" y="48" width="60" height="46"/><rect class="o" x="130" y="56" width="70" height="38"/>
+          <use href="#crouch" x="150" y="168"/>
+          <rect class="o" x="56" y="124" width="56" height="46"/><rect class="o" x="100" y="140" width="40" height="30"/><rect class="o" x="176" y="120" width="30" height="50"/>
+          <path class="see" d="M162 140 L300 118 L300 168 Z"/>
+          <use href="#bunny" x="268" y="170"/>
+          <text class="cap" x="12" y="20">상자 틈으로 통로를 본다</text>
+        </svg>
+        <h3>팔레트 랙 아래 상자 더미</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (팔레트 랙 36칸)</span><span class="tag">창고</span></div>
+        <dl><dt>숨는 방식</dt><dd>랙 맨 아래 칸, 상자 뒤로 기어 들어갑니다.</dd><dt>시야</dt><dd>상자 사이 틈으로 통로가 낮게 보입니다.</dd><dt>긴장 요소</dt><dd>괴물이 통로를 오가는 다리만 보입니다. 랙과 상자가 이미 많아 배치만 하면 됩니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="계산대 아래에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <rect class="o" x="40" y="104" width="190" height="14"/><rect class="o2" x="46" y="118" width="178" height="52"/><rect class="o" x="46" y="118" width="60" height="52"/><rect class="o" x="60" y="70" width="34" height="34"/><path class="ed" d="M77 70v-24h30"/>
+          <use href="#crouch" x="160" y="168"/><path class="see" d="M172 140 L300 122 L300 168 Z"/>
+          <use href="#bunny" x="268" y="170"/>
+          <text class="cap" x="12" y="20">계산대 안쪽 발밑 공간에서 통로를 본다</text>
+        </svg>
+        <h3>계산대 아래</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (계산대 14줄)</span><span class="tag">1층 계산대</span></div>
+        <dl><dt>숨는 방식</dt><dd>계산원 자리로 들어가 카운터 아래에 웅크립니다.</dd><dt>시야</dt><dd>카운터 옆 틈으로 계산대 통로가 낮게 보입니다.</dd><dt>긴장 요소</dt><dd>괴물이 컨베이어 옆을 따라 걸어옵니다. 출구 근처라 탈출 직전에 쓰게 됩니다.</dd></dl>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sechead"><h2>롯데월드</h2><span>어드벤처 실내, 매직아일랜드 야외</span></div>
+    <div class="grid">
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="매표소 창구 아래에 웅크려 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <path class="o" d="M50 40 h150 v130 h-150z"/>
+          <path class="o2" d="M40 30 h170 v14 h-170z"/>
+          <rect class="o2" x="70" y="60" width="110" height="50"/>
+          <rect class="o2" x="62" y="118" width="126" height="50"/>
+          <use href="#crouch" x="120" y="166"/>
+          <path class="see" d="M130 122 L300 60 L300 120 Z"/>
+          <use href="#bunny" x="264" y="170"/>
+          <text class="cap" x="12" y="20">창구 턱 위로 살짝 본다</text>
+        </svg>
+        <h3>매표소 창구 아래</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (매표소 2곳)</span><span class="tag">북문</span></div>
+        <dl><dt>숨는 방식</dt><dd>옆문으로 들어가 창구 아래에 웅크립니다.</dd><dt>시야</dt><dd>창구 유리 아래쪽으로 광장이 보입니다.</dd><dt>긴장 요소</dt><dd>괴물이 유리에 얼굴을 대고 안을 들여다봅니다. 시작 지점 근처라 숨는 법을 처음 배우기 좋습니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="간식 가판대 수레 아래에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <path class="o" d="M60 34 h140 l-12 22 h-116z"/>
+          <path class="ed" d="M74 56v54M186 56v54"/>
+          <rect class="o" x="62" y="110" width="136" height="16"/>
+          <rect class="o2" x="66" y="126" width="128" height="44"/>
+          <circle class="o" cx="76" cy="160" r="12"/><circle class="o" cx="184" cy="160" r="12"/>
+          <use href="#crouch" x="128" y="168"/>
+          <path class="see" d="M140 142 L300 130 L300 168 Z"/>
+          <use href="#bunny" x="266" y="170"/>
+          <text class="cap" x="12" y="20">수레 덮개 천 아래로 본다</text>
+        </svg>
+        <h3>간식 가판대 아래</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (간식 가판대)</span><span class="tag">츄러스·팝콘·아이스크림</span></div>
+        <dl><dt>숨는 방식</dt><dd>가판대 뒤로 돌아가 수납칸 아래로 들어갑니다.</dd><dt>시야</dt><dd>덮개 천 아래로 바닥 높이만 보입니다.</dd><dt>긴장 요소</dt><dd>가판대 조명이 깜빡여 괴물 그림자가 길게 드리웁니다. 맵 전체에 20개 넘게 있어 어디서든 숨을 수 있습니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="식탁보 덮인 테이블 아래에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <rect class="o" x="50" y="96" width="170" height="10"/><path class="ed" d="M64 106v64M206 106v64"/>
+          <use href="#crouch" x="135" y="168"/><path class="o" d="M46 100 h178 l6 52 q-24 8 -46 0 q-24 8 -48 0 q-24 8 -48 0 q-24 8 -48 0z" opacity=".9"/>
+          <path class="see" d="M150 156 L300 146 L300 170 Z"/>
+          <use href="#bunny" x="268" y="170"/>
+          <text class="cap" x="12" y="20">식탁보 자락 아래 틈으로 바닥만 본다</text>
+        </svg>
+        <h3>식탁보 덮인 테이블 아래</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (식탁보 테이블 다수)</span><span class="tag">식당·푸드코트</span></div>
+        <dl><dt>숨는 방식</dt><dd>식탁보를 들추고 테이블 아래로 들어갑니다.</dd><dt>시야</dt><dd>식탁보 아래 틈으로 바닥 높이만 보입니다.</dd><dt>긴장 요소</dt><dd>괴물의 발이 테이블을 한 바퀴 돕니다. 넘어진 테이블도 섞여 있어 숨을 수 있는 것과 없는 것을 구분해야 합니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="가게 옷걸이 사이에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <path class="ed" d="M60 50h160M70 50v120M210 50v120"/>
+          <use href="#stand" x="140" y="168"/>
+          <path class="o" d="M80 52 h22 l4 104 h-30z M106 52 h22 l2 108 h-26z M152 52 h22 l2 108 h-26z M178 52 h22 l-2 104 h-24z" opacity=".9"/>
+          <path class="see" d="M150 100 L300 76 L300 140 Z"/>
+          <use href="#bunny" x="268" y="170"/>
+          <text class="cap" x="12" y="20">걸린 옷 사이에 서서 틈으로 본다</text>
+        </svg>
+        <h3>가게 옷걸이 사이</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (옷걸이 행거)</span><span class="tag">기념품·의상 가게</span></div>
+        <dl><dt>숨는 방식</dt><dd>행거에 걸린 옷 사이로 들어가 섭니다.</dd><dt>시야</dt><dd>옷 사이 틈으로 가게 안이 보입니다. 시점 회전을 허용합니다.</dd><dt>긴장 요소</dt><dd>괴물이 지나가며 옷을 건드려 흔들립니다. 숨기에 충분히 빽빽한지는 크기 확인이 필요합니다.</dd></dl>
+      </article>
+
+      <article class="card">
+        <svg viewBox="0 0 320 200" role="img" aria-label="화장실 칸에 숨은 모습">
+          <rect class="fl" x="0" y="170" width="320" height="30"/>
+          <rect class="o2" x="60" y="30" width="150" height="140"/><path class="ed" d="M110 30v140M160 30v140"/>
+          <rect class="o" x="112" y="36" width="46" height="118"/><rect class="gl" x="112" y="154" width="46" height="6" opacity=".35"/>
+          <use href="#stand" x="135" y="150" opacity=".55"/><path class="see" d="M150 158 L300 150 L300 170 Z"/>
+          <use href="#bunny" x="268" y="170"/>
+          <text class="cap" x="12" y="20">문 아래 틈으로 바닥을 본다</text>
+        </svg>
+        <h3>화장실 칸</h3>
+        <div class="tags"><span class="tag reuse">맵에 있음 (화장실 건물)</span><span class="tag">매직아일랜드 화장실</span></div>
+        <dl><dt>숨는 방식</dt><dd>칸에 들어가 문을 잠급니다.</dd><dt>시야</dt><dd>문 아래 틈으로 바닥만 보입니다. 시점 회전은 잠급니다.</dd><dt>긴장 요소</dt><dd>괴물이 칸 문을 하나씩 밀어 보며 지나갑니다. 건물 안이 꺼져 있는 오브젝트라 켜서 써야 합니다.</dd></dl>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sechead"><h2>먼저 만들 순서</h2><span>전부 맵에 있는 소품</span></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>순서</th><th>대상</th><th>맵</th><th>필요한 작업</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>괴물이 놓치고 뒤지고 포기하는 동작</td><td>공통</td><td>토끼 괴물 AI에 "숨은 플레이어는 못 본다, 마지막 위치 수색" 추가. 이게 없으면 숨는 장소가 의미가 없습니다.</td></tr>
+          <tr><td>2</td><td>직원 사물함, 탈의실 커튼, 팔레트 랙 아래, 계산대 아래</td><td>마트</td><td>숨는 위치와 나오는 위치만 붙입니다.</td></tr>
+          <tr><td>3</td><td>매표소 창구 아래, 간식 가판대 아래, 식탁보 테이블 아래</td><td>롯데월드</td><td>숨는 위치와 나오는 위치만 붙입니다.</td></tr>
+          <tr><td>4</td><td>가게 옷걸이 사이, 화장실 칸</td><td>롯데월드</td><td>크기와 켜짐 상태를 에디터에서 확인한 뒤 붙입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lede">마트의 임시 마네킹은 지금 숨기를 인식하지 못합니다. 마트에서도 숨기를 쓰려면 토끼 괴물 계열을 마트에 배치하거나 마네킹 동작을 같이 고쳐야 합니다.</p>
+  </section>
+</div>
