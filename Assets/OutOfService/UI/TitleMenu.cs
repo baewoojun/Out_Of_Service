@@ -26,6 +26,10 @@ namespace OutOfService
         [SerializeField] TMP_Text controlsBody;
         [SerializeField] UnityEngine.UI.Button controlsCloseButton;
 
+        [Header("배경 음악 (Resources/Title/TitleTheme)")]
+        [SerializeField, Range(0f, 1f)] float musicVolume = 0.6f;
+        AudioSource music;
+
         float flickerUntil, nextFlicker, broadcastClock, leaving = -1f;
         bool controlsOpen;
         Texture2D grainTexture;
@@ -47,6 +51,22 @@ namespace OutOfService
             blackout.color = Color.black;
             nextFlicker = 2.5f;
             if (grain) CreateGrain();
+            StartMusic();
+        }
+
+        // 타이틀 음악: 화면이 밝아질 때 같이 커지고, 게임 시작을 누르면 화면과 함께 잦아든다. 계속 반복 재생.
+        void StartMusic()
+        {
+            var clip = Resources.Load<AudioClip>("Title/TitleTheme");
+            if (clip == null) return;
+            music = gameObject.AddComponent<AudioSource>();
+            music.clip = clip;
+            music.loop = true;
+            music.playOnAwake = false;
+            music.spatialBlend = 0f;
+            music.ignoreListenerPause = true;
+            music.volume = 0f;
+            music.Play();
         }
 
         void Start()
@@ -68,6 +88,7 @@ namespace OutOfService
                 ? Mathf.Clamp01((now - leaving) / 1.1f)
                 : 1f - Mathf.Clamp01((Time.timeSinceLevelLoad - 0.3f) / 2.2f);
             blackout.color = new Color(0f, 0f, 0f, black);
+            if (music) music.volume = musicVolume * (1f - black);
             if (leaving >= 0f && now - leaving > 1.25f)
             {
                 leaving = float.MaxValue;
