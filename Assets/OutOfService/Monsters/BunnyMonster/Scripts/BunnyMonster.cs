@@ -27,6 +27,15 @@ namespace BunnyMonsterKit
         public float wanderRadius = 6f;
         public bool screamWhenSpotting = true;
 
+        [Header("Hiding - the game sets targetHidden while the target is inside a hide spot")]
+        public bool targetHidden;
+        [Tooltip("If it saw the target this many seconds before it hid (and was this close), hiding fails and it still attacks")]
+        public float catchHideSightSeconds = 0.6f;
+        public float catchHideRange = 7f;
+        [Tooltip("How long it searches around the last place it saw the target before giving up")]
+        public float searchSeconds = 10f;
+        public float searchRadius = 4f;
+
         [Header("Events")]
         public UnityEvent onSpotted = new UnityEvent();
         public UnityEvent onAttackHit = new UnityEvent();
@@ -49,8 +58,14 @@ namespace BunnyMonsterKit
         float hitAt = -1f;
         float verticalSpeed;
         bool chasing;
+        // hiding / searching
+        bool searching, sawHide, prevHidden, reachedLastKnown;
+        Vector3 lastKnown, searchPoint;
+        float lastSeenAt = -99f, searchUntil, searchPointDeadline, lookSign = 1f;
 
         public bool IsChasing { get { return chasing; } }
+        /// <summary>Lost the target (it hid) and is looking around the last place it saw it</summary>
+        public bool IsSearching { get { return searching; } }
 
         void Awake()
         {
@@ -106,15 +121,35 @@ namespace BunnyMonsterKit
         {
             float distance = FlatDistance(target.position);
 
+            // The target just went into a hide spot. If we were looking right at it, hiding fails;
+            // otherwise we lose it and search around the last place we saw it.
+            if (targetHidden && !prevHidden)
+            {
+                sawHide = chasing && Time.time - lastSeenAt <= catchHideSightSeconds && FlatDistance(lastKnown) <= catchHideRange;
+                if (chasing && !sawHide) BeginSearch();
+            }
+            if (!targetHidden) sawHide = false;
+            prevHidden = targetHidden;
+            bool concealed = targetHidden && !sawHide;
+
             if (chasing && distance > loseRange)
             {
                 chasing = false;
                 PickWanderPoint();
             }
 
-            if (!chasing && distance < detectRange && CanSeeTarget())
+            if (chasing && !targetHidden && CanSeeTarget())
+            {
+                lastSeenAt = Time.time;
+                lastKnown = target.position;
+            }
+
+            if (!chasing && !concealed && distance < detectRange && CanSeeTarget())
             {
                 chasing = true;
+                searching = false;
+                lastSeenAt = Time.time;
+                lastKnown = target.position;
                 onSpotted.Invoke();
                 if (screamWhenSpotting)
                 {
@@ -134,6 +169,8 @@ namespace BunnyMonsterKit
                 return DirectionTo(target.position) * runSpeed;
             }
 
+            if (searching) return Search();
+
             // wander around the spawn point, pausing between points
             if (Time.time < waitUntil) return Vector3.zero;
             if (FlatDistance(wanderPoint) < 0.4f)
@@ -143,6 +180,46 @@ namespace BunnyMonsterKit
                 return Vector3.zero;
             }
             return DirectionTo(wanderPoint) * walkSpeed;
+        }
+
+        void BeginSearch()
+        {
+            chasing = false;
+            searching = true;
+            reachedLastKnown = false;
+            searchUntil = Time.time + searchSeconds;
+            searchPoint = lastKnown;
+            searchPointDeadline = Time.time + 6f;
+            waitUntil = 0f;
+        }
+
+        // Run to the last place we saw the target, then walk between a few nearby points, stopping to look around.
+        // When the time is up, give up and go back to wandering around home.
+        Vector3 Search()
+        {
+            if (Time.time >= searchUntil)
+            {
+                searching = false;
+                waitUntil = 0f;
+                PickWanderPoint();
+                return Vector3.zero;
+            }
+            if (Time.time < waitUntil)
+            {
+                transform.Rotate(0f, lookSign * 70f * Time.deltaTime, 0f);   // look around
+                return Vector3.zero;
+            }
+            if (FlatDistance(searchPoint) < 0.5f || Time.time >= searchPointDeadline)
+            {
+                reachedLastKnown = true;
+                waitUntil = Time.time + Random.Range(1f, 2.2f);
+                lookSign = Random.value < 0.5f ? -1f : 1f;
+                Vector2 r = Random.insideUnitCircle * searchRadius;
+                searchPoint = lastKnown + new Vector3(r.x, 0f, r.y);
+                searchPointDeadline = waitUntil + 4f;
+                return Vector3.zero;
+            }
+            return DirectionTo(searchPoint) * (reachedLastKnown ? walkSpeed : runSpeed);
         }
 
         bool CanSeeTarget()
