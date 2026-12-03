@@ -203,6 +203,7 @@ public static partial class MarketPrototypeBuilderV7
         ApplyRetailStockForms(root,false);
         ApplyMarketNightScenery(root);
         ApplyMarketHideAlcoves(root);
+        ApplyFourDepartments(root,false);
         BakeShopReflections();
         BatchSmallProps();
         MarketDisplayFinishV7.Apply(root);
