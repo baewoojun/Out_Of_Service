@@ -202,6 +202,7 @@ public static partial class MarketPrototypeBuilderV7
         BuildIndirectBounce();
         BakeShopReflections();
         BatchSmallProps();
+        MarketDisplayFinishV7.Apply(root);
         new GameObject("Game Logic").AddComponent<MarketGame>();
         new GameObject("Startup render preparation").AddComponent<MarketRenderPreparation>();
         new GameObject("Fluorescent Hum").AddComponent<MarketAmbience>();
@@ -1835,7 +1836,7 @@ public static partial class MarketPrototypeBuilderV7
         string[] types = { "수공구", "전동공구", "나사 · 철물", "전기 · 조명", "청소도구", "안전용품" };
         for (int section = 0; section < types.Length; section++)
         {
-            float x = 32f+(section%3)*7f;
+            float x = section==4 ? 42.6f : 32f+(section%3)*7f;
             float z = -20f+(section/3)*10f;
             Transform display = new GameObject("공구 전시 - " + types[section]).transform;
             display.SetParent(root);
@@ -1924,10 +1925,12 @@ public static partial class MarketPrototypeBuilderV7
         // Five metre rise, ten metre run: conventional stepped escalators rather than a long travelator.
         foreach (float z in new[] { -11f, 11f })
             Box("2F escalator landing infill", new Vector3(38,4.8f,z),new Vector3(14,.4f,12),floor);
-        Box("2F escalator west opening edge",new Vector3(32.25f,4.8f,0),new Vector3(2.5f,.4f,10),floor);
-        Box("2F escalator central opening infill",new Vector3(38,4.8f,0),new Vector3(5.1f,.4f,10),floor);
-        Box("2F escalator east opening edge",new Vector3(43.75f,4.8f,0),new Vector3(2.5f,.4f,10),floor);
-        foreach(float x in new[]{34.5f,41.5f}) EscalatorAssembly(x);
+        FloorRect("2F escalator west opening edge",31,EscalatorBankCenter-EscalatorOpeningHalfWidth,-5,5,5);
+        FloorRect("2F escalator east opening edge",EscalatorBankCenter+EscalatorOpeningHalfWidth,45,-5,5,5);
+        EscalatorAssembly(1);
+        EscalatorAssembly(-1);
+        EscalatorDivider(0,PrepSteel(),root);
+        EscalatorOpeningGuard(5,true);
         Label("2F  패션 · 고객센터",new Vector3(38,3.4f,-8),Vector3.zero,.45f);
     }
 
@@ -1960,7 +1963,7 @@ public static partial class MarketPrototypeBuilderV7
         Accent("entry night lamp",new Vector3(0,3.9f,-41),new Vector3(0,1,-43),new Color(1,.80f,.60f),5.2f);
         Accent("orchard track lamp",new Vector3(-37,3.7f,-13.8f),new Vector3(-37,1,-15),new Color(1,.83f,.60f),4.6f);
         Accent("pepper track lamp",new Vector3(-30,3.7f,-7.8f),new Vector3(-30,1,-8),new Color(1,.85f,.67f),3.6f);
-        Accent("escalator landing lamp",new Vector3(35.4f,4.5f,-4.9f),new Vector3(34.5f,1.5f,-1),new Color(1,.78f,.49f),5.3f);
+        Accent("escalator landing lamp",new Vector3(EscalatorBankCenter,4.5f,-4.9f),new Vector3(EscalatorBankCenter,1.5f,-1),new Color(1,.78f,.49f),5.3f);
         Accent("meat counter closing lamp",new Vector3(-42,3.8f,27.5f),new Vector3(-42,.9f,28),new Color(1,.87f,.73f),3.7f);
         Accent("upper floor night lamp",new Vector3(-32,8.9f,-18),new Vector3(-33,5.5f,-17),new Color(1,.79f,.51f),5.2f);
         for(int i=0;i<4;i++)

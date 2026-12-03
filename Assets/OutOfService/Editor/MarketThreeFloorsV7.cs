@@ -26,9 +26,8 @@ public static partial class MarketPrototypeBuilderV7
         FloorRect("1F east front apron",31,50,-45,-42,0);
         FloorRect("1F east stair inner apron",31,43,-42,-33,0);
         FloorRect("1F east stair outer rim",49,50,-42,-33,0);
-        FloorRect("1F escalator west opening edge",31,33.5f,-5,5,0);
-        FloorRect("1F escalator central opening infill",35.5f,40.5f,-5,5,0);
-        FloorRect("1F escalator east opening edge",42.5f,50,-5,5,0);
+        FloorRect("1F escalator west opening edge",31,EscalatorBankCenter-EscalatorOpeningHalfWidth,-5,5,0);
+        FloorRect("1F escalator east opening edge",EscalatorBankCenter+EscalatorOpeningHalfWidth,50,-5,5,0);
     }
 
     static void BuildThreeFloorExtension()
@@ -148,6 +147,7 @@ public static partial class MarketPrototypeBuilderV7
                 n=="lower comb plate"||n=="upper comb plate"||n=="comb safety yellow edge")originals.Add(child);
         }
         foreach(var source in originals){var copy=Object.Instantiate(source.gameObject,group);copy.name="B1 "+source.name;copy.transform.position=source.position+Vector3.down*5;}
+        EscalatorOpeningGuard(0,false);
         Label("1F  식품 · 생활 · 가전",new Vector3(38,-1.6f,-8),Vector3.zero,.43f);
         Label("B1  카페 · 식당 · 편의시설",new Vector3(38,2.6f,8),new Vector3(0,180,0),.40f);
         LocalLamp("B1 escalator landing lamp",new Vector3(38,-1.25f,-7.2f),new Vector3(38,-4.2f,-3),new Color(.96f,.79f,.53f),4.8f,12,true);
