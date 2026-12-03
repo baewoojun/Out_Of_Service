@@ -165,7 +165,7 @@ namespace LotteWorld.Look
             tm.mode.Override(TonemappingMode.ACES);
 
             ColorAdjustments ca = Add<ColorAdjustments>(profile);
-            ca.postExposure.Override(-0.3f);
+            ca.postExposure.Override(-1f);
             ca.contrast.Override(35f);
             ca.saturation.Override(-70f);
 

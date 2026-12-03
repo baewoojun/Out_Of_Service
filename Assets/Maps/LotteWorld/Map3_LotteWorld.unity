@@ -260732,7 +260732,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1793849795}
   m_Layer: 0
-  m_Name: Spawn_NorthGate
+  m_Name: Spawn_WestGate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -260746,13 +260746,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1793849794}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: -50.000015, y: 0.049999475, z: 118.99999}
+  m_LocalRotation: {x: 0, y: 0.7259632, z: 0, w: 0.68773365}
+  m_LocalPosition: {x: -174.6, y: 0.05, z: -6.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1420925111}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 93.1, z: 0}
 --- !u!1001 &1794286018
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -261576,7 +261576,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62df8698423a04a44a03999e03ff42bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LotteWorld.Gameplay.LWGame
-  startMessage: "\uB9C8\uD2B8\uB97C \uBE60\uC838\uB098\uC654\uB354\uB2C8 \uB86F\uB370\uC6D4\uB4DC \uC5B4\uB4DC\uBCA4\uCC98 \uBD81\uBB38\uC774\uB2E4. \uD3D0\uC7A5 \uBC29\uC1A1\uC774 \uB05D\uC5C6\uC774 \uBC18\uBCF5\uB41C\uB2E4\u2026 \uC804\uC6D0 \uD4E8\uC988 3\uAC1C\uB97C \uCC3E\uC544 \uC9C0\uD558 \uD1B5\uB85C\uB85C \uBE60\uC838\uB098\uAC00\uB77C."
+  startMessage: "\uB9C8\uD2B8\uB97C \uBE60\uC838\uB098\uC654\uB354\uB2C8 \uB86F\uB370\uC6D4\uB4DC \uC5B4\uB4DC\uBCA4\uCC98 \uC11C\uCABD \uC131\uBB38 \uC548\uC774\uB2E4. \uC721\uC911\uD55C \uBB38\uC774 \uC800\uC808\uB85C \uC5F4\uB9B0\uB2E4\u2026 \uC804\uC6D0 \uD4E8\uC988 3\uAC1C\uB97C \uCC3E\uC544 \uC9C0\uD558 \uD1B5\uB85C\uB85C \uBE60\uC838\uB098\uAC00\uB77C."
   fuseMessage: "\uC804\uC6D0 \uD4E8\uC988 {0}/{1} \uD655\uBCF4."
   allFusesMessage: "\uD4E8\uC988 {0}/{1}. \uB180\uC774\uAE30\uAD6C\uAC00 \uC800\uC808\uB85C \uC6C0\uC9C1\uC774\uAE30 \uC2DC\uC791\uD588\uB2E4\u2026 \uC9C0\uD558 \uD1B5\uB85C \uC154\uD130\uAC00 \uC5F4\uB9B0\uB2E4!"
   escapeGate: {fileID: 453134688}
@@ -301607,19 +301607,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -50.000015
+      value: -174.6
       objectReference: {fileID: 0}
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.99999946
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 118.99999
+      value: -6.3
       objectReference: {fileID: 0}
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.00000004371139
+      value: 0.68773365
       objectReference: {fileID: 0}
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalRotation.x
@@ -301627,7 +301627,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 1
+      value: 0.7259632
       objectReference: {fileID: 0}
     - target: {fileID: 3615065097199378251, guid: f1de04b577f19dd49a206545b6a9df0d, type: 3}
       propertyPath: m_LocalRotation.z

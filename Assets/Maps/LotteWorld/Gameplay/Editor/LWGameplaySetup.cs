@@ -3,7 +3,7 @@
 //   1 플레이어 프리팹 만들기   Scenes/MarketPrototype_v7 의 플레이어(MarketPlayer)를 Gameplay/Prefabs/LW_Player.prefab 로 복사
 //                              + Tag Player + LWDeathJudge(물·추락·맵 밖 사망). 퓨즈 프리팹 LW_Fuse.prefab 도 만듦
 //   2 게임 놓기               Map3_LotteWorld 에 LW_Gameplay 를 새로 만듦 (다시 누르면 LW_Gameplay 만 지우고 새로):
-//                              플레이어(PlayerSpawn 자리) / 게임 관리자(MarketGame + LWGame) / 퓨즈 3개 /
+//                              플레이어(서쪽 성문 안 홀) / 게임 관리자(MarketGame + LWGame) / 퓨즈 3개 /
 //                              A11 지하 계단 탈출 셔터(LWEscapeGate) / 토끼 괴물 3마리(LWMonster)
 //                              씬의 MainCamera·Flashlight(LotteWorldFlashlight)는 끔 (플레이어 것이 대신함)
 //                              매직아일랜드 호수·석호·아틀란티스 물에 WaterSurface (빠짐 판정용)
@@ -37,9 +37,9 @@ namespace LotteWorld.Gameplay.EditorTools
         const string LotteScene = "Map3_LotteWorld";
         const string RootName = "LW_Gameplay";
 
-        // 시작 자리: 북문 아치 통로 안쪽 (x, z), 남쪽(공원 안)을 봄
-        static readonly Vector2 NorthGateSpawn = new Vector2(-50f, 119f);
-        const float NorthGateYaw = 180f;
+        // 시작 자리: 서쪽 성(Bld_NWCastleHalls) 가운데 홀, 큰 양문 4.5 m 안쪽 (x, z). 문(동쪽, 공원 안)을 봄. 문은 LWStartGate 가 엶
+        static readonly Vector2 WestGateSpawn = new Vector2(-174.6f, -6.3f);
+        const float WestGateYaw = 93.1f;
         // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 1·2 어드벤처(회전목마 남쪽, 해적선 북쪽), 3 매직아일랜드 남서쪽 정원
         static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-205.9f, 194.3f) };
         // 괴물 자리 (x, z, 나타나는 퓨즈 수). 1 어드벤처 서쪽 처음부터, 2 매직아일랜드 가운데 퓨즈 1개부터, 3 탈출로 근처 퓨즈 3개부터
@@ -165,10 +165,10 @@ namespace LotteWorld.Gameplay.EditorTools
             Physics.SyncTransforms();
 
             // 플레이어
-            // 시작 자리: 어드벤처 북문(매직아일랜드 쪽 큰 아치) 안쪽, 공원(남쪽)을 보고 섬. 마트에서 탈출하면 여기로 이어짐
-            var spawnGo = new GameObject("Spawn_NorthGate"); spawnGo.transform.SetParent(root.transform, false);
-            // 아치 통로 안이라 지붕을 맞지 않게 1층 바닥 바로 위(2.5 m)에서 아래로 쏨
-            spawnGo.transform.SetPositionAndRotation(Ground(new Vector3(NorthGateSpawn.x, 2.5f, NorthGateSpawn.y), 0f), Quaternion.Euler(0, NorthGateYaw, 0));
+            // 시작 자리: 어드벤처 서쪽 성문 안쪽 홀, 닫힌 문(공원 쪽)을 보고 섬. 마트에서 탈출하면 여기로 이어지고 문이 열림
+            var spawnGo = new GameObject("Spawn_WestGate"); spawnGo.transform.SetParent(root.transform, false);
+            // 홀 안이라 천장을 맞지 않게 1층 바닥 바로 위(2.5 m)에서 아래로 쏨
+            spawnGo.transform.SetPositionAndRotation(Ground(new Vector3(WestGateSpawn.x, 2.5f, WestGateSpawn.y), 0f), Quaternion.Euler(0, WestGateYaw, 0));
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPf, scene);
             player.transform.SetParent(root.transform, false);
             // 플레이어 루트는 캡슐 가운데라서 발이 바닥에 닿게 (높이/2 - center.y) 만큼 올림. 안 그러면 몸 절반이 바닥 밑이라 빠짐
@@ -181,6 +181,7 @@ namespace LotteWorld.Gameplay.EditorTools
             var gameGo = new GameObject("Game"); gameGo.transform.SetParent(root.transform, false);
             var game = gameGo.AddComponent<MarketGame>(); game.fusesNeeded = FuseSpots.Length;
             var lw = gameGo.AddComponent<LWGame>();
+            gameGo.AddComponent<LWStartGate>();
 
             // 탈출로
             lw.escapeGate = BuildEscapeGate(root.transform, log);
