@@ -4,6 +4,7 @@
 // 창이 열려 있는 동안 게임 시간은 멈추고 마우스 커서가 풀린다. 닫으면 원래대로.
 // 출시 빌드에서 빼려면 Player Settings > Scripting Define Symbols 에 OOS_NO_TRAINER 를 넣는다.
 using System.Collections.Generic;
+using BunnyMonsterKit;
 using LotteWorld.Gameplay;
 using UnityEngine;
 using UnityEngine.AI;
@@ -152,6 +153,7 @@ namespace OutOfService
         void FreezeNewMonsters()
         {
             foreach (var m in FindObjectsByType<LWMonster>(FindObjectsInactive.Exclude)) Freeze(m);
+            foreach (var m in FindObjectsByType<BunnyMonster>(FindObjectsInactive.Exclude)) Freeze(m);
             foreach (var m in FindObjectsByType<MarketThreat>(FindObjectsInactive.Exclude)) Freeze(m);
         }
 

@@ -1,96 +1,533 @@
+using System.Collections.Generic;
+using OutOfService.AI;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace OutOfService
 {
-    // 마트의 임시 마네킹 괴물. 같은 층 7m 안이면 따라오고, 닿으면 공격한다.
-    // 플레이어가 숨는 장소(HideSpot)에 들어가면 놓친다: 마지막으로 본 자리 근처를 잠깐 뒤지다가 순찰로 돌아간다.
-    // 바로 앞(3m 안)에서 숨으면 들킨 것으로 보고 그대로 공격한다.
-    public class MarketThreat : MonoBehaviour
+    // 마트의 마네킹 괴물 AI (개선 버전):
+    // - 기존 문제(제자리 앞뒤 8m 반복 순찰 + 7m를 조금만 벗어나면 즉시 돌아가는 오류 + 느린 추격 속도 2.1m/s)를 해결
+    // - 관찰자 AI(ObserverDirectorAI), 소음 버스(NoiseEvents), 적응형 기믹 학습(MonsterLearningMemory)과 연동
+    // - NavMesh가 있으면 NavMeshAgent로 이동하고, 없으면 장애물 회피 스티어링으로 이동
+    public class MarketThreat : MonoBehaviour, IObserverControlledMonster
     {
-        [Tooltip("플레이어를 놓친 뒤 근처를 뒤지는 시간(초)")] public float searchSeconds = 8f;
-        [Tooltip("뒤지는 범위(m)")] public float searchRadius = 3f;
-        [Tooltip("이 거리 안에서 숨으면 들킴")] public float catchHideDistance = 3f;
+        public enum ThreatState { Patrol, InvestigateHint, InvestigateNoise, Chase, Search, Distracted, CounterSearch, Repelled }
 
+        [Header("감지 및 추격 (기존 7m 즉시 포기 오류 개선)")]
+        [Tooltip("시야 인식 거리(m)")] public float detectRange = 13f;
+        [Tooltip("추격 포기 판정 거리(m) — 인식 거리보다 충분히 커야 쫓다가 돌아가지 않음")] public float loseRange = 26f;
+        [Tooltip("시야가 끊겨도 마지막 목격 지점까지 추격을 유지하는 시간(초)")] public float chaseLoseSightSeconds = 5.5f;
+        [Tooltip("추격 속도(m/s) — 플레이어 걷기(2.2)보다 빠르고 달리기(5.5)를 압박")] public float chaseSpeed = 3.7f;
+        [Tooltip("조사/수색 이동 속도(m/s)")] public float investigateSpeed = 2.2f;
+        [Tooltip("순찰 이동 속도(m/s)")] public float patrolSpeed = 1.5f;
+        [Tooltip("시야 반각(도)")] [Range(20f, 180f)] public float viewHalfAngle = 80f;
+        [Tooltip("같은 층으로 판정할 높이 차(m)")] public float floorTolerance = 2.4f;
+        [Tooltip("근접 기척 감지 거리(m)")] public float closeDetectRange = 3.2f;
+
+        [Header("수색 및 순찰")]
+        [Tooltip("플레이어를 놓친 뒤 근처를 뒤지는 시간(초)")] public float searchSeconds = 10f;
+        [Tooltip("뒤지는 범위(m)")] public float searchRadius = 6f;
+        [Tooltip("이 거리 안에서 숨으면 들킴")] public float catchHideDistance = 4.5f;
+        [Tooltip("자체 순찰 반경(m)")] public float patrolRoamRadius = 18f;
+
+        ThreatState state = ThreatState.Patrol;
         Vector3 start;
         float nextHit;
-        float patrolDirection = 1f;
         PlayerHiding hiding;
-        bool chasing, wasHidden, sawHide;
-        Vector3 lastPlayerPos, lastKnown, searchPoint;
-        float searchUntil, nextSearchPoint;
+        NavMeshAgent navAgent;
+        bool navMeshActive;
 
-        public bool IsSearching => Time.time < searchUntil;
+        readonly PatrolMemoryModel patrolMemory = new PatrolMemoryModel();
+        readonly List<Vector3> patrolPoints = new List<Vector3>();
+        readonly System.Random patrolRng = new System.Random();
+        Vector3 currentPatrolTarget;
+        int currentPatrolIndex = -1;
+        Vector3 reliefAvoidPos;
+        float reliefAvoidUntil = -99f;
 
-        void Awake() { start = transform.position; }
+        bool wasHidden, sawHide;
+        Vector3 lastPlayerPos, lastKnown, searchCenter, searchPoint, repelTarget;
+        float lastSeenAt = -99f, searchUntil, nextSearchPoint, waitUntil, gimmickUntil = -99f;
+        float activeSearchRadius;
+        float avoidTurnSign = 1f;
+        float stuckTimer;
+        Vector3 stuckPos;
+        float hideInspectTimer;
+
+        public bool IsSearching
+        {
+            get
+            {
+                return state == ThreatState.Search
+                    || state == ThreatState.InvestigateHint
+                    || state == ThreatState.InvestigateNoise
+                    || state == ThreatState.CounterSearch;
+            }
+        }
+        public bool IsChasing { get { return state == ThreatState.Chase; } }
+
+        // IObserverControlledMonster
+        public Transform MonsterTransform { get { return transform; } }
+        public string MonsterName { get { return gameObject.name; } }
+        public string CurrentStateName { get { return state.ToString(); } }
+        public string NavigationModeName { get { return navMeshActive ? "NavMesh" : "Steering"; } }
+        public bool IsActiveAndReady { get { return isActiveAndEnabled && gameObject.activeInHierarchy; } }
+
+        void Awake()
+        {
+            start = transform.position;
+            stuckPos = start;
+            activeSearchRadius = searchRadius;
+            navAgent = GetComponent<NavMeshAgent>();
+            if (navAgent != null) navAgent.updateRotation = false;
+
+            int monsterLayer = LayerMask.NameToLayer("Monster");
+            if (monsterLayer >= 0) gameObject.layer = monsterLayer;
+
+            BuildDefaultPatrolPoints();
+            PickNextPatrolPoint();
+        }
+
+        void OnEnable()
+        {
+            NoiseEvents.OnNoise += HandleNoise;
+            if (ObserverDirectorAI.Instance != null) ObserverDirectorAI.Instance.RegisterMonster(this);
+        }
+
+        void Start()
+        {
+            if (ObserverDirectorAI.Instance != null) ObserverDirectorAI.Instance.RegisterMonster(this);
+        }
+
+        void OnDisable()
+        {
+            NoiseEvents.OnNoise -= HandleNoise;
+            if (ObserverDirectorAI.Instance != null) ObserverDirectorAI.Instance.UnregisterMonster(this);
+        }
+
+        public void SetPatrolAnchors(IReadOnlyList<Vector3> anchors)
+        {
+            if (anchors == null || anchors.Count == 0) return;
+            var sameFloor = new List<Vector3>();
+            for (int i = 0; i < anchors.Count; i++)
+            {
+                if (navMeshActive || Mathf.Abs(anchors[i].y - start.y) <= floorTolerance)
+                {
+                    sameFloor.Add(anchors[i]);
+                }
+            }
+            if (sameFloor.Count < 2) return;
+            patrolPoints.Clear();
+            patrolPoints.AddRange(sameFloor);
+            SyncPatrolMemory();
+        }
+
+        public void ReceiveDirectorHint(DirectorHint hint)
+        {
+            if (state == ThreatState.Chase || state == ThreatState.Repelled) return;
+            if (!navMeshActive && Mathf.Abs(hint.ApproxPosition.y - transform.position.y) > floorTolerance + 1f) return;
+
+            state = ThreatState.InvestigateHint;
+            searchCenter = new Vector3(hint.ApproxPosition.x, transform.position.y, hint.ApproxPosition.z);
+            searchPoint = searchCenter;
+            activeSearchRadius = Mathf.Clamp(hint.SearchRadius, 5f, 16f);
+            searchUntil = Time.time + Mathf.Max(searchSeconds, 11f);
+            nextSearchPoint = Time.time + 9f;
+            waitUntil = 0f;
+        }
+
+        public void ApplyGimmickStimulus(GimmickStimulus stimulus, TacticEvaluation evaluation)
+        {
+            if (stimulus.IsRepel)
+            {
+                if (evaluation.ShouldIgnore) return;
+                Vector3 away = transform.position - stimulus.Position;
+                away.y = 0f;
+                if (away.sqrMagnitude < 0.01f) away = -transform.forward;
+                away.Normalize();
+                repelTarget = transform.position + away * Mathf.Lerp(5f, 14f, evaluation.Effectiveness);
+                gimmickUntil = Time.time + Mathf.Max(1.2f, stimulus.BaseDuration * evaluation.Effectiveness);
+                state = ThreatState.Repelled;
+                return;
+            }
+
+            if (state == ThreatState.Chase && evaluation.Stage >= AdaptationStage.Suspicious) return;
+
+            if (evaluation.ShouldIgnore || evaluation.ShouldCounterSearch)
+            {
+                if (evaluation.ShouldCounterSearch && stimulus.HasInstigatorPosition)
+                {
+                    state = ThreatState.CounterSearch;
+                    searchCenter = new Vector3(stimulus.InstigatorPosition.x, transform.position.y, stimulus.InstigatorPosition.z);
+                    searchPoint = searchCenter;
+                    activeSearchRadius = 6f;
+                    searchUntil = Time.time + 9f;
+                    nextSearchPoint = Time.time + 7f;
+                }
+                return;
+            }
+
+            state = ThreatState.Distracted;
+            searchCenter = new Vector3(stimulus.Position.x, transform.position.y, stimulus.Position.z);
+            searchPoint = searchCenter;
+            gimmickUntil = Time.time + Mathf.Max(1.8f, stimulus.BaseDuration * evaluation.Effectiveness);
+        }
+
+        public void DirectPatrolAwayFrom(Vector3 avoidPosition, float minDistance)
+        {
+            reliefAvoidPos = avoidPosition;
+            reliefAvoidUntil = Time.time + 16f;
+            if (state == ThreatState.Patrol) PickNextPatrolPoint();
+        }
+
+        void HandleNoise(Vector3 pos, float radius, GameObject source)
+        {
+            if (source == gameObject) return;
+            if (!navMeshActive && Mathf.Abs(pos.y - transform.position.y) > floorTolerance) return;
+            if (FlatDistance(pos) > radius * 1.15f) return;
+
+            if (state == ThreatState.Chase)
+            {
+                if (MarketPlayer.Instance != null && source == MarketPlayer.Instance.gameObject)
+                {
+                    lastKnown = new Vector3(pos.x, transform.position.y, pos.z);
+                    lastSeenAt = Time.time;
+                }
+                return;
+            }
+            if (state == ThreatState.Repelled) return;
+
+            state = ThreatState.InvestigateNoise;
+            searchCenter = new Vector3(pos.x, transform.position.y, pos.z);
+            searchPoint = searchCenter;
+            activeSearchRadius = Mathf.Clamp(radius * 0.6f, 4f, 9f);
+            searchUntil = Time.time + searchSeconds;
+            nextSearchPoint = Time.time + 7f;
+        }
 
         void Update()
         {
             MarketPlayer player = MarketPlayer.Instance;
             if (MarketSettings.IsOpen || player == null || MarketGame.Instance == null || MarketGame.Instance.finished || MarketGame.Instance.failed) return;
+            if (ObserverDirectorAI.Instance != null) ObserverDirectorAI.Instance.RegisterMonster(this);
             if (hiding == null) hiding = player.GetComponent<PlayerHiding>();
+
+            navMeshActive = navAgent != null && navAgent.isActiveAndEnabled && navAgent.isOnNavMesh;
             bool hidden = hiding != null && hiding.IsHidden;
 
             Vector3 flatTarget = new Vector3(player.transform.position.x, transform.position.y, player.transform.position.z);
-            float distance = Vector3.Distance(transform.position, flatTarget);
-            bool sameFloor = Mathf.Abs(player.transform.position.y - transform.position.y) < 1.8f;
+            float distance = FlatDistance(flatTarget);
+            bool sameFloor = navMeshActive || Mathf.Abs(player.transform.position.y - transform.position.y) < floorTolerance;
 
             if (hidden && !wasHidden)
             {
-                // 숨기 직전 위치 기준으로 판단 (숨으면 플레이어가 숨는 지점으로 옮겨지므로)
-                sawHide = chasing && Vector3.Distance(transform.position, lastPlayerPos) < catchHideDistance;
-                if (chasing && !sawHide)
+                sawHide = (state == ThreatState.Chase) && FlatDistance(lastPlayerPos) < catchHideDistance;
+                if (state == ThreatState.Chase && !sawHide)
                 {
-                    lastKnown = lastPlayerPos;
-                    searchPoint = lastKnown;
-                    searchUntil = Time.time + searchSeconds;
-                    nextSearchPoint = Time.time + 3f;
+                    BeginSearch(lastPlayerPos);
                 }
             }
-            if (!hidden) { sawHide = false; lastPlayerPos = flatTarget; }
+            if (!hidden)
+            {
+                sawHide = false;
+                hideInspectTimer = 0f;
+                lastPlayerPos = flatTarget;
+            }
             wasHidden = hidden;
             bool concealed = hidden && !sawHide;
 
-            if (sameFloor && distance < 7f && !concealed)
+            bool canSee = sameFloor && !concealed && distance <= detectRange && CanSee(player.transform);
+            bool closeAlert = sameFloor && !concealed && distance <= closeDetectRange && HasLos(player.transform);
+
+            if (state != ThreatState.Repelled && (canSee || closeAlert))
             {
-                chasing = true;
-                searchUntil = 0f;
-                transform.position = Vector3.MoveTowards(transform.position, flatTarget, 2.1f * Time.deltaTime);
-                transform.LookAt(flatTarget);
-                if (distance < 1.7f && Time.time >= nextHit)
+                state = ThreatState.Chase;
+                lastKnown = flatTarget;
+                lastSeenAt = Time.time;
+            }
+            else if (state == ThreatState.Chase && !concealed && sameFloor && (canSee || sawHide))
+            {
+                lastKnown = flatTarget;
+                lastSeenAt = Time.time;
+            }
+
+            switch (state)
+            {
+                case ThreatState.Chase:
+                    TickChase(player, flatTarget, distance, hidden, concealed, canSee);
+                    break;
+                case ThreatState.Search:
+                case ThreatState.InvestigateHint:
+                case ThreatState.InvestigateNoise:
+                case ThreatState.CounterSearch:
+                    TickSearch(player, hidden);
+                    break;
+                case ThreatState.Distracted:
+                    if (Time.time >= gimmickUntil) state = ThreatState.Patrol;
+                    else if (FlatDistance(searchPoint) > 1.0f) MoveToward(searchPoint, investigateSpeed);
+                    break;
+                case ThreatState.Repelled:
+                    if (Time.time >= gimmickUntil) state = ThreatState.Patrol;
+                    else if (FlatDistance(repelTarget) > 1.0f) MoveToward(repelTarget, chaseSpeed * 0.9f);
+                    break;
+                default:
+                    TickPatrol();
+                    break;
+            }
+        }
+
+        void TickChase(MarketPlayer player, Vector3 flatTarget, float distance, bool hidden, bool concealed, bool canSee)
+        {
+            if (!concealed && distance < 1.75f && Time.time >= nextHit)
+            {
+                nextHit = Time.time + 2f;
+                if (hidden && hiding != null) hiding.Exit();
+                player.TakeDamage(18f, transform);
+                MarketGame.Instance.Show("무언가가 바로 뒤에 있다!", 2f);
+                return;
+            }
+
+            if (!concealed && (canSee || sawHide))
+            {
+                MoveToward(flatTarget, chaseSpeed);
+                return;
+            }
+
+            // 시야가 끊겨도 마지막 목격 지점까지 추격한 뒤 수색으로 전환 (기존 7m 즉시 포기 해결)
+            float sinceSeen = Time.time - lastSeenAt;
+            bool reachedLast = FlatDistance(lastKnown) < 1.1f;
+            if (reachedLast || (sinceSeen >= chaseLoseSightSeconds && distance > loseRange) || sinceSeen >= chaseLoseSightSeconds * 1.4f)
+            {
+                BeginSearch(lastKnown);
+                return;
+            }
+
+            MoveToward(lastKnown, chaseSpeed);
+        }
+
+        void BeginSearch(Vector3 center)
+        {
+            state = ThreatState.Search;
+            searchCenter = new Vector3(center.x, transform.position.y, center.z);
+            searchPoint = searchCenter;
+            activeSearchRadius = searchRadius;
+            searchUntil = Time.time + searchSeconds;
+            nextSearchPoint = Time.time + 5f;
+            waitUntil = 0f;
+            hideInspectTimer = 0f;
+        }
+
+        void TickSearch(MarketPlayer player, bool hidden)
+        {
+            // 은신처 학습 검사
+            if (hidden && !sawHide && hiding != null && hiding.CurrentSpot != null && ObserverDirectorAI.Instance != null && ObserverDirectorAI.Instance.learningMemory != null)
+            {
+                if (FlatDistance(player.transform.position) <= 4.0f)
                 {
-                    nextHit = Time.time + 2f;
-                    if (hidden) hiding.Exit();   // 숨은 곳에서 끌려 나옴
-                    player.TakeDamage(18f, transform);
-                    MarketGame.Instance.Show("무언가가 바로 뒤에 있다!", 2f);
+                    string spotKey = string.IsNullOrWhiteSpace(hiding.CurrentSpot.spotName) ? hiding.CurrentSpot.name : hiding.CurrentSpot.spotName;
+                    TacticEvaluation ev = ObserverDirectorAI.Instance.learningMemory.Evaluate(TacticCategory.HideSpot, spotKey);
+                    if (ev.Stage >= AdaptationStage.Adapted)
+                    {
+                        FaceTowards(player.transform.position);
+                        hideInspectTimer += Time.deltaTime;
+                        float need = ev.Stage == AdaptationStage.Immune ? 1.0f : 2.2f;
+                        if (hideInspectTimer >= need)
+                        {
+                            sawHide = true;
+                            state = ThreatState.Chase;
+                            lastKnown = new Vector3(player.transform.position.x, transform.position.y, player.transform.position.z);
+                            lastSeenAt = Time.time;
+                            return;
+                        }
+                        return;
+                    }
                 }
             }
-            else if (Time.time < searchUntil)
+
+            if (Time.time >= searchUntil)
             {
-                // 마지막으로 본 자리 근처를 몇 군데 돌아본다
-                chasing = false;
-                Vector3 p = new Vector3(searchPoint.x, transform.position.y, searchPoint.z);
-                if (Vector3.Distance(transform.position, p) < 0.3f || Time.time >= nextSearchPoint)
-                {
-                    Vector2 r = Random.insideUnitCircle * searchRadius;
-                    searchPoint = lastKnown + new Vector3(r.x, 0f, r.y);
-                    nextSearchPoint = Time.time + 2.5f;
-                }
-                else
-                {
-                    transform.position = Vector3.MoveTowards(transform.position, p, 1.4f * Time.deltaTime);
-                    transform.LookAt(p);
-                }
+                state = ThreatState.Patrol;
+                PickNextPatrolPoint();
+                return;
+            }
+
+            if (Time.time < waitUntil)
+            {
+                transform.Rotate(0f, 65f * Time.deltaTime, 0f);
+                return;
+            }
+
+            if (FlatDistance(searchPoint) < 0.7f || Time.time >= nextSearchPoint)
+            {
+                waitUntil = Time.time + Random.Range(0.8f, 1.6f);
+                Vector2 r = Random.insideUnitCircle * activeSearchRadius;
+                searchPoint = searchCenter + new Vector3(r.x, 0f, r.y);
+                nextSearchPoint = waitUntil + 4.5f;
+                return;
+            }
+
+            MoveToward(searchPoint, investigateSpeed);
+        }
+
+        void TickPatrol()
+        {
+            if (Time.time < waitUntil) return;
+            if (FlatDistance(currentPatrolTarget) < 1.0f || Time.time >= nextSearchPoint)
+            {
+                if (currentPatrolIndex >= 0) patrolMemory.MarkVisited(currentPatrolIndex, Time.time);
+                waitUntil = Time.time + Random.Range(0.8f, 1.8f);
+                PickNextPatrolPoint();
+                return;
+            }
+            MoveToward(currentPatrolTarget, patrolSpeed);
+        }
+
+        void BuildDefaultPatrolPoints()
+        {
+            patrolPoints.Clear();
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 6f);
+                patrolPoints.Add(start + new Vector3(Mathf.Cos(ang) * patrolRoamRadius * 0.75f, 0f, Mathf.Sin(ang) * patrolRoamRadius * 0.75f));
+            }
+            SyncPatrolMemory();
+        }
+
+        void SyncPatrolMemory()
+        {
+            var pts = new List<PatrolMemoryModel.Point2D>(patrolPoints.Count);
+            for (int i = 0; i < patrolPoints.Count; i++)
+                pts.Add(new PatrolMemoryModel.Point2D(patrolPoints[i].x, patrolPoints[i].z));
+            patrolMemory.SetPoints(pts);
+        }
+
+        void PickNextPatrolPoint()
+        {
+            var cur = new PatrolMemoryModel.Point2D(transform.position.x, transform.position.z);
+            float avoidW = Time.time < reliefAvoidUntil ? 2.0f : 0f;
+            var avoid = new PatrolMemoryModel.Point2D(reliefAvoidPos.x, reliefAvoidPos.z);
+            int idx = patrolMemory.SelectNextIndex(cur, Time.time, 7f, avoid, avoidW, patrolRng);
+            if (idx >= 0 && idx < patrolPoints.Count)
+            {
+                currentPatrolIndex = idx;
+                Vector3 p = patrolPoints[idx];
+                currentPatrolTarget = new Vector3(p.x, transform.position.y, p.z);
             }
             else
             {
-                // 순찰: 시작 자리 앞뒤 8m 를 오간다 (쫓다가 멀리 왔으면 시작 줄로 돌아옴)
-                chasing = false;
-                float dz = transform.position.z - start.z;
-                if (dz > 8f) patrolDirection = -1f; else if (dz < -8f) patrolDirection = 1f;
-                Vector3 pos = transform.position + Vector3.forward * patrolDirection * 1.2f * Time.deltaTime;
-                pos.x = Mathf.MoveTowards(pos.x, start.x, 1.2f * Time.deltaTime);
-                transform.position = pos;
+                currentPatrolTarget = start;
             }
+            nextSearchPoint = Time.time + 14f;
+        }
+
+        bool CanSee(Transform target)
+        {
+            Vector3 to = target.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, to) > viewHalfAngle) return false;
+            return HasLos(target);
+        }
+
+        bool HasLos(Transform target)
+        {
+            Vector3 eye = transform.position + Vector3.up * 1.55f;
+            Vector3 dst = target.position + Vector3.up * 1.0f;
+            Vector3 diff = dst - eye;
+            float dist = diff.magnitude;
+            if (dist < 0.05f) return true;
+            RaycastHit[] hits = Physics.RaycastAll(eye, diff / dist, dist, ~0, QueryTriggerInteraction.Ignore);
+            float blocker = float.MaxValue;
+            float targetDist = dist;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform ht = hits[i].transform;
+                if (ht == transform || ht.IsChildOf(transform)) continue;
+                if (ht == target || ht.IsChildOf(target)) { if (hits[i].distance < targetDist) targetDist = hits[i].distance; continue; }
+                if (hits[i].distance < blocker) blocker = hits[i].distance;
+            }
+            return blocker >= targetDist - 0.1f;
+        }
+
+        void MoveToward(Vector3 destination, float speed)
+        {
+            if (navMeshActive)
+            {
+                navAgent.isStopped = false;
+                navAgent.speed = speed;
+                NavMeshHit hit;
+                if (NavMesh.SamplePosition(destination, out hit, 5f, NavMesh.AllAreas))
+                    navAgent.SetDestination(hit.position);
+                Vector3 v = navAgent.desiredVelocity;
+                v.y = 0f;
+                if (v.sqrMagnitude > 0.01f) FaceTowards(transform.position + v);
+                return;
+            }
+
+            Vector3 dir = destination - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.001f) return;
+            dir.Normalize();
+
+            // 간단한 전방 장애물 회피 (선반 관통/끼임 방지)
+            Vector3 origin = transform.position + Vector3.up * 0.9f;
+            if (IsBlocked(origin, dir, 1.6f))
+            {
+                float[] angles = { avoidTurnSign * 35f, -avoidTurnSign * 35f, avoidTurnSign * 75f, -avoidTurnSign * 75f };
+                for (int i = 0; i < angles.Length; i++)
+                {
+                    Vector3 cand = Quaternion.Euler(0f, angles[i], 0f) * dir;
+                    if (!IsBlocked(origin, cand, 1.4f))
+                    {
+                        avoidTurnSign = angles[i] >= 0f ? 1f : -1f;
+                        dir = cand.normalized;
+                        break;
+                    }
+                }
+            }
+
+            transform.position += dir * speed * Time.deltaTime;
+            FaceTowards(transform.position + dir);
+
+            stuckTimer += Time.deltaTime;
+            if (stuckTimer >= 1.4f)
+            {
+                if (FlatDistance(stuckPos) < 0.35f)
+                {
+                    avoidTurnSign = -avoidTurnSign;
+                    if (state == ThreatState.Patrol) PickNextPatrolPoint();
+                }
+                stuckTimer = 0f;
+                stuckPos = transform.position;
+            }
+        }
+
+        bool IsBlocked(Vector3 origin, Vector3 dir, float dist)
+        {
+            RaycastHit[] hits = Physics.SphereCastAll(origin, 0.3f, dir, dist, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform ht = hits[i].transform;
+                if (ht == transform || ht.IsChildOf(transform)) continue;
+                if (MarketPlayer.Instance != null && (ht == MarketPlayer.Instance.transform || ht.IsChildOf(MarketPlayer.Instance.transform))) continue;
+                if (hits[i].normal.y > 0.65f) continue;
+                return true;
+            }
+            return false;
+        }
+
+        void FaceTowards(Vector3 worldPos)
+        {
+            Vector3 d = worldPos - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude < 0.0001f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), 260f * Time.deltaTime);
+        }
+
+        float FlatDistance(Vector3 p)
+        {
+            Vector3 d = p - transform.position;
+            d.y = 0f;
+            return d.magnitude;
         }
     }
 }
