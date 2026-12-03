@@ -200,6 +200,9 @@ public static partial class MarketPrototypeBuilderV7
         PhysicalSurfaceScale();
         ApplyAfterHoursLightBalance();
         BuildIndirectBounce();
+        ApplyRetailStockForms(root,false);
+        ApplyMarketNightScenery(root);
+        ApplyMarketHideAlcoves(root);
         BakeShopReflections();
         BatchSmallProps();
         MarketDisplayFinishV7.Apply(root);
