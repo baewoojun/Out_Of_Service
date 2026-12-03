@@ -15,7 +15,7 @@ namespace OutOfService
         public bool IsAtTarget=>Vector3.SqrMagnitude(transform.localPosition-(closedPosition+(isOpen?openOffset:Vector3.zero)))<.000001f;
         public float OpenFraction=>Mathf.Clamp01(Vector3.Distance(transform.localPosition,closedPosition)/openOffset.magnitude);
         void Awake(){closedPosition=transform.localPosition;leaf=GetComponentInChildren<BoxCollider>();}
-        public void Toggle(){SetOpen(!isOpen);}
+        public void Toggle(){SetOpen(!isOpen);NoiseEvents.Emit(transform.position,9f,gameObject);}
         public void SetOpen(bool value){isOpen=value;if(companion)companion.isOpen=value;}
         void Update()
         {

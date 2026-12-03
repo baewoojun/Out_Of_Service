@@ -1,3 +1,4 @@
+using OutOfService.AI;
 using UnityEngine;
 
 namespace OutOfService
@@ -5,11 +6,16 @@ namespace OutOfService
     [RequireComponent(typeof(Rigidbody))]
     public class MarketProduct : MonoBehaviour
     {
+        [Tooltip("던졌을 때 바닥/벽에 부딪혀 나는 유인 소음 반경(m)")] public float dropNoiseRadius = 14f;
+
         Rigidbody body;
         Collider itemCollider;
         bool inspecting;
         Vector3 restingCenter;
         float normalFieldOfView;
+        bool thrownPendingImpact;
+        Vector3 throwOrigin;
+        float nextImpactTime;
 
         void Awake()
         {
@@ -62,6 +68,18 @@ namespace OutOfService
             itemCollider.enabled = true;
             body.isKinematic = false;
             body.linearVelocity = camera.transform.forward * 2.3f + Vector3.up * 0.8f;
+            thrownPendingImpact = true;
+            throwOrigin = camera != null ? camera.transform.position : transform.position;
+        }
+
+        void OnCollisionEnter(Collision collision)
+        {
+            if (!thrownPendingImpact || Time.time < nextImpactTime) return;
+            if (collision.relativeVelocity.magnitude < 1.1f) return;
+            thrownPendingImpact = false;
+            nextImpactTime = Time.time + 1.5f;
+            NoiseEvents.Emit(transform.position, dropNoiseRadius, gameObject);
+            GimmickEvents.EmitSoundDecoy(transform.position, dropNoiseRadius + 4f, "ThrownProduct", 7.5f, gameObject, throwOrigin);
         }
     }
 }

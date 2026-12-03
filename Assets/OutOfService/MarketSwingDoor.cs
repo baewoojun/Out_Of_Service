@@ -39,6 +39,7 @@ namespace OutOfService
         public void Toggle()
         {
             isOpen = !isOpen;
+            NoiseEvents.Emit(transform.position, 8f, gameObject);
         }
     }
 }
