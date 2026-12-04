@@ -28,6 +28,12 @@ namespace BunnyMonsterKit
         [Header("Target (player). Empty = keyboard test mode")]
         public Transform target;
 
+        [Header("Scale & Body Size")]
+        [Tooltip("괴물 크기 배율 (기본 1.6배 ≈ 키 3.36m). 마트·롯데월드 천장 통과 안전 범위이며 인스펙터에서 자유 조정 가능")]
+        [Range(0.5f, 3.0f)] public float monsterScale = 1.6f;
+        [Tooltip("시작 시 transform.localScale에 monsterScale 자동 적용")]
+        public bool applyScaleOnAwake = true;
+
         [Header("Movement (m/s) - base values kept compatible with existing prefabs")]
         public float walkSpeed = 0.9f;
         public float runSpeed = 2.6f;
@@ -50,6 +56,8 @@ namespace BunnyMonsterKit
         [Range(0f, 180f)] public float viewHalfAngle = 78f;
         [Tooltip("등 뒤라도 이 거리 안에서 서서 움직이면 근접 기척 감지")]
         public float closeDetectRange = 3.2f;
+        [Tooltip("앉아 있어도(Crouch) 이 거리 이내로 몸이 닿을 듯 바짝 붙으면 무조건 후방 감지")]
+        public float rearContactDetectRange = 1.5f;
         [Tooltip("직접 들을 수 있는 최대 청각 반경 배수 (NoiseEvents 반경 기준)")]
         public float hearingRangeMultiplier = 1.15f;
         public LayerMask sightBlockers = ~0;
@@ -180,6 +188,9 @@ namespace BunnyMonsterKit
         public string NavigationModeName { get { return navMeshActive ? "NavMesh" : "Steering"; } }
         public bool IsActiveAndReady { get { return isActiveAndEnabled && gameObject.activeInHierarchy && target != null; } }
 
+        float EffectiveScale { get { return Mathf.Max(0.5f, applyScaleOnAwake ? monsterScale : transform.lossyScale.y); } }
+        float EffectiveAttackRange { get { return attackRange * Mathf.Lerp(1f, EffectiveScale, 0.7f); } }
+        float EffectiveRearContactRange { get { return rearContactDetectRange * Mathf.Lerp(1f, EffectiveScale, 0.45f); } }
         float EffectiveChaseSpeed { get { return chaseSpeed > 0.1f ? chaseSpeed : Mathf.Max(runSpeed, 3.6f); } }
         float EffectiveLoseRange { get { return Mathf.Max(loseRange, detectRange + 12f, minChaseLoseRange); } }
 
@@ -189,6 +200,11 @@ namespace BunnyMonsterKit
             controller = GetComponent<CharacterController>();
             navAgent = GetComponent<NavMeshAgent>();
             if (anim != null) anim.applyRootMotion = false;
+
+            if (applyScaleOnAwake && Mathf.Abs(monsterScale - 1f) > 0.001f)
+            {
+                transform.localScale = transform.localScale * monsterScale;
+            }
 
             home = transform.position;
             roamCenter = home;
@@ -231,7 +247,9 @@ namespace BunnyMonsterKit
             if (navAgent == null) return;
             navAgent.updateRotation = false;
             navAgent.autoBraking = true;
-            navAgent.stoppingDistance = 0.45f;
+            navAgent.stoppingDistance = 0.45f * Mathf.Lerp(1f, EffectiveScale, 0.5f);
+            navAgent.height = 2.0f * EffectiveScale;
+            navAgent.radius = Mathf.Clamp(0.38f * EffectiveScale, 0.35f, 0.72f);
         }
 
         void TryRegisterWithDirector()
@@ -320,7 +338,7 @@ namespace BunnyMonsterKit
             if (hitAt > 0f && Time.time >= hitAt)
             {
                 hitAt = -1f;
-                if (target != null && FlatDistance(target.position) <= attackRange + 0.65f)
+                if (target != null && FlatDistance(target.position) <= EffectiveAttackRange + 0.65f)
                 {
                     onAttackHit.Invoke();
                 }
@@ -548,9 +566,10 @@ namespace BunnyMonsterKit
             prevHidden = targetHidden;
             bool concealed = targetHidden && !sawHide;
 
-            // 2. 시야 및 근접 기척 감지 -> 추격 전환 (퇴치 중이 아닐 때)
+            // 2. 시야 및 근접·접촉 기척 감지 -> 추격 전환 (퇴치 중이 아닐 때)
             if (state != MonsterAIState.Repelled && !concealed)
             {
+                bool touchAlert = distance <= EffectiveRearContactRange && HasClearLineOfSight();
                 bool closeAlert = distance <= closeDetectRange && !IsPlayerQuietlyCrouching() && HasClearLineOfSight();
                 bool flashlightAlert = CheckFlashlightSpotted(distance);
 
@@ -564,17 +583,17 @@ namespace BunnyMonsterKit
                         return;
                     }
                 }
-                else if (state != MonsterAIState.Chase && (closeAlert || flashlightAlert))
+                else if (state != MonsterAIState.Chase && (touchAlert || closeAlert || flashlightAlert))
                 {
                     lastSeenAt = Time.time;
                     lastKnown = target.position;
-                    EnterChase(distance > screamSkipDistance);
+                    EnterChase(!touchAlert && distance > screamSkipDistance);
                     return;
                 }
             }
 
             // 3. 추격 중 시야가 살아있으면 마지막 위치 계속 갱신
-            if (state == MonsterAIState.Chase && !concealed && (canSee || (distance <= closeDetectRange && HasClearLineOfSight())))
+            if (state == MonsterAIState.Chase && !concealed && (canSee || ((distance <= closeDetectRange || distance <= EffectiveRearContactRange) && HasClearLineOfSight())))
             {
                 lastSeenAt = Time.time;
                 lastKnown = target.position;
@@ -621,8 +640,8 @@ namespace BunnyMonsterKit
 
         void TickChase(float distance, bool canSee, bool concealed)
         {
-            // 공격 사거리 도달
-            if (!concealed && distance <= attackRange)
+            // 공격 사거리 도달 (커진 체격/팔 길이에 맞춰 보정)
+            if (!concealed && distance <= EffectiveAttackRange)
             {
                 StopMovement();
                 FaceTowards(target.position);
@@ -925,7 +944,7 @@ namespace BunnyMonsterKit
 
         bool HasClearLineOfSight()
         {
-            Vector3 eye = transform.position + Vector3.up * 1.6f;
+            Vector3 eye = transform.position + Vector3.up * (1.6f * EffectiveScale);
             // 앉아 있을 때도 감지가 누락되지 않게 가슴(0.85m)과 머리(1.45m) 두 지점을 확인
             float targetChestY = (targetControllerComp != null && targetControllerComp.State == MoveState.Crouch) ? 0.65f : 1.05f;
             if (CheckLosPoint(eye, target.position + Vector3.up * targetChestY)) return true;
@@ -1054,9 +1073,10 @@ namespace BunnyMonsterKit
         Vector3 SteerAroundObstacles(Vector3 desiredDir)
         {
             if (desiredDir.sqrMagnitude < 0.001f) return Vector3.zero;
-            Vector3 origin = transform.position + Vector3.up * 0.95f;
+            Vector3 origin = transform.position + Vector3.up * (0.95f * EffectiveScale);
+            float lookDist = obstacleAvoidDistance * Mathf.Lerp(1f, EffectiveScale, 0.4f);
 
-            if (!IsDirectionBlocked(origin, desiredDir, obstacleAvoidDistance))
+            if (!IsDirectionBlocked(origin, desiredDir, lookDist))
             {
                 return desiredDir;
             }
@@ -1071,7 +1091,7 @@ namespace BunnyMonsterKit
             for (int i = 0; i < testAngles.Length; i++)
             {
                 Vector3 cand = Quaternion.Euler(0f, testAngles[i], 0f) * desiredDir;
-                if (!IsDirectionBlocked(origin, cand, obstacleAvoidDistance * 0.9f))
+                if (!IsDirectionBlocked(origin, cand, lookDist * 0.9f))
                 {
                     avoidTurnSign = testAngles[i] >= 0f ? 1f : -1f;
                     return cand.normalized;
@@ -1089,7 +1109,8 @@ namespace BunnyMonsterKit
             int fpLayer = LayerMask.NameToLayer("FirstPerson");
             if (fpLayer >= 0) mask &= ~(1 << fpLayer);
 
-            RaycastHit[] hits = Physics.SphereCastAll(origin, 0.28f, dir, distance, mask, QueryTriggerInteraction.Ignore);
+            float castRadius = 0.28f * Mathf.Lerp(1f, EffectiveScale, 0.6f);
+            RaycastHit[] hits = Physics.SphereCastAll(origin, castRadius, dir, distance, mask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < hits.Length; i++)
             {
                 Transform ht = hits[i].transform;
@@ -1193,10 +1214,12 @@ namespace BunnyMonsterKit
         void UpdateAnimatorLocomotion(float speed)
         {
             if (anim == null) return;
-            anim.SetFloat(SpeedId, speed, 0.12f, Time.deltaTime);
-            if (matchAnimatorSpeed && Time.time >= lockUntil && speed > runSpeed * 1.05f && runSpeed > 0.1f)
+            // 크기가 커지면 한 걸음 보폭도 커지므로 스케일로 나눈 속도를 블렌드 트리에 넣어 발 미끄러짐 방지
+            float strideNormalizedSpeed = speed / EffectiveScale;
+            anim.SetFloat(SpeedId, strideNormalizedSpeed, 0.12f, Time.deltaTime);
+            if (matchAnimatorSpeed && Time.time >= lockUntil && strideNormalizedSpeed > runSpeed * 1.05f && runSpeed > 0.1f)
             {
-                anim.speed = Mathf.Clamp(speed / runSpeed, 1f, 1.45f);
+                anim.speed = Mathf.Clamp(strideNormalizedSpeed / runSpeed, 1f, 1.45f);
             }
             else
             {
@@ -1231,7 +1254,7 @@ namespace BunnyMonsterKit
             Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.6f);
             Gizmos.DrawWireSphere(transform.position, detectRange);
             Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.8f);
-            Gizmos.DrawWireSphere(transform.position, attackRange);
+            Gizmos.DrawWireSphere(transform.position, EffectiveAttackRange);
 
             if (Application.isPlaying)
             {
