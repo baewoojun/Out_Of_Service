@@ -13,15 +13,25 @@ internal static class MarketMapOnlyV7
     internal const string Source = "Assets/Scenes/MarketPrototype_v7.unity";
     internal const string Map = "Assets/Scenes/MarketOnly.unity";
 
+    [MenuItem("Out Of Service/Market/Apply Finishes to Playable Scene")]
+    public static void SavePlayable()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        var scene = OpenPlayableSource(out _);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new InvalidOperationException("Could not save the playable market scene");
+    }
+
     [MenuItem("Out Of Service/Market/Export Map Only")]
     public static void Export()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
 
-        var scene = EditorSceneManager.OpenScene(Source, OpenSceneMode.Single);
-        var market = scene.GetRootGameObjects().Single(root => root.GetComponent<MarketDetailVisibility>());
-        MarketPrototypeBuilderV7.FinishMapAisles(market.transform);
+        var scene = OpenPlayableSource(out var market);
 
         // Geometry remains in place. Interactables become ordinary pieces of the store.
         foreach (var root in scene.GetRootGameObjects())
@@ -56,6 +66,24 @@ internal static class MarketMapOnlyV7
         Validate(scene);
         if (!EditorSceneManager.SaveScene(scene, Map))
             throw new InvalidOperationException("Could not save the standalone market scene");
+    }
+
+    static Scene OpenPlayableSource(out GameObject market)
+    {
+        var scene = EditorSceneManager.OpenScene(Source, OpenSceneMode.Single);
+        market = scene.GetRootGameObjects().Single(root => root.GetComponent<MarketDetailVisibility>());
+        ApplyMapFinishes(market.transform);
+        return scene;
+    }
+
+    internal static void ApplyMapFinishes(Transform market)
+    {
+        MarketPrototypeBuilderV7.FinishMapAisles(market);
+        MarketPrototypeBuilderV7.FinishMarketHall(market);
+        MarketPrototypeBuilderV7.FinishShopFloorStock(market);
+        MarketPrototypeBuilderV7.ApplyFreshServiceHandoff(market);
+        MarketPrototypeBuilderV7.ApplyBasementServiceHandoff(market);
+        MarketPrototypeBuilderV7.ApplyDownEscalatorHandoff(market);
     }
 
     internal static void Validate(Scene scene)
