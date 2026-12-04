@@ -44,6 +44,10 @@ namespace LotteWorld.Gameplay.EditorTools
         static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-205.9f, 194.3f) };
         // 괴물 자리 (x, z, 나타나는 퓨즈 수). 1 어드벤처 서쪽 처음부터, 2 매직아일랜드 가운데 퓨즈 1개부터, 3 탈출로 근처 퓨즈 3개부터
         static readonly Vector3[] MonsterSpots = { new Vector3(-60f, 20f, 0), new Vector3(-150f, 240f, 1), new Vector3(60f, -20f, 3) };
+        // 거북이 괴물 자리 (x, z, 나타나는 퓨즈 수). 물가에 둔다: 1 매직아일랜드 호수 동쪽 처음부터, 2 어드벤처 후룸라이드 옆 퓨즈 2개부터
+        // → 퓨즈 0개: 토끼1(어드벤처)·거북이1(매직아일랜드) / 1개: 토끼2 / 2개: 거북이2 / 3개: 토끼3 순으로 늘어난다
+        const string TurtlePrefab = "Assets/OutOfService/Monsters/BunnyMonster/TurtleMonster.prefab";
+        static readonly Vector3[] TurtleSpots = { new Vector3(-72f, 262f, 0), new Vector3(-76f, -82f, 2) };
 
         // ------------------------------------------------------------------ 1
         [MenuItem(Menu + "1 플레이어·퓨즈 프리팹 만들기", false, 1)]
@@ -208,6 +212,15 @@ namespace LotteWorld.Gameplay.EditorTools
                     m.transform.SetPositionAndRotation(Ground(new Vector3(MonsterSpots[i].x, 30f, MonsterSpots[i].y)), Quaternion.Euler(0, Random.Range(0f, 360f), 0));
                     m.AddComponent<LWMonster>().appearAtFuses = (int)MonsterSpots[i].z;
                     log.Add(m.name + " " + m.transform.position.ToString("0.0") + " (퓨즈 " + (int)MonsterSpots[i].z + "개부터)");
+                }
+                var turtlePf = AssetDatabase.LoadAssetAtPath<GameObject>(TurtlePrefab);
+                for (int i = 0; turtlePf && i < TurtleSpots.Length; i++)
+                {
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(turtlePf, scene);
+                    m.name = "Turtle_" + (i + 1); m.transform.SetParent(mons, false);
+                    m.transform.SetPositionAndRotation(Ground(new Vector3(TurtleSpots[i].x, 30f, TurtleSpots[i].y)), Quaternion.Euler(0, Random.Range(0f, 360f), 0));
+                    m.AddComponent<LWMonster>().appearAtFuses = (int)TurtleSpots[i].z;
+                    log.Add(m.name + " " + m.transform.position.ToString("0.0") + " (퓨즈 " + (int)TurtleSpots[i].z + "개부터)");
                 }
             }
             else log.Add("토끼 괴물 프리팹 없음: " + BunnyPrefab);
