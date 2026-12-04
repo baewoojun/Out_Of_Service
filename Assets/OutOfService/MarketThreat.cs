@@ -13,6 +13,12 @@ namespace OutOfService
     {
         public enum ThreatState { Patrol, InvestigateHint, InvestigateNoise, Chase, Search, Distracted, CounterSearch, Repelled }
 
+        [Header("크기 설정")]
+        [Tooltip("괴물 크기 배율 (기본 1.6배). 마트 천장 통과 안전 범위이며 인스펙터에서 조정 가능")]
+        [Range(0.5f, 3.0f)] public float monsterScale = 1.6f;
+        [Tooltip("시작 시 transform.localScale에 monsterScale 자동 적용")]
+        public bool applyScaleOnAwake = true;
+
         [Header("감지 및 추격 (기존 7m 즉시 포기 오류 개선)")]
         [Tooltip("시야 인식 거리(m)")] public float detectRange = 13f;
         [Tooltip("추격 포기 판정 거리(m) — 인식 거리보다 충분히 커야 쫓다가 돌아가지 않음")] public float loseRange = 26f;
@@ -23,6 +29,7 @@ namespace OutOfService
         [Tooltip("시야 반각(도)")] [Range(20f, 180f)] public float viewHalfAngle = 80f;
         [Tooltip("같은 층으로 판정할 높이 차(m)")] public float floorTolerance = 2.4f;
         [Tooltip("근접 기척 감지 거리(m)")] public float closeDetectRange = 3.2f;
+        [Tooltip("앉아 있어도 이 거리(m) 이내로 몸이 닿을 듯 붙으면 무조건 후방 감지")] public float rearContactDetectRange = 1.5f;
 
         [Header("수색 및 순찰")]
         [Tooltip("플레이어를 놓친 뒤 근처를 뒤지는 시간(초)")] public float searchSeconds = 10f;
@@ -34,6 +41,7 @@ namespace OutOfService
         Vector3 start;
         float nextHit;
         PlayerHiding hiding;
+        PlayerController playerController;
         NavMeshAgent navAgent;
         bool navMeshActive;
 
@@ -73,13 +81,27 @@ namespace OutOfService
         public string NavigationModeName { get { return navMeshActive ? "NavMesh" : "Steering"; } }
         public bool IsActiveAndReady { get { return isActiveAndEnabled && gameObject.activeInHierarchy; } }
 
+        float EffectiveScale { get { return Mathf.Max(0.5f, applyScaleOnAwake ? monsterScale : transform.lossyScale.y); } }
+        float EffectiveHitRange { get { return 1.75f * Mathf.Lerp(1f, EffectiveScale, 0.55f); } }
+        float EffectiveRearContactRange { get { return rearContactDetectRange * Mathf.Lerp(1f, EffectiveScale, 0.45f); } }
+
         void Awake()
         {
+            if (applyScaleOnAwake && Mathf.Abs(monsterScale - 1f) > 0.001f)
+            {
+                transform.localScale = transform.localScale * monsterScale;
+            }
+
             start = transform.position;
             stuckPos = start;
             activeSearchRadius = searchRadius;
             navAgent = GetComponent<NavMeshAgent>();
-            if (navAgent != null) navAgent.updateRotation = false;
+            if (navAgent != null)
+            {
+                navAgent.updateRotation = false;
+                navAgent.height = 2.0f * EffectiveScale;
+                navAgent.radius = Mathf.Clamp(0.38f * EffectiveScale, 0.35f, 0.72f);
+            }
 
             int monsterLayer = LayerMask.NameToLayer("Monster");
             if (monsterLayer >= 0) gameObject.layer = monsterLayer;
@@ -211,6 +233,7 @@ namespace OutOfService
             if (MarketSettings.IsOpen || player == null || MarketGame.Instance == null || MarketGame.Instance.finished || MarketGame.Instance.failed) return;
             if (ObserverDirectorAI.Instance != null) ObserverDirectorAI.Instance.RegisterMonster(this);
             if (hiding == null) hiding = player.GetComponent<PlayerHiding>();
+            if (playerController == null) playerController = player.GetComponent<PlayerController>();
 
             navMeshActive = navAgent != null && navAgent.isActiveAndEnabled && navAgent.isOnNavMesh;
             bool hidden = hiding != null && hiding.IsHidden;
@@ -236,16 +259,18 @@ namespace OutOfService
             wasHidden = hidden;
             bool concealed = hidden && !sawHide;
 
+            bool crouched = playerController != null && playerController.State == MoveState.Crouch;
             bool canSee = sameFloor && !concealed && distance <= detectRange && CanSee(player.transform);
-            bool closeAlert = sameFloor && !concealed && distance <= closeDetectRange && HasLos(player.transform);
+            bool touchAlert = sameFloor && !concealed && distance <= EffectiveRearContactRange && HasLos(player.transform);
+            bool closeAlert = sameFloor && !concealed && !crouched && distance <= closeDetectRange && HasLos(player.transform);
 
-            if (state != ThreatState.Repelled && (canSee || closeAlert))
+            if (state != ThreatState.Repelled && (canSee || touchAlert || closeAlert))
             {
                 state = ThreatState.Chase;
                 lastKnown = flatTarget;
                 lastSeenAt = Time.time;
             }
-            else if (state == ThreatState.Chase && !concealed && sameFloor && (canSee || sawHide))
+            else if (state == ThreatState.Chase && !concealed && sameFloor && (canSee || sawHide || touchAlert))
             {
                 lastKnown = flatTarget;
                 lastSeenAt = Time.time;
@@ -278,7 +303,7 @@ namespace OutOfService
 
         void TickChase(MarketPlayer player, Vector3 flatTarget, float distance, bool hidden, bool concealed, bool canSee)
         {
-            if (!concealed && distance < 1.75f && Time.time >= nextHit)
+            if (!concealed && distance < EffectiveHitRange && Time.time >= nextHit)
             {
                 nextHit = Time.time + 2f;
                 if (hidden && hiding != null) hiding.Exit();
@@ -430,7 +455,7 @@ namespace OutOfService
 
         bool HasLos(Transform target)
         {
-            Vector3 eye = transform.position + Vector3.up * 1.55f;
+            Vector3 eye = transform.position + Vector3.up * (1.55f * EffectiveScale);
             Vector3 dst = target.position + Vector3.up * 1.0f;
             Vector3 diff = dst - eye;
             float dist = diff.magnitude;
@@ -469,14 +494,15 @@ namespace OutOfService
             dir.Normalize();
 
             // 간단한 전방 장애물 회피 (선반 관통/끼임 방지)
-            Vector3 origin = transform.position + Vector3.up * 0.9f;
-            if (IsBlocked(origin, dir, 1.6f))
+            Vector3 origin = transform.position + Vector3.up * (0.9f * EffectiveScale);
+            float avoidDist = 1.6f * Mathf.Lerp(1f, EffectiveScale, 0.4f);
+            if (IsBlocked(origin, dir, avoidDist))
             {
                 float[] angles = { avoidTurnSign * 35f, -avoidTurnSign * 35f, avoidTurnSign * 75f, -avoidTurnSign * 75f };
                 for (int i = 0; i < angles.Length; i++)
                 {
                     Vector3 cand = Quaternion.Euler(0f, angles[i], 0f) * dir;
-                    if (!IsBlocked(origin, cand, 1.4f))
+                    if (!IsBlocked(origin, cand, avoidDist * 0.88f))
                     {
                         avoidTurnSign = angles[i] >= 0f ? 1f : -1f;
                         dir = cand.normalized;

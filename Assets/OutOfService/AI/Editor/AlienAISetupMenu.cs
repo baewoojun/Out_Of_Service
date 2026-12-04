@@ -87,12 +87,18 @@ namespace OutOfService.AI.EditorTools
                 NavMeshAgent agent = go.GetComponent<NavMeshAgent>();
                 if (agent == null) agent = Undo.AddComponent<NavMeshAgent>(go);
 
-                agent.radius = 0.38f;
-                agent.height = 2.0f;
+                float scale = 1.6f;
+                BunnyMonster bm = go.GetComponent<BunnyMonster>();
+                MarketThreat mt = go.GetComponent<MarketThreat>();
+                if (bm != null) scale = Mathf.Max(0.5f, bm.monsterScale);
+                else if (mt != null) scale = Mathf.Max(0.5f, mt.monsterScale);
+
+                agent.radius = Mathf.Clamp(0.38f * scale, 0.35f, 0.72f);
+                agent.height = 2.0f * scale;
                 agent.speed = 3.8f;
                 agent.angularSpeed = 320f;
                 agent.acceleration = 12f;
-                agent.stoppingDistance = 0.45f;
+                agent.stoppingDistance = 0.45f * Mathf.Lerp(1f, scale, 0.5f);
                 agent.autoBraking = true;
                 agent.updateRotation = false;
 

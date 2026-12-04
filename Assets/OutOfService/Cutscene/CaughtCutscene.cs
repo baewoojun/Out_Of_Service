@@ -41,6 +41,7 @@ namespace OutOfService
         Animator monsterAnim;
         Renderer[] hiddenAttackerRenderers;
         bool spawnedMonster;
+        float monsterScaleFactor = 1f;
         Vector3 monsterStart, monsterLunge;
         Light faceLight;
 
@@ -89,15 +90,18 @@ namespace OutOfService
             dir.Normalize();
 
             float floorY = FindFloor(player, startPos);
-            float distance = 1.25f;
-            if (Physics.Raycast(startPos, dir, out RaycastHit wall, distance + 0.4f, ~0, QueryTriggerInteraction.Ignore)
+            monsterScaleFactor = attacker ? Mathf.Clamp(attacker.lossyScale.y, 1f, 3f) : 1f;
+            float distance = 1.25f * Mathf.Lerp(1f, monsterScaleFactor, 0.7f);
+            float wallMargin = 0.4f * Mathf.Lerp(1f, monsterScaleFactor, 0.5f);
+            if (Physics.Raycast(startPos, dir, out RaycastHit wall, distance + wallMargin, ~0, QueryTriggerInteraction.Ignore)
                 && !wall.collider.transform.IsChildOf(player.transform)
                 && (!attacker || !wall.collider.transform.IsChildOf(attacker)))
-                distance = Mathf.Max(0.8f, wall.distance - 0.4f);
+                distance = Mathf.Max(0.8f * Mathf.Lerp(1f, monsterScaleFactor, 0.5f), wall.distance - wallMargin);
 
             Vector3 flatCam = new Vector3(startPos.x, floorY, startPos.z);
             monsterStart = flatCam + dir * distance;
-            monsterLunge = flatCam + dir * Mathf.Max(0.7f, distance - 0.45f);
+            float lungeMinDist = 0.7f * Mathf.Lerp(1f, monsterScaleFactor, 0.65f);
+            monsterLunge = flatCam + dir * Mathf.Max(lungeMinDist, distance - 0.45f * monsterScaleFactor);
 
             SetupMonster(attacker, dir);
 
@@ -113,7 +117,7 @@ namespace OutOfService
             faceLight = new GameObject("CutsceneFaceLight").AddComponent<Light>();
             faceLight.type = LightType.Spot;
             faceLight.spotAngle = 55f;
-            faceLight.range = 6f;
+            faceLight.range = 6f * monsterScaleFactor;
             faceLight.intensity = 0f;
             faceLight.color = new Color(1f, 0.93f, 0.82f);
             faceLight.shadows = LightShadows.None;
@@ -136,6 +140,9 @@ namespace OutOfService
             {
                 var go = Instantiate(prefab, monsterStart, Quaternion.LookRotation(-dir, Vector3.up));
                 go.name = "CaughtMonster";
+                float currentScale = Mathf.Max(0.01f, go.transform.lossyScale.y);
+                if (monsterScaleFactor > currentScale * 1.01f)
+                    go.transform.localScale = go.transform.localScale * (monsterScaleFactor / currentScale);
                 foreach (var b in go.GetComponentsInChildren<MonoBehaviour>(true)) b.enabled = false;
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
                 var cc = go.GetComponent<CharacterController>();
@@ -180,8 +187,8 @@ namespace OutOfService
         // 카메라가 바라볼 괴물 얼굴 위치. 머리 뼈가 있으면 애니메이션을 따라간다.
         Vector3 HeadPoint(Vector3 fallbackDir)
         {
-            if (headBone) return headBone.position + Vector3.up * 0.12f;
-            if (monster) return monster.position + Vector3.up * 1.5f;
+            if (headBone) return headBone.position + Vector3.up * (0.12f * monsterScaleFactor);
+            if (monster) return monster.position + Vector3.up * (1.5f * monsterScaleFactor);
             return startPos + fallbackDir;
         }
 
@@ -296,7 +303,7 @@ namespace OutOfService
                 float on = t < TurnEnd ? 0f : t < FallEnd ? 1f : Mathf.Clamp01(1f - (t - FallEnd) * 1.5f);
                 float flick = flicker ? 1f : 0.25f;
                 faceLight.intensity = 3.2f * on * flick;
-                if (monster) faceLight.transform.rotation = Quaternion.LookRotation(monster.position + Vector3.up * 1.6f - faceLight.transform.position);
+                if (monster) faceLight.transform.rotation = Quaternion.LookRotation(HeadPoint(camT.forward) - faceLight.transform.position);
             }
         }
 
