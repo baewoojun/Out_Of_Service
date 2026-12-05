@@ -5,7 +5,14 @@ public static partial class MarketPrototypeBuilderV7
 {
     static readonly Dictionary<string,Material> retailSurfaces=new Dictionary<string,Material>();
     static Material RetailSurface(string key,Color color,float metallic,float gloss)
-    {if(!retailSurfaces.TryGetValue(key,out var m)){m=Mat(key,color,metallic,gloss);retailSurfaces.Add(key,m);}return m;}
+    {
+        if (!retailSurfaces.TryGetValue(key, out var material) || !material)
+        {
+            material = Mat(key, color, metallic, gloss);
+            retailSurfaces[key] = material;
+        }
+        return material;
+    }
     static Mesh HandleRing()
     {
         const string path="Assets/OutOfService/Generated/MoldedHandleRing.asset";

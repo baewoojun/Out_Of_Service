@@ -22,6 +22,12 @@ namespace OutOfService
         [SerializeField] UnityEngine.UI.Button quitButton;
 
         bool open, inSettings;
+        MarketMapPanel map;
+        MarketClueReader clue;
+        public static bool IsReading => Instance && (Instance.clue?.IsOpen ?? false);
+        UnityEngine.UI.Button mapButton;
+        PlayerInputReader input;
+        bool previousInput;
         float previousTimeScale = 1f;
         bool previousAudioPause;
         float fade;
@@ -38,6 +44,13 @@ namespace OutOfService
             SetVisible(0f);
         }
 
+        void Start()
+        {
+            if (!MarketCheckpoint.Instance) return;
+            mapButton = MarketMenuActions.AddAfter(resumeButton, "Market map", "층별 지도", OpenMapFromPause);
+            MarketMenuActions.AddAfter(mapButton, "Save market", "마트 진행 저장", SaveMarket);
+        }
+
         void OnDestroy()
         {
             if (Instance != this) return;
@@ -47,7 +60,7 @@ namespace OutOfService
 
         void Update()
         {
-            fade = Mathf.MoveTowards(fade, open && !inSettings ? 1f : 0f, Time.unscaledDeltaTime * 7f);
+            fade = Mathf.MoveTowards(fade, open && !inSettings && !(map?.IsOpen ?? false) ? 1f : 0f, Time.unscaledDeltaTime * 7f);
             SetVisible(fade);
 
             if (inSettings)
@@ -64,7 +77,28 @@ namespace OutOfService
             }
 
             var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            var game = MarketGame.Instance;
+            bool playing = game && !game.finished && !game.failed && !CaughtCutscene.Playing;
+            if (clue?.IsOpen ?? false)
+            {
+                clue.Tick(keyboard, playing);
+                return;
+            }
+            if (keyboard == null) return;
+            if (!open && playing && keyboard.nKey.wasPressedThisFrame && MarketFusePuzzle.Instance &&
+                MarketRenderPreparation.IsReady && !MarketSettings.InputBlocked)
+            {
+                CreateClueReader();
+                clue?.OpenJournal();
+                return;
+            }
+            bool escape = keyboard.escapeKey.wasPressedThisFrame;
+            if (map?.IsOpen ?? false)
+            {
+                if (escape) CloseMap();
+                return;
+            }
+            if (!escape) return;
             if (open) { Resume(); return; }
             if (MarketSettings.InputBlocked || !MarketRenderPreparation.IsReady) return;
             if (MarketGame.Instance && (MarketGame.Instance.failed || MarketGame.Instance.finished)) return;
@@ -78,6 +112,13 @@ namespace OutOfService
             open = true;
             previousTimeScale = Time.timeScale;
             previousAudioPause = AudioListener.pause;
+            var player = MarketPlayer.Instance;
+            input = player ? player.GetComponent<PlayerInputReader>() : null;
+            if (input)
+            {
+                previousInput = input.InputEnabled;
+                input.InputEnabled = false;
+            }
             Time.timeScale = 0f;
             AudioListener.pause = true;
             MarketPlayer.Instance?.SuspendInspection();
@@ -95,7 +136,9 @@ namespace OutOfService
         void Close(bool lockCursor)
         {
             if (!open) return;
+            map?.Close();
             open = false;
+            if (input) input.InputEnabled = previousInput;
             inSettings = false;
             if (MarketSettings.IsOpen) MarketSettings.Instance.Close();
             Time.timeScale = previousTimeScale;
@@ -106,6 +149,41 @@ namespace OutOfService
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
+        }
+
+        void CreateClueReader()
+        {
+            if (objective) clue ??= new MarketClueReader(transform, objective.font);
+        }
+
+        internal void ReadMarketClue(int floor, int document)
+        {
+            if (open || !MarketPlayer.Instance) return;
+            CreateClueReader();
+            clue?.Open(floor, document);
+        }
+
+        internal void OpenMapFromPause()
+        {
+            if (!open || !MarketCheckpoint.Instance || !MarketPlayer.Instance || !objective) return;
+            map ??= new MarketMapPanel(transform, objective.font, CloseMap);
+            map.Open();
+            SetVisible(0);
+        }
+
+        void CloseMap()
+        {
+            if (!(map?.IsOpen ?? false)) return;
+            map.Close();
+            SetVisible(fade);
+            Select(mapButton);
+        }
+
+        void SaveMarket()
+        {
+            if (!open || !MarketCheckpoint.Instance) return;
+            MarketCheckpoint.Instance.TrySave(out string message);
+            if (objective) objective.text = message;
         }
 
         void OpenSettings()
@@ -120,17 +198,18 @@ namespace OutOfService
         {
             var game = MarketGame.Instance;
             if (!game) return "";
-            return game.fuses >= 3
-                ? "목표  ·  정문으로 돌아가 셔터를 연다"
-                : $"목표  ·  전원 퓨즈를 찾는다  ({game.fuses}/3)";
+            return game.HasAllFuses
+                ? MarketFusePuzzle.Instance && !MarketFusePuzzle.Instance.Installed ? "목표  ·  정문 배전반에 퓨즈를 장착한다" : "목표  ·  정문으로 돌아가 셔터를 연다"
+                : $"목표  ·  전원 퓨즈를 찾는다  ({game.fuses}/{game.fusesNeeded})";
         }
 
         void SetVisible(float alpha)
         {
             group.alpha = alpha;
-            bool visible = alpha > 0.001f || (open && !inSettings);
-            group.blocksRaycasts = open && !inSettings;
-            group.interactable = open && !inSettings;
+            bool pausePage = open && !inSettings && !(map?.IsOpen ?? false);
+            bool visible = alpha > 0.001f || pausePage;
+            group.blocksRaycasts = pausePage;
+            group.interactable = pausePage;
             if (group.gameObject != gameObject && group.gameObject.activeSelf != visible) group.gameObject.SetActive(visible);
         }
 

@@ -43,6 +43,11 @@ namespace OutOfService
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             startButton.onClick.AddListener(StartGame);
+            if (MarketCheckpoint.CanContinue)
+                MarketMenuActions.AddAfter(startButton, "Continue Market", "저장한 마트 이어하기", () =>
+                {
+                    if (leaving < 0f && GameFlow.PrepareMarketContinue()) StartGame();
+                });
             controlsButton.onClick.AddListener(() => SetControls(true));
             controlsCloseButton.onClick.AddListener(() => SetControls(false));
             quitButton.onClick.AddListener(GameFlow.Quit);

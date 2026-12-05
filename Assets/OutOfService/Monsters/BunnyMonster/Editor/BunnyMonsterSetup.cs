@@ -24,13 +24,14 @@ namespace BunnyMonsterKit.EditorTools
         struct MonsterDef
         {
             public string Model, Prefab, Tex;
-            public MonsterDef(string model, string prefab, string tex) { Model = model; Prefab = prefab; Tex = tex; }
+            public bool Quadruped;      // four-legged crawler (the turtle): low wide capsule, crawl clips re-timed to the blend thresholds
+            public MonsterDef(string model, string prefab, string tex, bool quadruped = false) { Model = model; Prefab = prefab; Tex = tex; Quadruped = quadruped; }
         }
         static readonly MonsterDef[] Monsters =
         {
             new MonsterDef("bunny_monster", "BunnyMonster", "bunny"),   // white bunny, grinning
             new MonsterDef("bunny_twin", "BunnyTwin", "twin"),          // black mirror twin, crying
-            new MonsterDef("turtle_monster", "TurtleMonster", "turtle"),  // green turtle mascot, cracked shell + tendrils
+            new MonsterDef("turtle_monster", "TurtleMonster", "turtle", true),  // green turtle mascot on four legs (v5), cracked shell + tendrils
         };
         // LOD0 is drawn while the monster fills more than this fraction of the screen height
         public const float Lod0ScreenHeight = 0.30f;
@@ -40,7 +41,13 @@ namespace BunnyMonsterKit.EditorTools
         public const float WalkSpeed = 0.9f;
         public const float RunSpeed = 2.6f;
 
-        static readonly string[] LoopClips = { "Idle", "Walk", "Run" };
+        // the four-legged turtle's clips cover 0.46 m/s (Walk) and 4.37 m/s (Run) in place; the blend tree re-times them
+        // to WalkSpeed / RunSpeed so the feet do not slide. It is 1.6 m tall on all fours, so it is scaled less than the bipeds.
+        public const float QuadWalkNative = 0.46f;
+        public const float QuadRunNative = 4.37f;
+        public const float QuadScale = 1.3f;
+
+        static readonly string[] LoopClips = { "Idle", "Walk", "Run", "Search" };
         static readonly string[] RequiredClips = { "Idle", "Walk", "Run", "Attack", "Scream" };
 
         [MenuItem("Tools/Bunny Monster/1. Setup (Import + Animator + Prefab)")]
@@ -141,7 +148,7 @@ namespace BunnyMonsterKit.EditorTools
                     return null;
                 }
             }
-            AnimatorController controller = BuildController(root + "/" + def.Prefab + ".controller", clipMap);
+            AnimatorController controller = BuildController(root + "/" + def.Prefab + ".controller", clipMap, def.Quadruped);
 
             // ---- 5. prefab (variant of the model, keeps the link to the FBX)
             string prefabPath = root + "/" + def.Prefab + ".prefab";
@@ -167,15 +174,25 @@ namespace BunnyMonsterKit.EditorTools
 
             CharacterController cc = instance.GetComponent<CharacterController>();
             if (cc == null) cc = instance.AddComponent<CharacterController>();
-            cc.height = 2.0f;
-            cc.radius = 0.35f;
-            cc.center = new Vector3(0f, 1.0f, 0f);
+            if (def.Quadruped)
+            {
+                cc.height = 1.5f;
+                cc.radius = 0.5f;
+                cc.center = new Vector3(0f, 0.78f, 0f);
+            }
+            else
+            {
+                cc.height = 2.0f;
+                cc.radius = 0.35f;
+                cc.center = new Vector3(0f, 1.0f, 0f);
+            }
             cc.stepOffset = 0.3f;
 
             BunnyMonster monster = instance.GetComponent<BunnyMonster>();
             if (monster == null) monster = instance.AddComponent<BunnyMonster>();
             monster.walkSpeed = WalkSpeed;
             monster.runSpeed = RunSpeed;
+            if (def.Quadruped) monster.monsterScale = QuadScale;
 
             PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
             Object.DestroyImmediate(instance);
@@ -250,7 +267,7 @@ namespace BunnyMonsterKit.EditorTools
         }
 
         // ------------------------------------------------------------------ helpers
-        static AnimatorController BuildController(string path, Dictionary<string, AnimationClip> clips)
+        static AnimatorController BuildController(string path, Dictionary<string, AnimationClip> clips, bool quadruped = false)
         {
             AssetDatabase.DeleteAsset(path);
             AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
@@ -268,6 +285,13 @@ namespace BunnyMonsterKit.EditorTools
             tree.AddChild(clips["Idle"], 0f);
             tree.AddChild(clips["Walk"], WalkSpeed);
             tree.AddChild(clips["Run"], RunSpeed);
+            if (quadruped)
+            {
+                ChildMotion[] children = tree.children;
+                children[1].timeScale = WalkSpeed / QuadWalkNative;
+                children[2].timeScale = RunSpeed / QuadRunNative;
+                tree.children = children;
+            }
             sm.defaultState = locomotion;
 
             AnimatorState attack = sm.AddState("Attack", new Vector3(320f, 160f, 0f));

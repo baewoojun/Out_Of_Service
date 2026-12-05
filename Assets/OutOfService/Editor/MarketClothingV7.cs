@@ -4,6 +4,20 @@ using UnityEditor;
 
 public static partial class MarketPrototypeBuilderV7
 {
+    const float KidsCrossAisleRackDepth = 16.25f;
+
+    internal static void FitClothingCrossAisle(Transform market)
+    {
+        foreach (Transform rack in market)
+        {
+            if (rack.name != "아동의류 rack" || !rack.TryGetComponent<BoxCollider>(out var footprint)) continue;
+            var center = rack.TransformPoint(footprint.center);
+            if (Mathf.Abs(center.x + 37.5f) > .05f || Mathf.Abs(center.z - 15f) > .05f) continue;
+            // Shift the fixtures and their collision envelope together to keep the cross aisle open.
+            rack.position += Vector3.forward * (KidsCrossAisleRackDepth - center.z);
+        }
+    }
+
     // Original sewn silhouettes, with front/back volume and asymmetric cloth folds.
     static Mesh GarmentMesh(int style)
     {

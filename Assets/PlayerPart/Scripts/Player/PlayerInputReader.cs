@@ -83,10 +83,10 @@ namespace OutOfService
             SprintHeld = MarketControls.Held(MarketAction.Sprint);
             CrouchHeld = kb[crouchInputKey].isPressed;
             JumpPressed = MarketControls.Pressed(MarketAction.Jump);
-            InteractPressed = MarketControls.Pressed(MarketAction.Interact);
+            InteractPressed = !PauseMenu.IsReading && MarketControls.Pressed(MarketAction.Interact);
             FlashlightPressed = MarketControls.Pressed(MarketAction.Flashlight);
             ReloadPressed = kb[reloadInputKey].wasPressedThisFrame;
-            UseItemPressed = kb[useItemInputKey].wasPressedThisFrame;
+            UseItemPressed = !PauseMenu.IsReading && kb[useItemInputKey].wasPressedThisFrame;
 
             SlotSelectPressed = -1;
             for (int i = 0; i < 9; i++)
