@@ -52,6 +52,15 @@ namespace OutOfService.AI
         public float loudNoiseMinCooldown = 5f;
         public float minReliefSeconds = 16f;
 
+        [Header("목줄 (조용히 다녀도 괴물이 너무 멀어지지 않게)")]
+        [Tooltip("가장 가까운 괴물이 이 거리(m) 안에 있으면 압박 중으로 본다")]
+        public float leashDistance = 30f;
+        [Tooltip("압박 없이 이 시간(초)이 지나면 괴물을 플레이어가 있는 구역 쪽으로 보낸다. 퓨즈 진행도에 따라 최대 40% 짧아짐. 0 = 끔")]
+        public float leashIdleSeconds = 40f;
+        [Range(0f, 1f)]
+        [Tooltip("목줄 힌트의 긴급도. 낮을수록 수색 반경이 넓고 괴물이 천천히 걸어온다")]
+        public float leashUrgency = 0.15f;
+
         [Header("디버그 로그")]
         public bool logHints = true;
 
@@ -170,10 +179,10 @@ namespace OutOfService.AI
         public void RegisterMonster(IObserverControlledMonster monster)
         {
             if (monster == null) return;
-            if (!_monsters.Contains(monster))
-            {
-                _monsters.Add(monster);
-            }
+            // 괴물은 늦게 생긴 관찰자 AI와도 연결되도록 매 프레임 등록을 시도한다.
+            // 이미 등록된 괴물에게 순찰 거점을 다시 보내면 방문 기록이 지워지므로 처음 등록할 때만 보낸다.
+            if (_monsters.Contains(monster)) return;
+            _monsters.Add(monster);
             if (_scenePatrolAnchors.Count > 0)
             {
                 monster.SetPatrolAnchors(_scenePatrolAnchors);
@@ -289,6 +298,8 @@ namespace OutOfService.AI
             MenaceModel.BaseHintCooldown = baseHintCooldown;
             MenaceModel.LoudNoiseMinCooldown = loudNoiseMinCooldown;
             MenaceModel.MinReliefSeconds = minReliefSeconds;
+            MenaceModel.LeashDistance = leashDistance;
+            MenaceModel.LeashIdleSeconds = leashIdleSeconds;
             MenaceModel.Tick(Time.deltaTime, nearestDist, anyChasing, anySearching, hidden);
 
             // Relief(이완) 단계 진입 시, 괴물이 플레이어 근처에서 과도하게 캠핑하지 않도록 먼 구역으로 유도
@@ -302,6 +313,16 @@ namespace OutOfService.AI
                 }
             }
             _wasReliefPhase = MenaceModel.ShouldReleaseLeash;
+
+            // 목줄: 플레이어가 조용히 다녀서 아무 힌트가 없어도, 괴물이 오래 멀리 있으면 플레이어가 있는 구역 쪽으로 천천히 보낸다.
+            // 정확한 좌표가 아니라 넓은 반경의 흐린 힌트라서 "괴물이 언젠가는 이쪽으로 온다"는 압박만 준다.
+            if (!anyChasing && MenaceModel.ShouldPullMonsterCloser)
+            {
+                if (DispatchZoneHint(pPos, HintType.GeneralPresence, leashUrgency, false))
+                {
+                    MenaceModel.ConsumeLeashPull();
+                }
+            }
 
             // 누적된 의심도가 충분하면 주기적 구역 힌트 발송
             if (_hasConspicuousPos && MenaceModel.ShouldDispatchHint(false, anyChasing))

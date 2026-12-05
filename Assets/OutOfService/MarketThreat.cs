@@ -57,6 +57,7 @@ namespace OutOfService
         Vector3 lastPlayerPos, lastKnown, searchCenter, searchPoint, repelTarget;
         float lastSeenAt = -99f, searchUntil, nextSearchPoint, waitUntil, gimmickUntil = -99f;
         float activeSearchRadius;
+        float hintUrgency = 1f;
         float avoidTurnSign = 1f;
         float stuckTimer;
         Vector3 stuckPos;
@@ -150,6 +151,7 @@ namespace OutOfService
             if (!navMeshActive && Mathf.Abs(hint.ApproxPosition.y - transform.position.y) > floorTolerance + 1f) return;
 
             state = ThreatState.InvestigateHint;
+            hintUrgency = hint.Urgency;
             searchCenter = new Vector3(hint.ApproxPosition.x, transform.position.y, hint.ApproxPosition.z);
             searchPoint = searchCenter;
             activeSearchRadius = Mathf.Clamp(hint.SearchRadius, 5f, 16f);
@@ -391,7 +393,11 @@ namespace OutOfService
                 return;
             }
 
-            MoveToward(searchPoint, investigateSpeed);
+            // 관찰자의 목줄 힌트처럼 긴급도가 낮은 힌트는 순찰 걸음으로 천천히 다가온다
+            float speed = state == ThreatState.InvestigateHint
+                ? Mathf.Lerp(patrolSpeed, investigateSpeed, Mathf.InverseLerp(0.15f, 0.6f, hintUrgency))
+                : investigateSpeed;
+            MoveToward(searchPoint, speed);
         }
 
         void TickPatrol()

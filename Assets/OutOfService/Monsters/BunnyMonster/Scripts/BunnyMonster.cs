@@ -252,6 +252,15 @@ namespace BunnyMonsterKit
             navAgent.radius = Mathf.Clamp(0.38f * EffectiveScale, 0.35f, 0.72f);
         }
 
+        /// <summary>
+        /// 실행 중에 몸 크기가 바뀌었을 때(예: 아줌마 변신) NavMeshAgent 높이·반경을 다시 맞춘다.
+        /// applyScaleOnAwake 가 꺼져 있으면 실제 transform 크기를 기준으로 계산한다.
+        /// </summary>
+        public void RefreshBodyScale()
+        {
+            ConfigureNavAgent();
+        }
+
         void TryRegisterWithDirector()
         {
             if (ObserverDirectorAI.Instance != null)
@@ -724,10 +733,17 @@ namespace BunnyMonsterKit
             }
 
             float moveSpeed = !reachedLastKnown
-                ? (state == MonsterAIState.CounterSearch ? EffectiveChaseSpeed * 0.88f : investigateSpeed)
+                ? (state == MonsterAIState.CounterSearch ? EffectiveChaseSpeed * 0.88f : InvestigateApproachSpeed())
                 : Mathf.Max(walkSpeed, patrolSpeed * 0.9f);
 
             MoveToward(searchPoint, moveSpeed, false);
+        }
+
+        // 관찰자의 목줄 힌트처럼 긴급도가 낮은 힌트는 순찰 걸음으로 천천히 다가온다 (Alien: Isolation식 어슬렁거림)
+        float InvestigateApproachSpeed()
+        {
+            if (state != MonsterAIState.InvestigateHint) return investigateSpeed;
+            return Mathf.Lerp(patrolSpeed, investigateSpeed, Mathf.InverseLerp(0.15f, 0.6f, activeHint.Urgency));
         }
 
         bool TryAdaptiveHideSpotCheck()
