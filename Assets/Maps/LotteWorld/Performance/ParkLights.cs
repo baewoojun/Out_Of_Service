@@ -25,6 +25,12 @@ namespace LotteWorld.Performance
         [Tooltip("등마다 켜지는 시간 차 최대(초)")] public float maxStagger = 5f;
         [Tooltip("깜빡거리다 다 켜질 때까지(초)")] public float warmUp = 1.5f;
 
+        [Header("전원이 들어오면 더 밝게 (야간 개장 느낌)")]
+        [Tooltip("전원이 들어온 뒤 등 세기 배율 (1 = 그대로)")] public float poweredIntensity = 1f;
+        [Tooltip("전원이 들어온 뒤 빛이 닿는 거리 배율 (1 = 그대로)")] public float poweredRange = 1.5f;
+        [Tooltip("더 밝아지는 데 걸리는 시간(초)")] public float boostSeconds = 3f;
+        [Tooltip("꺼져 있던 등이 켜질 때 전구도 빛나게 함")] public bool lightBulbs = true;
+
         [Header("멀리 있는 등 끄기 (최적화)")]
         public bool cullByDistance = true;
         [Tooltip("이 거리(m)부터 어두워지기 시작 (등의 빛이 닿는 범위 끝에서 잰 거리)")] public float fadeStart = 55f;
@@ -40,8 +46,15 @@ namespace LotteWorld.Performance
         {
             public Light light; public LightFlicker flicker;
             public Vector3 pos; public float range, baseIntensity, delay, power, noise, lastK = -1f;
-            public bool startsOff;
+            public float boost;
+            public bool startsOff, bulbLit;
         }
+
+        // 전구·등갓 재질 (이름에 이 낱말이 들어간 것). 밤 설정(LotteWorldNight)이 꺼 둔 것과 같은 목록
+        static readonly string[] BulbMatKeys = { "GlobeOn", "GlobeOff", "BulbOn", "BulbOff", "LampGlow", "LampOn", "LightW", "LightR" };
+        static readonly Color BulbEmission = new Color(4f, 3.2f, 1.8f);
+        static readonly Color BulbColor = new Color(1f, 0.82f, 0.55f);
+        MaterialPropertyBlock block;
 
         readonly List<Entry> entries = new List<Entry>();
         Camera cam;
@@ -70,7 +83,12 @@ namespace LotteWorld.Performance
             go.AddComponent<ParkLights>();
         }
 
-        void Awake() { Instance = this; }
+        void Awake()
+        {
+            Instance = this;
+            // 천장 조명·주변광까지 밝아지는 연출은 ParkPowerOn 이 맡는다
+            if (FindAnyObjectByType<ParkPowerOn>(FindObjectsInactive.Include) == null) gameObject.AddComponent<ParkPowerOn>();
+        }
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         readonly HashSet<Light> known = new HashSet<Light>();
@@ -90,6 +108,7 @@ namespace LotteWorld.Performance
                 if (!known.Add(l)) continue;
                 if (l.GetComponentInParent<CharacterController>(true) != null) continue;   // 플레이어 손전등
                 if (l.GetComponentInParent<Camera>(true) != null) continue;                // 카메라에 붙은 등
+                if (l.GetComponentInParent<ParkPowerOn>(true) != null) continue;           // 전원이 들어올 때 새로 다는 천장 등 (ParkPowerOn 이 관리)
                 var e = new Entry
                 {
                     light = l, flicker = l.GetComponent<LightFlicker>(),
@@ -133,14 +152,23 @@ namespace LotteWorld.Performance
                 // 켜지는 동안 깜빡임 (오래된 형광등처럼)
                 if (k > 0f && k < 1f) k *= Mathf.PerlinNoise(t * 14f, e.noise) > 0.45f ? 1f : 0.12f;
 
+                // 전원이 들어온 뒤에는 자기 차례부터 더 밝고 멀리 비춘다
+                float wantBoost = powerOnWithRides && activatedAt >= 0f && t - activatedAt >= e.delay ? 1f : 0f;
+                if (e.boost != wantBoost) e.boost = Mathf.MoveTowards(e.boost, wantBoost, dt / Mathf.Max(0.05f, boostSeconds));
+                float range = e.range * Mathf.Lerp(1f, poweredRange, e.boost);
+                if (!Mathf.Approximately(e.light.range, range)) e.light.range = range;
+                if (lightBulbs && e.startsOff && e.bulbLit != (e.power >= 1f)) { e.bulbLit = e.power >= 1f; SetBulb(e.light, e.bulbLit); }
+
                 // 거리: 빛이 닿는 범위 끝에서 카메라까지
                 if (cullByDistance && hasCam)
                 {
-                    float d = Vector3.Distance(cp, e.pos) - e.range;
+                    float d = Vector3.Distance(cp, e.pos) - range;
                     k *= 1f - Mathf.Clamp01((d - fadeStart) / span);
                 }
+                bool visible = k > 0.01f;
+                k *= Mathf.Lerp(1f, poweredIntensity, e.boost);
 
-                bool on = k > 0.01f;
+                bool on = visible;
                 if (e.light.enabled != on) e.light.enabled = on;
                 if (e.flicker != null)
                 {
@@ -152,6 +180,31 @@ namespace LotteWorld.Performance
                 if (on) lit++;
             }
             Lit = lit;
+        }
+
+        // 등 옆의 전구·등갓을 빛나게 / 꺼지게 (밤 설정이 편집 때 하던 것과 같은 방식)
+        void SetBulb(Light light, bool on)
+        {
+            if (block == null) block = new MaterialPropertyBlock();
+            Transform root = light.transform.parent != null ? light.transform.parent : light.transform;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                bool hit = false;
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) continue;
+                    for (int i = 0; i < BulbMatKeys.Length && !hit; i++)
+                        hit = m.name.IndexOf(BulbMatKeys[i], System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (hit) break;
+                }
+                if (!hit) continue;
+                // 등들이 한 부모 아래 모여 있어도 이 등 바로 옆의 전구만 켠다
+                if ((r.bounds.center - light.transform.position).sqrMagnitude > 9f) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor("_EmissionColor", on ? BulbEmission : Color.black);
+                if (on) block.SetColor("_BaseColor", BulbColor);
+                r.SetPropertyBlock(block);
+            }
         }
     }
 }

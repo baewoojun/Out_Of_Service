@@ -10,12 +10,17 @@
 //   - 시식을 권한 뒤 플레이어가 refuseDistance 넘게 멀어짐 (거절하고 돌아섬)
 //   - 플레이어가 E 로 "시식하기"를 누름
 //
-// 프리팹은 메뉴 Tools > Bunny Monster > 아줌마 프리팹 만들기 (AjummaSetup.cs) 가 만든다.
+// 괴물이 된 뒤에는 이 스크립트가 괴물 AI 를 게임에 이어 준다 (롯데월드의 LWMonster 와 같은 일):
+//   플레이어를 목표로 잡고, 발톱이 닿으면 잡힘 처리(MarketGame.LoseCaught), 숨었는지 알려 주고, 게임이 끝나면 멈춘다.
+// 크기는 이 스크립트가 맡는다 (괴물 AI 의 "시작할 때 1.6배"는 끈다. 안 그러면 사람일 때부터 커진다).
+//
+// 프리팹은 메뉴 Tools > Bunny Monster > 3. 아줌마 프리팹 만들기 (AjummaSetup.cs) 가 만든다.
 using BunnyMonsterKit;
 using UnityEngine;
 
 namespace OutOfService
 {
+    [DefaultExecutionOrder(-50)]                 // 괴물 AI(BunnyMonster) 의 Awake 보다 먼저: 크기 자동 적용을 끄고 AI 를 재워야 함
     [RequireComponent(typeof(Animator))]
     public class AjummaDisguise : MonoBehaviour, IInteractable
     {
@@ -60,7 +65,11 @@ namespace OutOfService
             if (monster == null) monster = GetComponent<BunnyMonster>();
             if (meshes == null || meshes.Length == 0) meshes = GetComponentsInChildren<SkinnedMeshRenderer>(true);
             baseScale = transform.localScale;
-            if (monster) monster.enabled = false;      // 사람인 동안은 괴물 AI 를 재운다
+            if (monster)
+            {
+                monster.applyScaleOnAwake = false;     // 크기는 변신하면서 여기서 키운다
+                monster.enabled = false;               // 사람인 동안은 괴물 AI 를 재운다
+            }
             Current = Phase.Human;
             nextGesture = Time.time + 2f;
         }
@@ -68,10 +77,33 @@ namespace OutOfService
         void Update()
         {
             var game = MarketGame.Instance;
-            if (game != null && (game.finished || game.failed)) return;
+            if (game != null && (game.finished || game.failed))
+            {
+                if (monster && monster.enabled && !CaughtCutscene.Playing) monster.enabled = false;   // 게임이 끝나면 멈춤
+                return;
+            }
 
             if (Current == Phase.Human) UpdateHuman();
             else if (Current == Phase.Transforming) UpdateTransforming();
+            else UpdateMonster();
+        }
+
+        // 괴물이 된 뒤: 플레이어가 숨었는지 괴물 AI 에 알려 준다 (게임이 끝났으면 위에서 이미 빠져나감)
+        void UpdateMonster()
+        {
+            if (monster == null || !monster.enabled) return;
+            monster.targetHidden = hiding != null && hiding.IsHidden;
+            if (monster.targetHidden && hiding.CurrentSpot != null)
+                monster.targetHideSpotName = string.IsNullOrWhiteSpace(hiding.CurrentSpot.spotName) ? hiding.CurrentSpot.name : hiding.CurrentSpot.spotName;
+        }
+
+        void OnHit()
+        {
+            var game = MarketGame.Instance; var player = MarketPlayer.Instance;
+            if (game == null || player == null || game.failed || game.finished) return;
+            if (player.Seated) return;
+            if (hiding != null && hiding.IsHidden) hiding.Exit();    // 숨은 곳에서 끌려 나옴
+            game.LoseCaught(transform);
         }
 
         void UpdateHuman()
@@ -153,6 +185,11 @@ namespace OutOfService
             transform.localScale = baseScale * monsterScale;
             if (monster)
             {
+                var player = MarketPlayer.Instance;
+                if (player == null) return;                          // 목표가 없으면 괴물 AI 가 키보드 시험 모드가 되므로 켜지 않는다
+                if (hiding == null) hiding = player.GetComponent<PlayerHiding>();
+                monster.target = player.transform;
+                monster.onAttackHit.AddListener(OnHit);
                 monster.enabled = true;
                 if (screamAfter) monster.Scream();
             }

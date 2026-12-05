@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로딩 화면 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 게임 UI(OutOfServiceUIBuilder)의 색을 그대로 씀: Ink / Muted / Warm / Blood */
+:root{color-scheme:dark;--bg:#101315;--line:#262c30;--fg:#e4e7ea;--muted:#96a0ab;
+  --ink:#f0ede0;--mut:#8f968f;--warm:#d1ba80;--blood:#b8291f;
+  --body:"Noto Sans KR","Malgun Gothic",sans-serif;--mono:Consolas,"D2Coding",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.65;padding:32px 16px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+h1{font-weight:900;font-size:clamp(28px,4.5vw,40px);margin:0;line-height:1.2}
+h2{font-size:20px;margin:0;font-weight:700}
+h2 b{color:var(--warm);margin-right:8px}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{font:inherit;color:var(--muted);background:none;border:0;padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--warm);color:#14110a;font-weight:700}
+.bar label{color:var(--muted);font-size:13px;display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px 24px}
+.card{display:flex;flex-direction:column;gap:10px;min-width:0}
+.card ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.note{border-left:3px solid var(--warm);padding:4px 0 4px 14px;color:var(--muted);font-size:14px}
+.note b{color:var(--fg)}
+
+/* 16:9 화면. 안쪽 크기는 전부 cqw 로 잡아 폭에 따라 같이 줄어든다 */
+.stage{position:relative;aspect-ratio:16/9;background:#030405;overflow:hidden;container-type:inline-size;color:var(--ink);border:1px solid var(--line)}
+.stage>*{position:absolute}
+.grain{inset:0;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none}
+
+/* A 마감 방송 */
+.a .brand{left:5cqw;top:6cqw;font-size:1.5cqw;letter-spacing:.9cqw;color:var(--mut)}
+.a .next{left:5cqw;top:19cqw;font-size:1.6cqw;color:var(--mut);letter-spacing:.3cqw}
+.a .dest{left:4.8cqw;top:21.5cqw;font-size:7cqw;font-weight:900;letter-spacing:.3cqw;line-height:1.2}
+.a .edge{left:0;top:0;bottom:0;width:.5cqw;background:var(--blood);opacity:.55}
+.a .pct{right:5cqw;bottom:10.5cqw;font-size:6cqw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.a .pct small{font-size:2.2cqw;color:var(--mut);margin-left:.4cqw}
+.a .track{left:0;right:0;bottom:8cqw;height:.25cqw;background:#1b1f20}
+.a .fill{left:0;bottom:8cqw;height:.25cqw;background:var(--warm)}
+.a .strip{left:0;right:0;bottom:0;height:8cqw;background:rgba(0,0,0,.55);display:flex;align-items:center;gap:2.5cqw;padding:0 5cqw}
+.a .strip b{color:var(--blood);font-size:1.5cqw;letter-spacing:.3cqw;white-space:nowrap}
+.a .strip span{font-size:1.8cqw;color:#ccccbd;white-space:nowrap;overflow:hidden}
+
+/* B 고장 난 간판 */
+.b .sign{inset:0 0 14cqw 0;display:flex;align-items:center;justify-content:center;gap:.6cqw;font-size:8cqw;font-weight:900}
+.b .sign i{font-style:normal;color:#151818;-webkit-text-stroke:.08cqw #24292a;transition:color .08s}
+.b .sign i.on{color:var(--ink);-webkit-text-stroke:0;text-shadow:0 0 2.2cqw rgba(184,41,31,.75),0 0 .5cqw rgba(240,237,224,.5)}
+.b .sign i.dim{color:#5d5a52;text-shadow:none}
+.b .sub{left:0;right:0;top:35cqw;text-align:center;font-size:1.5cqw;letter-spacing:1.6cqw;color:var(--mut)}
+.b .pct{left:0;right:0;bottom:7cqw;text-align:center;font-size:3.4cqw;font-weight:700;letter-spacing:.3cqw;font-variant-numeric:tabular-nums}
+.b .cap{left:0;right:0;bottom:4cqw;text-align:center;font-size:1.4cqw;color:var(--mut);letter-spacing:.4cqw}
+
+/* C CCTV */
+.c{background:#050807;color:#cfe3d4;font-family:var(--mono)}
+.c .static{inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.7' numOctaves='1' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .7 0 0 0 0 .8 0 0 0 0 .72 1.6 0 0 0 -.45'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");animation:jit .18s steps(3) infinite}
+@keyframes jit{0%{background-position:0 0}33%{background-position:37px -61px}66%{background-position:-52px 23px}}
+.c .scan{inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 1px,transparent 1px 3px);pointer-events:none}
+.c .tl{left:4cqw;top:3.5cqw;font-size:1.7cqw}
+.c .tl b{color:#e0483c}
+.c .tr{right:4cqw;top:3.5cqw;font-size:1.7cqw;text-align:right}
+.c .mid{left:0;right:0;top:15cqw;text-align:center;font-family:var(--body)}
+.c .mid div{font-size:1.8cqw;letter-spacing:.8cqw;color:#8fa596}
+.c .mid strong{display:block;font-family:var(--mono);font-size:11cqw;line-height:1.1;font-weight:400}
+.c .cells{left:50%;top:35cqw;transform:translateX(-50%);display:flex;gap:.5cqw}
+.c .cells i{width:1.7cqw;height:2.2cqw;border:1px solid #3b4a40}
+.c .cells i.on{background:#cfe3d4;border-color:#cfe3d4}
+.c .bl{left:4cqw;bottom:3.5cqw;font-size:1.6cqw}
+.c .br{right:4cqw;bottom:3.5cqw;font-size:1.6cqw;color:#8fa596;font-family:var(--body)}
+
+/* D 영수증 / 입장권 */
+.d .paper{left:50%;top:0;width:34cqw;transform:translateX(-50%);background:#e9e5d6;color:#1b1a16;font-family:var(--mono);font-size:1.45cqw;line-height:1.75;padding:2.4cqw 2.4cqw 1.6cqw;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - .8cqw),95% 100%,90% calc(100% - .8cqw),85% 100%,80% calc(100% - .8cqw),75% 100%,70% calc(100% - .8cqw),65% 100%,60% calc(100% - .8cqw),55% 100%,50% calc(100% - .8cqw),45% 100%,40% calc(100% - .8cqw),35% 100%,30% calc(100% - .8cqw),25% 100%,20% calc(100% - .8cqw),15% 100%,10% calc(100% - .8cqw),5% 100%,0 calc(100% - .8cqw))}
+.d .paper h3{margin:0;text-align:center;font-family:var(--body);font-size:2.3cqw;font-weight:900;letter-spacing:.3cqw}
+.d .paper .s{text-align:center;font-size:1.15cqw;color:#5d5a50}
+.d .paper hr{border:0;border-top:1px dashed #1b1a16;margin:.7cqw 0}
+.d .row{display:flex;justify-content:space-between;font-family:var(--body);font-weight:500}
+.d .row.off{visibility:hidden}
+.d .tot{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--body);font-weight:900;font-size:1.7cqw}
+.d .tot strong{font-size:4.2cqw;font-family:var(--mono);line-height:1.1}
+.d .side{left:5cqw;bottom:5cqw;font-size:1.5cqw;letter-spacing:.9cqw;color:var(--mut)}
+.d .side2{right:5cqw;bottom:5cqw;font-size:1.5cqw;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>로딩 화면 시안 4종</h1>
+    <p class="lede">타이틀 → 마트, 마트 → 롯데월드 두 전환에 같은 화면을 씁니다. 아래 그림은 0 → 100%를 반복해서 보여 주는 움직이는 시안이고, 위 버튼으로 어느 맵으로 가는 화면인지 바꿔 볼 수 있습니다.</p>
+  </div>
+
+  <div class="bar">
+    <div class="seg" id="mapSeg"><button data-m="mart" class="on">타이틀 → 마트</button><button data-m="lotte">마트 → 롯데월드</button></div>
+    <label><input type="checkbox" id="hold"> 멈추고 직접 조절 <input type="range" id="slider" min="0" max="100" value="47" disabled></label>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2><b>A</b>마감 방송</h2>
+      <div class="stage a">
+        <div class="edge"></div>
+        <div class="brand">OUT OF SERVICE</div>
+        <div class="next" data-t="next"></div>
+        <div class="dest" data-t="dest"></div>
+        <div class="pct"><span class="num">0</span><small>%</small></div>
+        <div class="track"></div><div class="fill"></div>
+        <div class="strip"><b>●  매장 방송</b><span class="typed"></span></div>
+        <div class="grain"></div>
+      </div>
+      <ul>
+        <li>타이틀 화면 아래의 "매장 방송" 띠를 그대로 이어받아, 방송이 한 글자씩 나오는 동안 가는 선이 차오릅니다.</li>
+        <li>타이틀·사망·탈출 화면과 가장 잘 어울리고 가장 차분합니다.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><b>B</b>고장 난 간판</h2>
+      <div class="stage b">
+        <div class="sign"></div>
+        <div class="sub" data-t="sub"></div>
+        <div class="pct"><span class="num">0</span>%</div>
+        <div class="cap">불 켜는 중</div>
+        <div class="grain"></div>
+      </div>
+      <ul>
+        <li>가는 곳 이름이 꺼진 간판으로 떠 있고, 로딩률만큼 글자에 불이 들어옵니다. 켜진 글자는 가끔 깜빡입니다.</li>
+        <li>타이틀의 깜빡이는 제목과 같은 느낌. 화면이 가장 단순하고 글자가 큽니다.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><b>C</b>CCTV 신호 연결</h2>
+      <div class="stage c">
+        <div class="static"></div>
+        <div class="tl"><b>●</b> REC &nbsp; <span data-t="cam"></span></div>
+        <div class="tr">2026-12-04<br><span class="clock">02:47:13</span></div>
+        <div class="mid"><div>신호 연결 중</div><strong><span class="num">0</span>%</strong></div>
+        <div class="cells"></div>
+        <div class="bl sig">NO SIGNAL</div>
+        <div class="br" data-t="place"></div>
+        <div class="scan"></div>
+      </div>
+      <ul>
+        <li>보안실 모니터가 다음 구역 카메라에 연결되는 화면. 로딩률이 오를수록 노이즈가 걷히고, 100%에서 그대로 게임 화면으로 넘어갑니다.</li>
+        <li>공포 분위기가 가장 세고, 지금까지의 메뉴 화면과는 결이 조금 다릅니다.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><b>D</b>영수증 · 입장권</h2>
+      <div class="stage d">
+        <div class="paper">
+          <h3 data-t="rTitle"></h3>
+          <div class="s" data-t="rSub"></div>
+          <hr>
+          <div class="rows"></div>
+          <hr>
+          <div class="tot"><span data-t="rTot"></span><strong><span class="num">0</span>%</strong></div>
+        </div>
+        <div class="side">OUT OF SERVICE</div>
+        <div class="side2" data-t="rSide"></div>
+        <div class="grain"></div>
+      </div>
+      <ul>
+        <li>마트로 갈 때는 영수증, 롯데월드로 갈 때는 입장권이 위에서 한 줄씩 찍혀 내려옵니다. 맨 아래 합계가 로딩률입니다.</li>
+        <li>가장 개성 있고 맵마다 다른 그림이 됩니다. 항목 문구는 분위기용이라 실제 로딩 단계와 일치하지는 않습니다.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="note">
+    <p><b>어느 시안이든 같은 점</b> — 퍼센트는 실제 씬 로딩 진행 값으로 올라갑니다. 롯데월드는 실내·야외 씬 두 개를 같이 불러오므로 둘의 진행을 합쳐 하나의 퍼센트로 보여 줍니다. 마트 씬이 커서(약 96MB) 숫자가 고르게 오르지 않고 중간에 잠깐 멈췄다가 뛰는 구간이 있을 수 있습니다. 장소 이름과 방송 문구는 바꿀 수 있습니다.</p>
+  </div>
+</div>
+
+<script>
+const T={
+  mart:{next:"다음 구역",dest:"지하 1층 마트",sub:"영 업 종 료",sign:"지하1층 마트",cam:"CAM 03",place:"지하 1층 · 식품 매장",
+    say:"고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…",
+    rTitle:"영 수 증",rSub:"지하 1층 마트 · 계산대 04",rTot:"합계",rSide:"영업이 종료되었습니다",
+    rows:["진열대 채우기","냉장고 전원","매장 조명 끄기","셔터 내리기","마감 방송 틀기","남은 손님  1명"]},
+  lotte:{next:"다음 구역",dest:"롯데월드 어드벤처",sub:"서 쪽 성 문",sign:"롯데월드 어드벤처",cam:"CAM 11",place:"어드벤처 · 서쪽 성문",
+    say:"잠시 후 서쪽 성문이 열립니다. 일행의 손을 놓지 마시고, 뒤를 돌아보지 마십시오…",
+    rTitle:"자 유 이 용 권",rSub:"롯데월드 어드벤처 · 야간 1인",rTot:"입장",rSide:"오늘은 휴장일입니다",
+    rows:["놀이기구 세우기","회전목마 조명 끄기","매직아일랜드 다리","마스코트 깨우기","서쪽 성문 빗장","입장객  1명"]}
+};
+let map="mart",p=0,t0=performance.now();
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+$(".c .cells").innerHTML="<i></i>".repeat(20);
+
+function setMap(m){
+  map=m;const d=T[m];
+  $$("[data-t]").forEach(e=>e.textContent=d[e.dataset.t]);
+  $(".b .sign").innerHTML=[...d.sign].map(ch=>ch===" "?'<i style="width:2cqw"></i>':`<i>${ch}</i>`).join("");
+  $(".b .sign").style.fontSize=d.sign.length>7?"6.4cqw":"8cqw";
+  $(".d .rows").innerHTML=d.rows.map(r=>`<div class="row"><span>${r}</span><span>완료</span></div>`).join("");
+  $$("#mapSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  t0=performance.now();
+}
+$$("#mapSeg button").forEach(b=>b.onclick=()=>setMap(b.dataset.m));
+$("#hold").onchange=e=>{$("#slider").disabled=!e.target.checked;t0=performance.now()};
+
+// 실제 로딩처럼 고르지 않게 오르는 진행 곡선 (7초 로딩 + 1.3초 멈춤)
+function curve(t){const k=[[0,0],[.08,6],[.2,11],[.3,34],[.45,39],[.6,71],[.72,78],[.86,90],[1,100]];
+  for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return 100}
+
+function frame(now){
+  if($("#hold").checked)p=+$("#slider").value;
+  else{const t=((now-t0)/1000)%8.3;p=curve(Math.min(1,t/7))}
+  const n=Math.floor(p),d=T[map],sec=(now-t0)/1000;
+  $$(".num").forEach(e=>e.textContent=n);
+  // A
+  $(".a .fill").style.width=p+"%";
+  const cnt=Math.min(d.say.length,Math.floor((sec%8.3)*13));
+  $(".a .typed").textContent=d.say.slice(0,cnt)+(cnt<d.say.length&&Math.floor(sec*3)%2?"_":"");
+  // B
+  const letters=$$(".b .sign i").filter(i=>i.textContent);
+  const lit=Math.round(letters.length*p/100),fl=Math.floor(sec*9)%23;
+  letters.forEach((el,i)=>{el.className=i<lit?(i===fl%Math.max(1,lit)&&Math.sin(sec*40)>0?"dim":"on"):""});
+  // C
+  $(".c .static").style.opacity=(1-p/100)*.9+.06;
+  $$(".c .cells i").forEach((el,i)=>el.classList.toggle("on",i<Math.floor(p/5)));
+  $(".c .sig").textContent=n>=100?"연결됨":"NO SIGNAL";
+  const s=13+Math.floor(sec);$(".c .clock").textContent="02:47:"+String(s%60).padStart(2,"0");
+  // D
+  const rows=$$(".d .row");rows.forEach((el,i)=>el.classList.toggle("off",p<(i+1)*100/(rows.length+1)));
+  $(".d .paper").style.transform=`translateX(-50%) translateY(${-(1-p/100)*38}%)`;
+  requestAnimationFrame(frame);
+}
+setMap("mart");requestAnimationFrame(frame);
+</script>
+</body>
+</html>

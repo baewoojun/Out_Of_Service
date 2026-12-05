@@ -16,7 +16,6 @@ namespace OutOfService
         [SerializeField] CanvasGroup screen;
         [SerializeField] UnityEngine.UI.Image blackout;
         [SerializeField] TMP_Text title;
-        [SerializeField] TMP_Text subtitle;
         [SerializeField] TMP_Text broadcast;
         [SerializeField] UnityEngine.UI.RawImage grain;
         [SerializeField] UnityEngine.UI.Button startButton;
@@ -103,7 +102,6 @@ namespace OutOfService
             }
             float lit = now < flickerUntil ? (Mathf.PerlinNoise(now * 40f, 0f) > 0.5f ? 1f : 0.18f) : 1f;
             title.alpha = lit;
-            subtitle.alpha = Mathf.Lerp(0.35f, 0.8f, lit);
 
             UpdateBroadcast();
             if (grain) UpdateGrain();

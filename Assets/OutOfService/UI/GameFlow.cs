@@ -48,11 +48,31 @@ namespace OutOfService
         {
             Time.timeScale = 1f;
             AudioListener.pause = false;
+            if (LoadingScreen.Busy) return;   // 이미 맵을 여는 중
             if (MarketSettings.IsOpen) MarketSettings.Instance.Close();
-            LoadOne(scene, LoadSceneMode.Single);
             string name = Path.GetFileNameWithoutExtension(scene);
-            if (Companions.TryGetValue(name, out var extra))
+            Companions.TryGetValue(name, out var extra);
+
+            // 맵은 로딩 화면(로딩률 표시)을 띄우고 연다. 타이틀은 가볍고 스스로 밝아지므로 바로 연다.
+            if (name != TitleScene) { LoadingScreen.Run(scene, extra); return; }
+
+            LoadOne(scene, LoadSceneMode.Single);
+            if (extra != null)
                 foreach (var c in extra) LoadOne(c, LoadSceneMode.Additive);
+        }
+
+        // 로딩 화면용: 진행 값을 읽을 수 있게 씬을 비동기로 연다.
+        internal static AsyncOperation LoadOneAsync(string scene, LoadSceneMode mode)
+        {
+#if UNITY_EDITOR
+            if (!Application.CanStreamedLevelBeLoaded(scene))
+            {
+                string path = scene.EndsWith(".unity") ? scene : FindScenePath(scene);
+                if (!string.IsNullOrEmpty(path))
+                    return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(mode));
+            }
+#endif
+            return SceneManager.LoadSceneAsync(scene, mode);
         }
 
         static bool CanLoad(string scene)

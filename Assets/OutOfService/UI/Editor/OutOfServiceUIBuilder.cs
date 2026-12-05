@@ -231,15 +231,15 @@ namespace OutOfService.EditorTools
             var left = Node("Content", screen.transform);
             Place(left, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(170, 40), new Vector2(980, 760));
 
-            TopLeft(Text("Eyebrow", left.transform, "이마켓 야간 재고정리  ·  PM 11:00", 21, Muted, spacing: 8), 0, 40, 900, 32);
-            var title = TopLeft(Text("Title", left.transform, "서비스 종료", 160, Ink, FontStyles.Bold, spacing: 8), -6, 84, 980, 200);
+            // 영문 제목을 두 줄로 쌓아 간판처럼 보이게 한다.
+            var title = TopLeft(Text("Title", left.transform, "OUT OF\nSERVICE", 168, Ink, FontStyles.Bold, spacing: 4), -8, 40, 1100, 360);
             title.fontSharedMaterial = glow;
+            title.lineSpacing = -22;
             var rule = Node("Rule", left.transform);
-            TopLeft(rule, 0, 296, 560, 4);
+            TopLeft(rule, 0, 410, 560, 4);
             Image(rule, Blood);
-            var subtitle = TopLeft(Text("Subtitle", left.transform, "OUT OF SERVICE", 28, new Color(0.80f, 0.80f, 0.76f), spacing: 70), 0, 318, 900, 40);
 
-            var list = VerticalList("Buttons", left.transform, 0, 440, 420);
+            var list = VerticalList("Buttons", left.transform, 0, 470, 420);
             var start = MenuItem(list, "Start", "게임 시작", out _);
             var controls = MenuItem(list, "Controls", "조작 안내", out _);
             var quit = MenuItem(list, "Quit", "게임 종료", out _);
@@ -285,7 +285,6 @@ namespace OutOfService.EditorTools
             Set(menu, "screen", screenGroup);
             Set(menu, "blackout", blackout);
             Set(menu, "title", title);
-            Set(menu, "subtitle", subtitle);
             Set(menu, "broadcast", broadcast);
             Set(menu, "grain", grain);
             Set(menu, "startButton", start);
