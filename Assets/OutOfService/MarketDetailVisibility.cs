@@ -24,9 +24,9 @@ namespace OutOfService
             if(view && layer>=0)
             {
                 var distances=view.layerCullDistances;
-                distances[layer]=value?23:0;
+                distances[layer]=value?18:0;
                 int stockLayer=LayerMask.NameToLayer("Market Stock Silhouettes");
-                if(stockLayer>=0)distances[stockLayer]=value?48:0;
+                if(stockLayer>=0)distances[stockLayer]=value?32:0;
                 view.layerCullDistances=distances;
                 var player=view.GetComponentInParent<MarketPlayer>();
                 var torch=player ? player.flashlight : view.GetComponent<Light>();
@@ -91,7 +91,7 @@ namespace OutOfService
             for (int i = 0; i < stockBounds.Length; i++)
             {
                 bool show = !optimized ||
-                    stockBounds[i].SqrDistance(eye) < (stockVisible[i] ? 51 * 51 : 48 * 48);
+                    stockBounds[i].SqrDistance(eye) < (stockVisible[i] ? 35 * 35 : 32 * 32);
                 if (show == stockVisible[i]) continue;
                 stockVisible[i] = show;
                 if (portableStock[i]) portableStock[i].enabled = show;

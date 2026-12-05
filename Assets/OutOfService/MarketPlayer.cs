@@ -75,7 +75,7 @@ namespace OutOfService
         void Update()
         {
             var game = MarketGame.Instance;
-            if (MarketSettings.InputBlocked || Keyboard.current == null || (game && (game.finished || game.failed)) || (death && death.IsDead))
+            if (PauseMenu.IsOpen || PauseMenu.IsReading || MarketSettings.InputBlocked || Keyboard.current == null || (game && (game.finished || game.failed)) || (death && death.IsDead))
             {
                 SetInspectLock(false);
                 return;

@@ -37,6 +37,9 @@ internal static class MarketMapOnlyV7
         foreach (var root in scene.GetRootGameObjects())
             if (root != market)
                 Object.DestroyImmediate(root);
+        foreach (var actor in market.GetComponentsInChildren<MarketThreat>(true))
+            if (actor)
+                Object.DestroyImmediate(actor.gameObject);
 
         var instances = market.GetComponentsInChildren<Transform>(true)
             .Where(node => PrefabUtility.IsOutermostPrefabInstanceRoot(node.gameObject)).ToArray();
@@ -51,6 +54,11 @@ internal static class MarketMapOnlyV7
         foreach (var node in market.GetComponentsInChildren<Transform>(true))
         {
             if (!node) continue;
+            if (node.name == MarketPrototypeBuilderV7.MarketHideReach)
+            {
+                Object.DestroyImmediate(node.gameObject);
+                continue;
+            }
             if (node.TryGetComponent<ParticleSystem>(out var particles))
                 Object.DestroyImmediate(particles);
             foreach (var component in node.GetComponents<Component>())
@@ -60,7 +68,7 @@ internal static class MarketMapOnlyV7
                     Object.DestroyImmediate(component);
         }
 
-        RenderSettings.fog = false;
+        // Preserve the scene environment; gameplay cameras and volumes are stripped above.
         RenderSettings.sun = null;
         EditorSceneManager.MarkSceneDirty(scene);
         Validate(scene);
@@ -79,11 +87,27 @@ internal static class MarketMapOnlyV7
     internal static void ApplyMapFinishes(Transform market)
     {
         MarketPrototypeBuilderV7.FinishMapAisles(market);
+        MarketPrototypeBuilderV7.FitClothingCrossAisle(market);
         MarketPrototypeBuilderV7.FinishMarketHall(market);
         MarketPrototypeBuilderV7.FinishShopFloorStock(market);
         MarketPrototypeBuilderV7.ApplyFreshServiceHandoff(market);
         MarketPrototypeBuilderV7.ApplyBasementServiceHandoff(market);
         MarketPrototypeBuilderV7.ApplyDownEscalatorHandoff(market);
+        MarketPrototypeBuilderV7.FitStairDoorClearance(market);
+        MarketPrototypeBuilderV7.RefitProduceWall(market);
+        MarketPrototypeBuilderV7.RefitRetailArchitecture(market);
+        MarketPrototypeBuilderV7.ApplyEveningRetailFinish(market);
+        MarketPrototypeBuilderV7.ApplyMarketPlayableGrade(market);
+        MarketPrototypeBuilderV7.ApplyMarketDepartmentDressing(market);
+        MarketPrototypeBuilderV7.FitDepartmentTaskLighting(market);
+        MarketPrototypeBuilderV7.FitRetailWaitingAreas(market);
+        MarketPrototypeBuilderV7.FitLowerFrontage(market);
+        MarketPrototypeBuilderV7.ApplyMarketFusePuzzle(market);
+        MarketPrototypeBuilderV7.FitFloorDirectoryBoards(market);
+        MarketPrototypeBuilderV7.ApplyMarketNightVisibility(market);
+        foreach (var lens in market.GetComponentsInChildren<MarketLampLens>(true))
+            if (!lens.TryGetComponent<Renderer>(out var lensFace) || !lensFace.sharedMaterial || !lens.source)
+                Object.DestroyImmediate(lens);
     }
 
     internal static void Validate(Scene scene)

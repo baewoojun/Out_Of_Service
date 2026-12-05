@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace OutOfService
 {
@@ -14,10 +16,12 @@ namespace OutOfService
         public static int PreparedViews => Instance ? Instance.prepared : 0;
         public static int PreparedOutputFrames => Instance ? Instance.outputFrames : 0;
         public bool Completed { get; private set; }
+        const int ViewCount = 9;
+        const int OutputFrameCount = 4;
+        const float FenceTimeout = 2f;
         bool ready, captured, restored, playerEnabled, cameraEnabled, torchEnabled;
         float oldTimeScale, cover = 1;
-        int prepared, outputFrames;
-        const int ViewCount=9;
+        int prepared, outputFrames, warmedSkinnedCount;
         double elapsed;
         MarketPlayer player;
         Camera view;
@@ -27,7 +31,7 @@ namespace OutOfService
         Vector3 cameraPosition;
         Quaternion cameraRotation;
         RenderTexture oldTarget, target;
-        Texture2D pixel;
+        readonly List<SkinnedMeshRenderer> offscreenWarmup = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetInstance() { Instance = null; }
@@ -69,14 +73,15 @@ namespace OutOfService
                 captured = true;
                 player.enabled = false;
                 Time.timeScale = 0;
+                PrepareSkinnedMeshes();
                 // Let visibility components cache the enabled main camera first.
                 yield return null;
                 groups = FindObjectsByType<MarketDetailVisibility>();
                 target = new RenderTexture(Mathf.Clamp(Screen.width, 640, 1920),
                     Mathf.Clamp(Screen.height, 360, 1080), 24);
-                pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
-                view.enabled = false;
                 view.targetTexture = target;
+                view.enabled = true;
+                var endOfFrame = new WaitForEndOfFrame();
                 for (int index = 0; index < ViewCount; index++)
                 {
                     view.transform.localPosition = cameraPosition;
@@ -106,40 +111,32 @@ namespace OutOfService
                         view.transform.LookAt(unit.transform.TransformPoint(aim));
                     }
                     foreach (var group in groups) group.Refresh();
-                    // LateUpdate refreshes slab visibility at the temporary eye.
-                    yield return null;
-                    for (int frame = 0; frame < 2; frame++)
-                    {
-                        var previous = RenderTexture.active;
-                        try
-                        {
-                            view.Render();
-                            RenderTexture.active = target;
-                            pixel.ReadPixels(new Rect(target.width / 2, target.height / 2, 1, 1), 0, 0, false);
-                        }
-                        finally { RenderTexture.active = previous; }
-                        yield return null;
-                    }
+                    // The frame loop submits culling and GPU deformation before the camera renders.
+                    yield return endOfFrame;
                     prepared++;
+                    yield return null;
                 }
                 RestoreCamera();
                 foreach (var group in groups) group.Refresh();
-                yield return null;
-                // Prepare the real destination as well as temporary scene views.
-                // Do this behind the opaque cover, before input or AI resumes.
-                // A second frame lets deferred render-target/shadow work settle.
-                view.enabled=false;
-                for(int output=0;output<4;output++){
-                    if(player.flashlight)player.flashlight.enabled=output<2;
-                    var previous=RenderTexture.active;
-                    try{
-                        view.Render();
-                        var syncTarget=oldTarget?oldTarget:target;
-                        RenderTexture.active=syncTarget;
-                        pixel.ReadPixels(new Rect(syncTarget.width/2,syncTarget.height/2,1,1),0,0,false);
-                    }finally{RenderTexture.active=previous;}
-                    outputFrames++;yield return null;
+                if (cameraEnabled)
+                {
+                    for (int output = 0; output < OutputFrameCount; output++)
+                    {
+                        if (player.flashlight) player.flashlight.enabled = output < 2 ? !torchEnabled : torchEnabled;
+                        yield return endOfFrame;
+                        outputFrames++;
+                        if (output + 1 < OutputFrameCount) yield return null;
+                    }
                 }
+                if (SystemInfo.supportsGraphicsFence)
+                {
+                    // Include compute dispatches as well as the camera's raster work.
+                    var fence = Graphics.CreateGraphicsFence(GraphicsFenceType.AsyncQueueSynchronisation,
+                        SynchronisationStageFlags.AllGPUOperations);
+                    double deadline = Time.realtimeSinceStartupAsDouble + FenceTimeout;
+                    while (!fence.passed && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+                }
+                RestoreSkinnedMeshes();
                 RestoreCamera();
                 while (cover > 0)
                 {
@@ -153,8 +150,29 @@ namespace OutOfService
                 Restore();
                 elapsed = timer.Elapsed.TotalMilliseconds;
                 ready = true;
-                UnityEngine.Debug.Log($"Market render preparation: {prepared}/{ViewCount} views + {outputFrames} destination frames, {elapsed:F2} ms, completed={Completed}. Input and simulation restored.");
+                UnityEngine.Debug.Log($"Market render preparation: {prepared}/{ViewCount} views + {outputFrames} destination frames, {warmedSkinnedCount} skinned renderers, {elapsed:F2} ms, completed={Completed}. Input and simulation restored.");
             }
+        }
+
+        void PrepareSkinnedMeshes()
+        {
+            // The batched GPU deformation kernels compile on first use. Some of
+            // the skinned scenery and actors are outside every opening camera view.
+            foreach (var renderer in FindObjectsByType<SkinnedMeshRenderer>())
+            {
+                if (!renderer.enabled || !renderer.sharedMesh || renderer.forceRenderingOff) continue;
+                warmedSkinnedCount++;
+                if (renderer.updateWhenOffscreen) continue;
+                renderer.updateWhenOffscreen = true;
+                offscreenWarmup.Add(renderer);
+            }
+        }
+
+        void RestoreSkinnedMeshes()
+        {
+            foreach (var renderer in offscreenWarmup)
+                if (renderer) renderer.updateWhenOffscreen = false;
+            offscreenWarmup.Clear();
         }
 
         void RestoreCamera()
@@ -170,6 +188,7 @@ namespace OutOfService
         {
             if (restored) return;
             restored = true;
+            RestoreSkinnedMeshes();
             RestoreCamera();
             if (captured)
             {
@@ -179,7 +198,6 @@ namespace OutOfService
                 if (groups != null) foreach (var group in groups) if (group) group.Refresh();
             }
             if (target) { target.Release(); Destroy(target); }
-            if (pixel) Destroy(pixel);
         }
         void OnDisable() { StopAllCoroutines(); Restore(); ready = true; }
         void OnDestroy() { Restore(); if (Instance == this) Instance = null; }

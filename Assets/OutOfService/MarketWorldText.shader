@@ -1,6 +1,11 @@
 Shader "OutOfService/WorldText"
 {
-    Properties { _MainTex("Font Atlas", 2D) = "white" {} _Color("Tint", Color) = (1,1,1,1) }
+    Properties
+    {
+        _MainTex("Font Atlas", 2D) = "white" {}
+        _Color("Tint", Color) = (1,1,1,1)
+        _MinimumIllumination("Minimum illumination", Float) = 0
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
@@ -24,6 +29,7 @@ Shader "OutOfService/WorldText"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
             float4 _Color;
+            float _MinimumIllumination;
             CBUFFER_END
             struct A { float4 positionOS: POSITION; float2 uv:TEXCOORD0; float4 color:COLOR; };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float4 color:COLOR; float3 positionWS:TEXCOORD1; float3 normalWS:TEXCOORD2; half fog:TEXCOORD3; };
@@ -51,7 +57,7 @@ Shader "OutOfService/WorldText"
                     light+=lamp.color*lamp.distanceAttenuation*lamp.shadowAttenuation*saturate(dot(normal,lamp.direction));
                 LIGHT_LOOP_END
                 #endif
-                return half4(MixFog(i.color.rgb*light,i.fog),i.color.a*a);
+                return half4(MixFog(i.color.rgb*max(light, _MinimumIllumination),i.fog),i.color.a*a);
             }
             ENDHLSL
         }

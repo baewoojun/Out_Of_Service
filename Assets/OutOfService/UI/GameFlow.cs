@@ -31,6 +31,7 @@ namespace OutOfService
         public static bool HasNextLevel => NextLevelName != null && CanLoad(NextLevelName);
 
         public static void StartGame() => Load(FirstLevelScene);
+        internal static bool PrepareMarketContinue() => MarketCheckpoint.ContinueFrom(MarketCheckpoint.SaveFile);
         public static void ToTitle() => Load(TitleScene);
         public static void Restart() => Load(SceneManager.GetActiveScene().path);
         public static void NextLevel() { if (HasNextLevel) Load(NextLevelName); }

@@ -65,10 +65,10 @@ public static partial class MarketPrototypeBuilderV7
         Decor(name+" opal diffuser",PrimitiveType.Cylinder,position-Vector3.up*.03f,new Vector3(.25f,.008f,.25f),fluorescent);
     }
 
-    static void SafetyDoor(string name,Vector3 hingePoint,float width,float angle=100)
+    static MarketSwingDoor SafetyDoor(string name,Vector3 hingePoint,float width,float angle=100)
     {
         Transform hinge=new GameObject(name).transform;hinge.SetParent(root);hinge.position=hingePoint;
-        hinge.gameObject.AddComponent<MarketSwingDoor>().openAngle=angle;
+        var door=hinge.gameObject.AddComponent<MarketSwingDoor>();door.openAngle=angle;
         var p=hingePoint+new Vector3(width*.5f,1.22f,0);
         Box(name+" steel leaf",p,new Vector3(width-.04f,2.44f,.085f),cream,hinge);
         foreach(int side in new[]{-1,1}){
@@ -79,6 +79,19 @@ public static partial class MarketPrototypeBuilderV7
         foreach(float y in new[]{.3f,1.15f,2.1f})Decor(name+" hinge barrel",PrimitiveType.Cylinder,hingePoint+new Vector3(.025f,y,0),new Vector3(.045f,.06f,.045f),shelfTop,hinge);
         Box(name+" closer",hingePoint+new Vector3(width*.55f,2.36f,.075f),new Vector3(.28f,.06f,.10f),shelfTop,hinge);
         DoorCasingDetail(name,hingePoint,width,hinge);
+        return door;
+    }
+
+    internal static void FitStairDoorClearance(Transform market)
+    {
+        foreach(string side in new[]{"WEST","EAST"}){
+            var tower=market.Find(side+" emergency stairs B1-1F-2F");
+            if(!tower)continue;
+            foreach(string level in new[]{"B1","1F","2F"}){
+                var door=tower.Find(side+" "+level+" fire door");
+                if(door && door.TryGetComponent<MarketSwingDoor>(out var hinge))hinge.holdForPlayer=true;
+            }
+        }
     }
 
     static void BuildStairTower(float x,string side)
@@ -95,7 +108,7 @@ public static partial class MarketPrototypeBuilderV7
             Box(side+" "+level+" entry wall left",new Vector3(x-1.95f,y+2.25f,-33),new Vector3(2.1f,4.5f,.18f),wall);
             Box(side+" "+level+" entry wall right",new Vector3(x+1.95f,y+2.25f,-33),new Vector3(2.1f,4.5f,.18f),wall);
             Box(side+" "+level+" entry lintel",new Vector3(x,y+3.5f,-33),new Vector3(1.8f,2,.18f),wall);
-            SafetyDoor(side+" "+level+" fire door",new Vector3(x-.9f,y,-33),1.8f,-100);
+            SafetyDoor(side+" "+level+" fire door",new Vector3(x-.9f,y,-33),1.8f,-100).holdForPlayer=true;
             Box(side+" "+level+" luminous exit board",new Vector3(x,y+2.92f,-32.85f),new Vector3(1.7f,.39f,.08f),green);
             Label(level+"  비상계단",new Vector3(x,y+2.92f,-32.79f),new Vector3(0,180,0),.22f);
             Label(level+"  EXIT",new Vector3(x,y+2.9f,-33.12f),Vector3.zero,.24f);

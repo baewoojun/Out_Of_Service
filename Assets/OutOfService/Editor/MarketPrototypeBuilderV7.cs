@@ -207,7 +207,15 @@ public static partial class MarketPrototypeBuilderV7
         BakeShopReflections();
         BatchSmallProps();
         MarketDisplayFinishV7.Apply(root);
+        ApplyMarketDepartmentDressing(root);
+        FitDepartmentTaskLighting(root);
+        FitRetailWaitingAreas(root);
+        FitLowerFrontage(root);
         new GameObject("Game Logic").AddComponent<MarketGame>();
+        ApplyMarketPlayableGrade(root);
+        ApplyMarketFusePuzzle(root);
+        FitFloorDirectoryBoards(root);
+        ApplyMarketNightVisibility(root);
         new GameObject("Startup render preparation").AddComponent<MarketRenderPreparation>();
         new GameObject("Fluorescent Hum").AddComponent<MarketAmbience>();
         Directory.CreateDirectory("Assets/Scenes");
@@ -1795,7 +1803,8 @@ public static partial class MarketPrototypeBuilderV7
                 string clothing = x <= -20 ? (z < 0 ? "여성의류" : "아동의류") : (z < 0 ? "남성의류" : "신발 · 잡화");
                 Transform group = new GameObject(clothing + " rack").transform;
                 group.SetParent(root);
-                if (clothing == "신발 · 잡화") ShoeDisplay(x, z, group); else ClothingRack(x + 2.5f, z, clothing, group);
+                if (clothing == "신발 · 잡화") ShoeDisplay(x, z, group);
+                else ClothingRack(x + 2.5f, x == -40 && z == 15 ? KidsCrossAisleRackDepth : z, clothing, group);
                 if (z == -29 || z == 4) Label(clothing, new Vector3(x, 7.45f, z - 2.5f), Vector3.zero, 0.4f);
             }
         for (int x = -43; x <= -23; x += 5)

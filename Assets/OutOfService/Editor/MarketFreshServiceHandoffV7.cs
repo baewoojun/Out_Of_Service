@@ -170,7 +170,7 @@ public static partial class MarketPrototypeBuilderV7
             fish?new(.85f,.93f,.97f):new(1f,.89f,.76f),4.1f,3.6f,98f,frame,edge);
     }
 
-    static void MarketLocalLetter(Transform group,Transform market,string value,Vector3 p,float yaw,float size,Color colour)
+    static Transform MarketLocalLetter(Transform group,Transform market,string value,Vector3 p,float yaw,float size,Color colour)
     {
         var font=AssetDatabase.LoadAssetAtPath<Font>("Assets/OutOfService/Art/Fonts/Pretendard-SemiBold.ttf");
         if(!font)font=AssetDatabase.LoadAssetAtPath<Font>("Assets/OutOfService/UI/Fonts/NotoSansKR.ttf");
@@ -186,5 +186,6 @@ public static partial class MarketPrototypeBuilderV7
         var renderer=obj.GetComponent<MeshRenderer>();
         renderer.sharedMaterial=font.material;
         DepthTestText(obj);
+        return obj.transform;
     }
 }
