@@ -135,7 +135,9 @@ namespace OutOfService
 
         void SetupMonster(Transform attacker, Vector3 dir)
         {
-            var prefab = Resources.Load<GameObject>(MonsterResource);
+            // 잡은 괴물이 ICaughtCutsceneActor 이면 공용 프리팹을 쓰지 않고 본인이 직접 덮친다.
+            bool selfActor = attacker && attacker.GetComponent<ICaughtCutsceneActor>() != null;
+            var prefab = selfActor ? null : Resources.Load<GameObject>(MonsterResource);
             if (prefab)
             {
                 var go = Instantiate(prefab, monsterStart, Quaternion.LookRotation(-dir, Vector3.up));
@@ -171,6 +173,14 @@ namespace OutOfService
                 monsterStart = new Vector3(monsterStart.x, attacker.position.y, monsterStart.z);
                 monsterLunge = new Vector3(monsterLunge.x, attacker.position.y, monsterLunge.z);
                 monster.SetPositionAndRotation(monsterStart, Quaternion.LookRotation(-dir, Vector3.up));
+                // 본인이 나올 때도 비명·덮침 애니메이션이 나오도록 한다.
+                monsterAnim = attacker.GetComponentInChildren<Animator>();
+                if (monsterAnim)
+                {
+                    monsterAnim.applyRootMotion = false;
+                    monsterAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    monsterAnim.SetFloat(SpeedId, 0f);
+                }
             }
         }
 
@@ -427,4 +437,8 @@ namespace OutOfService
             return clip;
         }
     }
+
+    // 공용 CaughtMonster 프리팹 대신 자기 모습 그대로 컷신에 나와야 하는 괴물(시식 아줌마 등)이 붙이는 표시.
+    // 이 인터페이스를 단 컴포넌트가 잡은 괴물의 루트에 있으면, 컷신은 그 괴물 본인을 움직여서 덮치게 한다.
+    public interface ICaughtCutsceneActor { }
 }
