@@ -92,6 +92,9 @@ namespace OutOfService
             float floorY = FindFloor(player, startPos);
             monsterScaleFactor = attacker ? Mathf.Clamp(attacker.lossyScale.y, 1f, 3f) : 1f;
             float distance = 1.25f * Mathf.Lerp(1f, monsterScaleFactor, 0.7f);
+            // 본인이 직접 나오는 괴물은 몸 생김새에 맞는 거리를 스스로 정할 수 있다 (엎드려 기는 아줌마는 머리가 몸보다 한참 앞에 있다).
+            var actor = attacker ? attacker.GetComponent<ICaughtCutsceneActor>() : null;
+            if (actor != null && actor.CutsceneDistance > 0f) distance = actor.CutsceneDistance;
             float wallMargin = 0.4f * Mathf.Lerp(1f, monsterScaleFactor, 0.5f);
             if (Physics.Raycast(startPos, dir, out RaycastHit wall, distance + wallMargin, ~0, QueryTriggerInteraction.Ignore)
                 && !wall.collider.transform.IsChildOf(player.transform)
@@ -101,7 +104,9 @@ namespace OutOfService
             Vector3 flatCam = new Vector3(startPos.x, floorY, startPos.z);
             monsterStart = flatCam + dir * distance;
             float lungeMinDist = 0.7f * Mathf.Lerp(1f, monsterScaleFactor, 0.65f);
-            monsterLunge = flatCam + dir * Mathf.Max(lungeMinDist, distance - 0.45f * monsterScaleFactor);
+            float lungeDistance = Mathf.Max(lungeMinDist, distance - 0.45f * monsterScaleFactor);
+            if (actor != null && actor.CutsceneLungeDistance > 0f) lungeDistance = Mathf.Min(distance, actor.CutsceneLungeDistance);
+            monsterLunge = flatCam + dir * lungeDistance;
 
             SetupMonster(attacker, dir);
 
@@ -440,5 +445,11 @@ namespace OutOfService
 
     // 공용 CaughtMonster 프리팹 대신 자기 모습 그대로 컷신에 나와야 하는 괴물(시식 아줌마 등)이 붙이는 표시.
     // 이 인터페이스를 단 컴포넌트가 잡은 괴물의 루트에 있으면, 컷신은 그 괴물 본인을 움직여서 덮치게 한다.
-    public interface ICaughtCutsceneActor { }
+    public interface ICaughtCutsceneActor
+    {
+        /// <summary>컷신이 시작될 때 카메라에서 괴물 루트까지의 거리(m). 0 이하면 컷신 기본값.</summary>
+        float CutsceneDistance { get; }
+        /// <summary>덮친 순간의 거리(m). 0 이하면 컷신 기본값.</summary>
+        float CutsceneLungeDistance { get; }
+    }
 }

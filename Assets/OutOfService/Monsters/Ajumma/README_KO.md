@@ -41,6 +41,7 @@
 
 ## 조절할 만한 값
 - `AjummaSampler` : Notice / Offer / Leave Range, 대사, Refuse Key, Flip Table.
+- 잡힘 컷신 거리 : `AjummaSampler` 의 Cutscene Distance 1.55 / Cutscene Lunge Distance 1.15. 기는 자세는 머리가 몸보다 0.8m쯤 앞에 있어서 공용 컷신 기본값(1.25 / 0.8)을 쓰면 얼굴이 카메라를 지나쳐요.
 - `BunnyMonster`(같은 오브젝트) : Chase Speed 4.0, Patrol Speed 0.6, Attack Range 1.7. 기는 클립의 보폭이 Walk 0.46m/s, Run 4.37m/s라서 애니메이터에서 재생 속도를 이 값에 맞춰 놨어요. 속도를 크게 바꾸면 `AjummaSetup.cs` 의 `WalkSpeed` / `RunSpeed` 도 같이 바꾸고 셋업을 다시 돌려 주세요.
 
 ## 다른 코드에서 바뀐 것

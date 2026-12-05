@@ -60,6 +60,12 @@ namespace BunnyMonsterKit
         [Tooltip("엎드려 기는 동안의 캡슐 (사람일 때 캡슐은 ResetToNormal 이 되돌린다)")]
         public float crawlHeight = 1.1f, crawlRadius = 0.5f, crawlCenterY = 0.56f;
 
+        [Header("잡힘 컷신 (아줌마 본인이 나온다)")]
+        [Tooltip("컷신 시작 때 카메라에서 아줌마 루트까지 (m). 기는 자세는 머리가 루트보다 0.8m쯤 앞에 있다")]
+        public float cutsceneDistance = 1.55f;
+        [Tooltip("덮친 순간의 거리 (m). 1.15 면 얼굴이 카메라 앞 0.4m 쯤에 온다")]
+        public float cutsceneLungeDistance = 1.15f;
+
         public UnityEvent onAccepted = new UnityEvent();
         public UnityEvent onRefused = new UnityEvent();
         public UnityEvent onTransformed = new UnityEvent();
@@ -67,6 +73,8 @@ namespace BunnyMonsterKit
 
         public Phase CurrentPhase { get; private set; }
         public bool IsMonster { get { return CurrentPhase >= Phase.Transforming; } }
+        public float CutsceneDistance { get { return cutsceneDistance; } }
+        public float CutsceneLungeDistance { get { return cutsceneLungeDistance; } }
 
         // Transform 클립의 블렌드셰이프 시간표 (프레임, 30fps)
         const float ClipFrames = 120f;
