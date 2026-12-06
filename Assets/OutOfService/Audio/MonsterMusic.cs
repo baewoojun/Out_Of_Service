@@ -3,7 +3,7 @@
 // 소리 파일: Audio/Resources/MonsterBgm/ 에 아래 이름으로 넣기만 하면 된다 (wav / ogg / mp3, 확장자는 상관없음).
 //   chase_<괴물>      쫓기는 동안 반복되는 BGM          예) chase_ajumma, chase_bunny, chase_turtle
 //   encounter_<괴물>  괴물이 플레이어를 발견한 순간 한 번  예) encounter_ajumma
-//   <괴물> = bunny(토끼) / turtle(거북이) / ajumma(시식 아줌마).
+//   <괴물> = bunny(토끼) / turtle(거북이) / ajumma(시식 아줌마) / mannequin(마네킹).
 //   괴물별 파일이 없으면 묶음 이름을 찾는다: 토끼·거북이 → chase_mascot / encounter_mascot.
 //   그것도 없으면 chase / encounter (모든 괴물 공통). 아무것도 없으면 조용히 넘어간다.
 //
@@ -41,6 +41,7 @@ namespace OutOfService
         BunnyMonster[] monsters = new BunnyMonster[0];
         AjummaSampler[] ajummas = new AjummaSampler[0];
         MarketThreat[] threats = new MarketThreat[0];
+        MannequinMonster[] mannequins = new MannequinMonster[0];
         readonly Dictionary<EntityId, float> lastSeenChasing = new Dictionary<EntityId, float>();
         float nextScan, lastChaseTime = -999f;
         string currentKind = "";
@@ -102,6 +103,7 @@ namespace OutOfService
         static string KindOf(Component monster)
         {
             if (monster.GetComponent<AjummaSampler>() != null) return "ajumma";
+            if (monster is MannequinMonster) return "mannequin";
             string n = monster.name.ToLowerInvariant();
             if (n.Contains("ajumma")) return "ajumma";
             if (n.Contains("turtle")) return "turtle";
@@ -138,6 +140,7 @@ namespace OutOfService
                 monsters = FindObjectsByType<BunnyMonster>();
                 ajummas = FindObjectsByType<AjummaSampler>();
                 threats = FindObjectsByType<MarketThreat>();
+                mannequins = FindObjectsByType<MannequinMonster>();
             }
 
             MarketGame game = MarketGame.Instance;
@@ -151,6 +154,8 @@ namespace OutOfService
                     if (a != null && a.isActiveAndEnabled && a.CurrentPhase == AjummaSampler.Phase.Transforming) Chasing(a, now);
                 foreach (MarketThreat t in threats)
                     if (t != null && t.isActiveAndEnabled && t.IsChasing) Chasing(t, now);
+                foreach (MannequinMonster q in mannequins)
+                    if (q != null && q.isActiveAndEnabled && q.IsChasing) Chasing(q, now);
             }
 
             else lastChaseTime = -999f;             // 다시 시작했을 때 지난 추격의 BGM 이 이어지지 않게
