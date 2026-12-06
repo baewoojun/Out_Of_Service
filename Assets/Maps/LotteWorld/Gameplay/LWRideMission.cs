@@ -5,7 +5,7 @@
 //   3) 놀이기구 가까이 가서 R 을 누르면 가동. 게시판 순서(rideOrder)대로만 켜짐
 //      순서가 틀리면 경보가 울려 괴물이 그 자리로 오고, 잠깐 잠김
 //   4) 다 켜면 나머지 기구·조명이 켜지고(RideDirector.ActivateAll) 탈출 셔터가 열림
-// 기구 자리는 시작할 때 기구 루트(rideOrder 이름)의 렌더러 범위로 잼 (useDistance 안이면 R 안내가 뜸)
+// 기구 자리는 시작할 때 기구 루트(rideOrder 이름)의 렌더러 범위로 잼 (useDistance 안에서 R. 가까이 가도 안내는 안 뜨고, R 을 눌러야 결과 문구가 나옴)
 // 씬에 놓는 건 Tools > LotteWorld > Gameplay > 2 게임 놓기 (LW_Gameplay/Game 에 붙음). 씬에 없으면 LWGame 이 시작할 때 붙임
 // 문제는 아래 Bank() 에서 고침 (오답 보기는 지금 안 씀)
 using System.Collections.Generic;
@@ -120,7 +120,7 @@ namespace LotteWorld.Gameplay
         }
 
         // ------------------------------------------------------------------ 기구 앞에서 R
-        Stage near;   // 지금 R 로 조작할 수 있는 기구 (없으면 null)
+        Stage near;   // 지금 R 로 조작할 수 있는 기구 (없으면 null). 화면에는 안 알려 줌 (기구 이름이 퀴즈의 답이라서)
 
         // 아직 안 켠 기구 중 useDistance 안에서 가장 가까운 것. 범위가 겹치면 중심이 가까운 쪽
         Stage Nearest(Vector3 p)
@@ -145,7 +145,7 @@ namespace LotteWorld.Gameplay
         {
             var game = MarketGame.Instance;
             if (game == null || game.failed || game.finished || s.started) return;
-            if (!Powered) { Say(string.Format("{0}에 전원이 없다. 전원 퓨즈 {1}/{2}", s.rideName, game.fuses, game.fusesNeeded)); return; }
+            if (!Powered) { Say(string.Format("놀이기구에 전원이 없다. 전원 퓨즈 {0}/{1}", game.fuses, game.fusesNeeded)); return; }
             if (Time.time < lockUntil) { Say("보안 잠금 중… " + Mathf.CeilToInt(lockUntil - Time.time) + "초"); return; }
             if (s == NextStage) { StartRide(s); return; }
             // 순서가 틀림: 경보 → 괴물이 이 자리로, 잠깐 잠김
@@ -153,15 +153,6 @@ namespace LotteWorld.Gameplay
             Beep(alarmClip ?? (alarmClip = LWUi.Beep(880f, 660f, 1.5f)), 0.8f);
             Alarm(where);
             Say("순서가 틀렸다! 경보가 울린다… 퀴즈 게시판을 다시 확인하자.", 5f);
-        }
-
-        void OnGUI()
-        {
-            if (near == null) return;
-            var game = MarketGame.Instance; if (game == null) return;
-            string msg = Powered ? "R : " + near.rideName + " 가동" : near.rideName + " · 전원 없음 (퓨즈 " + game.fuses + "/" + game.fusesNeeded + ")";
-            var st = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width / 2 - 250, Screen.height * 0.67f, 500, 40), msg, st);   // 탑승 안내(E : 탑승) 바로 아래
         }
 
         void StartRide(Stage s)
