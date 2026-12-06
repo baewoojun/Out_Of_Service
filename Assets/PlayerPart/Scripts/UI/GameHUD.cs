@@ -590,7 +590,11 @@ namespace OutOfService.UI
                 img.rectTransform.localScale = Vector3.one * pop;
             }
 
-            _fuseText.text = all ? "퓨즈 " + have + " / " + need + "  ·  출구로" : "퓨즈 " + have + " / " + need;
+            // 롯데월드 퀴즈 미션이 있으면 다 모은 뒤에는 출구 대신 놀이기구 가동 수를 보여 줌
+            var rides = LotteWorld.Gameplay.LWRideMission.Instance;
+            string after = rides == null || rides.StartedCount >= rides.Stages.Length ? "  ·  출구로"
+                : "  ·  놀이기구 " + rides.StartedCount + " / " + rides.Stages.Length;
+            _fuseText.text = all ? "퓨즈 " + have + " / " + need + after : "퓨즈 " + have + " / " + need;
             _fuseText.color = all ? fuseColor : textColor;
             // 아이콘 왼쪽에 글자, 뒤에 반투명 판
             float iconsW = _fuseSlots.Count * 34f + Mathf.Max(0, _fuseSlots.Count - 1) * 8f;
