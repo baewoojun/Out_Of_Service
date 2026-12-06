@@ -20,6 +20,8 @@ internal static class MarketMapOnlyV7
             return;
 
         var scene = OpenPlayableSource(out _);
+        MarketAjummaSetup.Apply(scene);
+        MarketPrototypeBuilderV7.EnsurePlayablePausePrefab(scene);
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene))
             throw new InvalidOperationException("Could not save the playable market scene");
@@ -102,6 +104,11 @@ internal static class MarketMapOnlyV7
         MarketPrototypeBuilderV7.FitDepartmentTaskLighting(market);
         MarketPrototypeBuilderV7.FitRetailWaitingAreas(market);
         MarketPrototypeBuilderV7.FitLowerFrontage(market);
+        MarketPrototypeBuilderV7.ApplyEscalatorAndRetailZones(market);
+        MarketPrototypeBuilderV7.FitPublicRestroomEntrances(market);
+        MarketPrototypeBuilderV7.FitFashionShops(market);
+        MarketPrototypeBuilderV7.FitBasementShopLayout(market);
+        MarketPrototypeBuilderV7.ClearMarketOpenings(market);
         MarketPrototypeBuilderV7.ApplyMarketFusePuzzle(market);
         MarketPrototypeBuilderV7.FitFloorDirectoryBoards(market);
         MarketPrototypeBuilderV7.ApplyMarketNightVisibility(market);

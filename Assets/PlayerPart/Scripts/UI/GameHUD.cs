@@ -370,17 +370,7 @@ namespace OutOfService.UI
             // 제목은 먼저, 안내는 조금 뒤에
             Color tc = _deathTitle.color; tc.a = Mathf.Clamp01((t - 0.6f) / 0.8f); _deathTitle.color = tc;
             Color sc = _deathSub.color; sc.a = Mathf.Clamp01((t - 1.8f) / 0.8f) * 0.7f; _deathSub.color = sc;
-            if (dead && t > 1.8f && (Keyboard.current != null && Keyboard.current[restartKey].wasPressedThisFrame)) Restart();
-        }
-
-        private static void Restart()
-        {
-            Scene scene = SceneManager.GetActiveScene();
-            if (scene.buildIndex >= 0) { SceneManager.LoadScene(scene.buildIndex); return; }
-#if UNITY_EDITOR
-            // 빌드 목록에 없는 씬(QA 테스트 씬 등)은 에디터에서 경로로 다시 불러옴
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#endif
+            if (dead && t > 1.8f && (Keyboard.current != null && Keyboard.current[restartKey].wasPressedThisFrame)) GameFlow.Restart();
         }
 
         // ───────────────────────── 알림 ─────────────────────────

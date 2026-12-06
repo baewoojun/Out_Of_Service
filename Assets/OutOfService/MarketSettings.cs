@@ -14,7 +14,7 @@ namespace OutOfService
     {
         public static MarketSettings Instance {get;private set;}
         public static bool IsOpen=>Instance&&Instance.open;
-        public static bool InputBlocked=>Instance&&(Instance.open||Time.frameCount<=Instance.ignoreGameplayUntil)||PauseMenu.IsOpen;
+        public static bool InputBlocked=>GameFlow.IsLoading||PauseMenu.IsOpen||Instance&&(Instance.open||Time.frameCount<=Instance.ignoreGameplayUntil);
         public MarketSettingsData Current {get;private set;}
         public MarketSettingsData Draft {get;private set;}
         public string StoragePath {get;private set;}
@@ -79,10 +79,10 @@ namespace OutOfService
             if(open)Close();ApplyRuntime(Current,false);
         }
         void OnApplicationQuit(){quitting=true;}
-        void OnApplicationFocus(bool focus){if(!focus&&!automatedReview&&Current!=null&&Current.pauseOnFocusLoss&&MarketRenderPreparation.IsReady){if(PauseMenu.Instance)PauseMenu.Instance.Pause();else Open();}}
+        void OnApplicationFocus(bool focus){if(!focus&&!GameFlow.IsLoading&&!automatedReview&&Current!=null&&Current.pauseOnFocusLoss&&MarketRenderPreparation.IsReady){if(PauseMenu.Instance)PauseMenu.Instance.Pause();else Open();}}
         void Update()
         {
-            if(!MarketPlayer.Instance||!MarketRenderPreparation.IsReady)return;
+            if(!MarketPlayer.Instance||GameFlow.IsLoading||!MarketRenderPreparation.IsReady)return;
             var keyboard=Keyboard.current;
             if(open&&listening>=0){
                 if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame){CancelBinding();return;}
@@ -177,7 +177,7 @@ namespace OutOfService
             }
             if(screen&&!Application.isEditor)Screen.SetResolution(data.width,data.height,data.displayMode==0?FullScreenMode.Windowed:data.displayMode==1?FullScreenMode.FullScreenWindow:FullScreenMode.ExclusiveFullScreen);
         }
-        void RestartGame(){Close();Time.timeScale=1;SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);}
+        void RestartGame(){Close();GameFlow.Restart();}
         void OnDestroy()
         {
             if(Instance!=this)return;SceneManager.sceneLoaded-=SceneLoaded;

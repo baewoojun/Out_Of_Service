@@ -26,7 +26,7 @@ public static partial class MarketPrototypeBuilderV7
             2.06f, new(.98f,.84f,.67f), 16.5f, 8.3f, 84f, frame, satin);
         AddAislePractical(work, "B1 stock passage grille", new(-27.1f,-1.25f,2.4f), new(-31.2f,-3.58f,4.1f),
             1.36f, new(.80f,.89f,.86f), 12f, 7.9f, 73f, frame, satin);
-        AddAislePractical(work, "1F dry grocery cross aisle", new(-6.1f,3.88f,-5.65f), new(-7.6f,.83f,-3.2f),
+        AddAislePractical(work, "1F dry grocery cross aisle", new(-8.55f,4.27f,-5.65f), new(-7.6f,.83f,-3.2f),
             2.38f, new(.94f,.94f,.86f), 18f, 8.3f, 86f, frame, satin);
         AddAislePractical(work, "1F bakery queue", new(-32.2f,3.86f,-17.55f), new(-35.1f,.95f,-19.18f),
             1.94f, new(1f,.82f,.62f), 18f, 8.2f, 80f, frame, satin);
