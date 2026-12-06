@@ -6,6 +6,8 @@
            조우 효과음: 앞의 무음을 잘라 누르는 즉시 소리가 나게 하고 크기를 맞춘다.
        python -I Tools/PrepareMonsterBgm.py level <입력.wav> <출력.wav> [--lufs -18]
            크기만 맞춘다 (이미 반복되는 곡).
+       python -I Tools/PrepareMonsterBgm.py cut   <입력.wav> <출력.wav> --start 0.785 --seconds 19.2 [--xfade 0.14]
+           곡의 한 구간을 반복용으로 잘라 낸다 (첫 박에서 시작, 마디 단위 길이). 구간 바로 뒤의 소리를 처음에 겹쳐 반복 지점을 잇는다.
        입력은 44.1kHz 16bit WAV (mp3 는 먼저 ffmpeg 로 풀 것). 크기 측정에 ffmpeg 를 쓴다.
 """
 import argparse
@@ -74,6 +76,15 @@ def make_loop(x, bars):
     return y
 
 
+def make_cut(x, start, seconds, xfade):
+    a = int(round(start * SR)); n = int(round(seconds * SR)); k = int(round(xfade * SR))
+    assert a + n + k <= len(x), "구간 뒤에 겹칠 만큼의 소리가 남아 있어야 함"
+    y = x[a:a + n].copy()
+    ramp = np.linspace(0, 1, k)[:, None]
+    y[:k] = y[:k] * ramp + x[a + n:a + n + k] * (1 - ramp)           # 끝난 뒤 이어지던 소리가 처음으로 스며든다
+    return y
+
+
 def make_shot(x):
     mono = np.abs(x).max(axis=1)
     start = max(0, int(np.argmax(mono > 0.01)) - int(0.005 * SR))
@@ -87,14 +98,19 @@ def make_shot(x):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("mode", choices=("loop", "shot", "level"))
+    ap.add_argument("mode", choices=("loop", "shot", "level", "cut"))
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--bars", type=int, default=4)
     ap.add_argument("--lufs", type=float, default=None)
+    ap.add_argument("--start", type=float, default=0.0)
+    ap.add_argument("--seconds", type=float, default=None)
+    ap.add_argument("--xfade", type=float, default=0.14)
     a = ap.parse_args()
     x = load(a.src)
     if a.mode == "loop":
         level(a.dst, make_loop(x, a.bars), a.lufs if a.lufs is not None else -18.0)
+    elif a.mode == "cut":
+        level(a.dst, make_cut(x, a.start, a.seconds, a.xfade), a.lufs if a.lufs is not None else -14.0)
     elif a.mode == "shot":
         level(a.dst, make_shot(x), a.lufs if a.lufs is not None else -13.0)
     else:
