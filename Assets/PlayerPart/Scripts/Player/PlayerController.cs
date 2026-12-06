@@ -76,6 +76,8 @@ namespace OutOfService
         public float crouchStepInterval = 0.8f;
         public AudioSource footstepSource;
         public AudioClip[] footstepClips;
+        [Tooltip("발소리 전체 크기 (0~1). 발소리 소리 파일이 비어 있으면 Resources/PlayerAudio/Footsteps 의 기본 발소리를 씀")]
+        [Range(0f, 1f)] public float footstepVolume = 0.55f;
 
         public MoveState State { get; private set; }
         public bool IsGrounded { get { return _cc.isGrounded || _snapped; } }
@@ -150,6 +152,20 @@ namespace OutOfService
             _cc.center = new Vector3(0f, standHeight * 0.5f, 0f);
             _motion = GetComponent<CameraMotion>();
             if (_motion == null) _motion = gameObject.AddComponent<CameraMotion>();
+
+            // 발소리: 소리 파일·스피커가 안 걸려 있으면 기본 발소리를 붙임
+            if (footstepClips == null || footstepClips.Length == 0)
+                footstepClips = Resources.LoadAll<AudioClip>("PlayerAudio/Footsteps");
+            if (footstepSource == null)
+            {
+                footstepSource = gameObject.AddComponent<AudioSource>();
+                footstepSource.playOnAwake = false;
+                footstepSource.spatialBlend = 0f; // 내 발소리는 귀 바로 아래 → 2D
+            }
+            // 숨소리 (스태미나 30% 이하부터)
+            if (GetComponent<PlayerBreathing>() == null) gameObject.AddComponent<PlayerBreathing>();
+            // 아이템 줍는 소리
+            if (GetComponent<PlayerPickupSound>() == null) gameObject.AddComponent<PlayerPickupSound>();
         }
 
         private void OnEnable()
@@ -461,7 +477,7 @@ namespace OutOfService
                 float speed01 = Mathf.Clamp01(_horizontalVelocity.magnitude / Mathf.Max(0.1f, sprintSpeed));
                 float baseVol = State == MoveState.Sprint ? 1f : State == MoveState.Crouch ? 0.25f : 0.6f;
                 footstepSource.pitch = Random.Range(0.93f, 1.07f) * ((StepCount & 1) == 0 ? 1f : 0.97f) * Mathf.Lerp(0.97f, 1.03f, speed01);
-                footstepSource.volume = 1f;
+                footstepSource.volume = footstepVolume;
                 footstepSource.PlayOneShot(clip, baseVol * Random.Range(0.85f, 1f));
             }
             if (Footstep != null) Footstep(State);

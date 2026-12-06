@@ -30,7 +30,7 @@ Transform:
   m_LocalScale: {x: -1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5425005604396349346}
+  - {fileID: 3358910875916576908}
   m_Father: {fileID: 840332987774964153}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7985004991060164822
@@ -44,7 +44,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3650e857ed628534fa9c9ae08b9eab41, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: OutOfService::OutOfService.ProceduralHand
+  m_EditorClassIdentifier: Assembly-CSharp::OutOfService.ProceduralHand
   isLeft: 1
   poseSpeed: 12
   fidgetDegrees: 3
@@ -824,7 +824,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3650e857ed628534fa9c9ae08b9eab41, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: OutOfService::OutOfService.ProceduralHand
+  m_EditorClassIdentifier: Assembly-CSharp::OutOfService.ProceduralHand
   isLeft: 0
   poseSpeed: 12
   fidgetDegrees: 3
@@ -1548,7 +1548,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2bf9965fb5d5f849883789d0cf07afc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: OutOfService::OutOfService.FirstPersonArmsRig
+  m_EditorClassIdentifier: Assembly-CSharp::OutOfService.FirstPersonArmsRig
   right:
     frame: {fileID: 5821779609883638732}
     handPivot: {fileID: 9193168629493328817}
@@ -1574,7 +1574,7 @@ MonoBehaviour:
     - {fileID: 688152373631219103}
   left:
     frame: {fileID: 2482240160183423649}
-    handPivot: {fileID: 5425005604396349346}
+    handPivot: {fileID: 3358910875916576908}
     socket: {fileID: 2646058493801099013}
     upper: {fileID: 7486362620127953315}
     lower: {fileID: 7514160196112190480}
@@ -1801,7 +1801,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5425005604396349346}
+  m_Father: {fileID: 3358910875916576908}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5405886997536901820
 GameObject:
@@ -2349,6 +2349,38 @@ Transform:
   - {fileID: 8616457649686965008}
   m_Father: {fileID: 6282760345453758975}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7613242328475337630
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3358910875916576908}
+  m_Layer: 0
+  m_Name: Hand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3358910875916576908
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7613242328475337630}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.1736482, y: 0, z: 0, w: 0.9848078}
+  m_LocalPosition: {x: 0, y: 0, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2646058493801099013}
+  m_Father: {fileID: 2482240160183423649}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7737501342506228895
 GameObject:
   m_ObjectHideFlags: 0
@@ -2411,38 +2443,6 @@ Transform:
   m_Children:
   - {fileID: 1044384695567153396}
   m_Father: {fileID: 7401300870915272822}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8099727189093803162
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5425005604396349346}
-  m_Layer: 0
-  m_Name: Hand
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5425005604396349346
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8099727189093803162}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.1736482, y: 0, z: 0, w: 0.9848078}
-  m_LocalPosition: {x: 0, y: 0, z: 0.35}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2646058493801099013}
-  m_Father: {fileID: 2482240160183423649}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8148401201013885720
 GameObject:

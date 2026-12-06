@@ -21,6 +21,7 @@ namespace OutOfService
     public class CameraMotion : MonoBehaviour
     {
         [Tooltip("전체 강도 (0 = 흔들림 없음, 1 = 기본). 멀미 옵션용")] [Range(0f, 1.5f)] public float intensity = 1f;
+        [Tooltip("움직일 때 화면 흔들림 켜기 (걸음 흔들림·기울기·착지 출렁임·숨쉬기·달리기 시야각). 끄면 화면이 전혀 흔들리지 않음")] public bool screenShake = false;
 
         [Header("걸음 흔들림 (걷기 기준)")]
         [Tooltip("위아래 (m)")] public float bobHeight = 0.018f;
@@ -197,10 +198,11 @@ namespace OutOfService
             float swayY = (Mathf.PerlinNoise(4.3f, t) - 0.5f) * 2f * idleSway * stillness;
 
             // ── 합치기 ──
-            float k = intensity;
-            posOffset = (bobPos + new Vector3(0f, _drop.value, 0f)) * k + new Vector3(0f, _stair, 0f); // 계단 보정은 강도와 무관 (끄면 오히려 끊김)
-            float pitch = (bobP + _accelTilt + breathP + swayP) * k + _pitchKick.value;
-            float roll = (bobR + _roll) * k + _rollKick.value;
+            float k = screenShake ? intensity : 0f;
+            float kick = screenShake ? 1f : 0f; // 착지·점프 출렁임도 흔들림 끄면 없음
+            posOffset = (bobPos + new Vector3(0f, _drop.value, 0f)) * k + new Vector3(0f, _stair, 0f); // 계단 보정은 흔들림이 아니라 끊김 방지라 유지
+            float pitch = (bobP + _accelTilt + breathP + swayP) * k + _pitchKick.value * kick;
+            float roll = (bobR + _roll) * k + _rollKick.value * kick;
             rotOffset = Quaternion.Euler(pitch, swayY * k, roll);
 
             // ── 달리기 시야각 ──
