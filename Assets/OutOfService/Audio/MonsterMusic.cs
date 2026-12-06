@@ -41,7 +41,7 @@ namespace OutOfService
         BunnyMonster[] monsters = new BunnyMonster[0];
         AjummaSampler[] ajummas = new AjummaSampler[0];
         MarketThreat[] threats = new MarketThreat[0];
-        readonly Dictionary<GameObject, float> lastSeenChasing = new Dictionary<GameObject, float>(); // GetInstanceID 는 Unity 6.6 에서 사용 금지(CS0619) → 오브젝트 자체를 키로
+        readonly Dictionary<EntityId, float> lastSeenChasing = new Dictionary<EntityId, float>();
         float nextScan, lastChaseTime = -999f;
         string currentKind = "";
 
@@ -169,7 +169,7 @@ namespace OutOfService
 
         void Chasing(Component monster, float now)
         {
-            GameObject id = monster.gameObject;
+            EntityId id = monster.gameObject.GetEntityId();
             float last;
             bool fresh = !lastSeenChasing.TryGetValue(id, out last) || now - last > encounterCooldown;
             lastSeenChasing[id] = now;

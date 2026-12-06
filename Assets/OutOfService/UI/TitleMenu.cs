@@ -25,6 +25,7 @@ namespace OutOfService
         [SerializeField] CanvasGroup controlsPanel;
         [SerializeField] TMP_Text controlsBody;
         [SerializeField] UnityEngine.UI.Button controlsCloseButton;
+        internal TMP_FontAsset MenuFont => title.font;
 
         [Header("배경 음악 (Resources/Title/TitleTheme)")]
         [SerializeField, Range(0f, 1f)] float musicVolume = 0.6f;

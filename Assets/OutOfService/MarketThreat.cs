@@ -73,6 +73,7 @@ namespace OutOfService
             }
         }
         public bool IsChasing { get { return state == ThreatState.Chase; } }
+        internal event System.Action Attacked;
 
         // IObserverControlledMonster
         public Transform MonsterTransform { get { return transform; } }
@@ -279,7 +280,7 @@ namespace OutOfService
             switch (state)
             {
                 case ThreatState.Chase:
-                    TickChase(player, flatTarget, distance, hidden, concealed, canSee);
+                    TickChase(player, flatTarget, distance, hidden, concealed, canSee, sameFloor);
                     break;
                 case ThreatState.Search:
                 case ThreatState.InvestigateHint:
@@ -301,12 +302,20 @@ namespace OutOfService
             }
         }
 
-        void TickChase(MarketPlayer player, Vector3 flatTarget, float distance, bool hidden, bool concealed, bool canSee)
+        void TickChase(MarketPlayer player, Vector3 flatTarget, float distance, bool hidden, bool concealed, bool canSee, bool sameFloor)
         {
-            if (!concealed && distance < EffectiveHitRange && Time.time >= nextHit)
+            if (!sameFloor)
+            {
+                BeginSearch(lastKnown);
+                return;
+            }
+
+            if (!concealed && distance < EffectiveHitRange && Time.time >= nextHit &&
+                (canSee || HasLos(player.transform)))
             {
                 nextHit = Time.time + 2f;
                 if (hidden && hiding != null) hiding.Exit();
+                Attacked?.Invoke();
                 player.TakeDamage(18f, transform);
                 MarketGame.Instance.Show("무언가가 바로 뒤에 있다!", 2f);
                 return;

@@ -10,7 +10,7 @@ namespace OutOfService
     [DisallowMultipleComponent]
     public class PlayerBreathing : MonoBehaviour
     {
-        [Tooltip("숨소리 크기")] [Range(0f, 1f)] public float breathVolume = 0.3f;
+        [Tooltip("숨소리 크기")] [Range(0f, 1f)] public float breathVolume = 0.1f;
         [HideInInspector] public float maxVolume = 0.6f; // 예전 값 (씬 호환용, 안 씀 → breathVolume 사용)
         public AudioClip exhaustedBreath;
 

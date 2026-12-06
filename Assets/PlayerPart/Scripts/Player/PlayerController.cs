@@ -45,7 +45,7 @@ namespace OutOfService
 
         [Header("점프")]
         [Tooltip("점프 높이 (m)")] public float jumpHeight = 0.9f;
-        [Tooltip("점프 한 번에 드는 스태미나")] public float jumpStaminaCost = 12f;
+        [HideInInspector] public float jumpStaminaCost = 0f; // 안 씀: 점프는 스태미나를 쓰지 않음
         [Tooltip("공중에서 방향을 바꿀 수 있는 정도 (0 = 못 바꿈, 1 = 땅과 같음)")] [Range(0f, 1f)] public float airControl = 0.3f;
         [Tooltip("발판에서 떨어진 직후에도 점프가 되는 시간 (초)")] public float coyoteTime = 0.12f;
         [Tooltip("착지 직전에 눌러도 점프가 되는 시간 (초)")] public float jumpBuffer = 0.15f;
@@ -329,12 +329,7 @@ namespace OutOfService
             bool canJump = _cc.enabled && !IsJumping && AirTime <= coyoteTime && !crouching && !IsMovementLocked && jumpHeight > 0f;
             if (!canJump) return;
             if (_cc.height < standHeight - 0.05f) return; // 앉았다 일어나는 중
-            if (_stamina != null && !_stamina.TrySpend(jumpStaminaCost))
-            {
-                _jumpBufferTimer = 0f;
-                HudMessage.Show("숨이 차서 뛸 수 없다...");
-                return;
-            }
+            // 점프는 스태미나를 쓰지 않음 (지쳐 있어도 점프 가능)
 
             _jumpBufferTimer = 0f;
             _verticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);

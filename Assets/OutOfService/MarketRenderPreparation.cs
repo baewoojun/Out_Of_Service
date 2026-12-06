@@ -15,12 +15,17 @@ namespace OutOfService
         public static double ElapsedMilliseconds => Instance ? Instance.elapsed : 0;
         public static int PreparedViews => Instance ? Instance.prepared : 0;
         public static int PreparedOutputFrames => Instance ? Instance.outputFrames : 0;
+        internal static float Progress => Instance
+            ? (Instance.prepared + Instance.outputFrames) / (float)(ViewCount + OutputFrameCount + 1)
+            : 1f;
+        internal const string ProgressMessage = "그래픽 준비 중";
         public bool Completed { get; private set; }
         const int ViewCount = 9;
         const int OutputFrameCount = 4;
         const float FenceTimeout = 2f;
         bool ready, captured, restored, playerEnabled, cameraEnabled, torchEnabled;
-        float oldTimeScale, cover = 1;
+        float oldTimeScale;
+        LoadingScreen cover;
         int prepared, outputFrames, warmedSkinnedCount;
         double elapsed;
         MarketPlayer player;
@@ -55,6 +60,11 @@ namespace OutOfService
             {
                 player = MarketPlayer.Instance;
                 if (!player || !player.viewCamera) yield break;
+                if (!GameFlow.IsLoading)
+                {
+                    cover = LoadingScreen.Create(GameFlow.FirstLevelScene);
+                    cover.SetProgress(0f, ProgressMessage);
+                }
                 view = player.viewCamera;
                 playerEnabled = player.enabled;
                 cameraEnabled = view.enabled;
@@ -114,6 +124,7 @@ namespace OutOfService
                     // The frame loop submits culling and GPU deformation before the camera renders.
                     yield return endOfFrame;
                     prepared++;
+                    if (cover) cover.SetProgress(Progress, ProgressMessage);
                     yield return null;
                 }
                 RestoreCamera();
@@ -125,6 +136,7 @@ namespace OutOfService
                         if (player.flashlight) player.flashlight.enabled = output < 2 ? !torchEnabled : torchEnabled;
                         yield return endOfFrame;
                         outputFrames++;
+                        if (cover) cover.SetProgress(Progress, ProgressMessage);
                         if (output + 1 < OutputFrameCount) yield return null;
                     }
                 }
@@ -138,11 +150,7 @@ namespace OutOfService
                 }
                 RestoreSkinnedMeshes();
                 RestoreCamera();
-                while (cover > 0)
-                {
-                    cover = Mathf.MoveTowards(cover, 0, Time.unscaledDeltaTime / .15f);
-                    yield return null;
-                }
+                if (cover) yield return cover.Reveal();
                 Completed = true;
             }
             finally
@@ -198,24 +206,9 @@ namespace OutOfService
                 if (groups != null) foreach (var group in groups) if (group) group.Refresh();
             }
             if (target) { target.Release(); Destroy(target); }
+            if (cover) Destroy(cover.gameObject);
         }
         void OnDisable() { StopAllCoroutines(); Restore(); ready = true; }
         void OnDestroy() { Restore(); if (Instance == this) Instance = null; }
-        void OnGUI()
-        {
-            if (ready) return;
-            var previous = GUI.color;
-            int previousDepth = GUI.depth;
-            GUI.depth = -10000;
-            GUI.color = new Color(0, 0, 0, cover);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            float width = Mathf.Min(240, Screen.width * .25f);
-            GUI.color = new Color(.16f, .16f, .16f, cover);
-            GUI.DrawTexture(new Rect((Screen.width - width) * .5f, Screen.height * .85f, width, 3), Texture2D.whiteTexture);
-            GUI.color = new Color(.7f, .7f, .7f, cover);
-            GUI.DrawTexture(new Rect((Screen.width - width) * .5f, Screen.height * .85f, width * prepared / ViewCount, 3), Texture2D.whiteTexture);
-            GUI.color = previous;
-            GUI.depth = previousDepth;
-        }
     }
 }
