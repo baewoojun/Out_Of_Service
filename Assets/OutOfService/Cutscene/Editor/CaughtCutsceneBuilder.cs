@@ -18,9 +18,12 @@ namespace OutOfService.EditorTools
         public static void BuildTwin() => Build("BunnyTwin");
 
         [MenuItem("Out Of Service/Cutscene/Build Caught Monster (Turtle)")]
-        public static void BuildTurtle() => Build("TurtleMonster");
+        public static void BuildTurtle() => Build("TurtleMonster", TurtleTarget);
 
-        public static string Build(string sourcePrefabName)
+        // 거북이는 따로 둔다: 거북이에게 잡히면 컷신에 거북이가 나온다 (CaughtCutscene.TurtleResource).
+        const string TurtleTarget = Folder + "/CaughtTurtle.prefab";
+
+        public static string Build(string sourcePrefabName, string target = Target)
         {
             string source = null;
             foreach (var guid in AssetDatabase.FindAssets(sourcePrefabName + " t:Prefab"))
@@ -39,12 +42,12 @@ namespace OutOfService.EditorTools
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(source);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            instance.name = "CaughtMonster";
-            PrefabUtility.SaveAsPrefabAsset(instance, Target);
+            instance.name = Path.GetFileNameWithoutExtension(target);
+            PrefabUtility.SaveAsPrefabAsset(instance, target);
             Object.DestroyImmediate(instance);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Cutscene] {Target} 을(를) {source} 의 변형으로 만들었습니다.");
-            return Target;
+            Debug.Log($"[Cutscene] {target} 을(를) {source} 의 변형으로 만들었습니다.");
+            return target;
         }
     }
 }
