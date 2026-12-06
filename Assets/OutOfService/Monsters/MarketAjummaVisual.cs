@@ -20,7 +20,14 @@ namespace OutOfService
         float attackUntil;
         int state;
 
-        void Awake() => threat = GetComponent<MarketThreat>();
+        void Awake()
+        {
+            threat = GetComponent<MarketThreat>();
+            // 위에서 오는 빛에 얼굴이 시커멓게 묻히지 않도록 얼굴 보조광 (쫓아올 때는 어둡게)
+            var faceFill = GetComponent<FaceFillLight>();
+            if (faceFill == null) faceFill = gameObject.AddComponent<FaceFillLight>();
+            faceFill.isMonster = () => threat != null && threat.IsChasing;
+        }
 
         void OnEnable()
         {
