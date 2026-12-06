@@ -8,7 +8,7 @@ namespace OutOfService
     public class PlayerStamina : MonoBehaviour
     {
         [Tooltip("스태미나 총량")] public float staminaTotal = 150f;
-        [Tooltip("달릴 때 초당 소모량 (150 ÷ 10 = 끝까지 15초 달림)")] public float sprintDrainPerSecond = 10f;
+        [Tooltip("달릴 때 초당 소모량 (150 ÷ 15 = 끝까지 10초 달림)")] public float sprintDrainPerSecond = 15f;
         [HideInInspector] public float maxStamina = 100f;     // 예전 값 (씬 호환용). 실행 때 staminaTotal 로 바뀜
         [HideInInspector] public float drainPerSecond = 20f;  // 예전 값 (씬 호환용). 실행 때 sprintDrainPerSecond 로 바뀜
         [Tooltip("쉬는 동안 초당 회복량")] public float regenPerSecond = 15f;
