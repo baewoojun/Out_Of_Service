@@ -109,6 +109,18 @@ namespace OutOfService
             return "";
         }
 
+        /// <summary>추격 BGM 이 얼마나 올라와 있는지 0~1 (배경 BGM 이 그만큼 비켜 준다).</summary>
+        public static float ChaseLevel
+        {
+            get
+            {
+                if (instance == null || instance.chaseVolume <= 0f) return 0f;
+                float v = 0f;
+                foreach (AudioSource s in instance.loops) if (s != null && s.isPlaying) v = Mathf.Max(v, s.volume);
+                return Mathf.Clamp01(v / instance.chaseVolume);
+            }
+        }
+
         public static void PlayEncounter(string kind)
         {
             if (instance == null) return;
