@@ -35,6 +35,33 @@ namespace OutOfService.AI
         public float LoudNoiseMinCooldown { get; set; }
         public float SuspicionTriggerThreshold { get; set; }
 
+        // ---- 목줄(Leash): 조용히 다니는 플레이어에게도 괴물이 너무 오래 멀어지지 않게 한다 (Alien: Isolation의 관찰자 방식)
+        /// <summary>가장 가까운 괴물이 이 거리(m) 안에 있으면 "압박 중"으로 본다.</summary>
+        public float LeashDistance { get; set; }
+        /// <summary>압박이 없는 시간이 이만큼(초) 쌓이면 괴물을 플레이어 쪽 구역으로 보낸다 (후반일수록 짧아짐).</summary>
+        public float LeashIdleSeconds { get; set; }
+        /// <summary>괴물이 멀리 있고 추격·근처 수색도 없는 채로 지난 시간(초). Relief 동안에는 쌓이지 않는다.</summary>
+        public float TimeWithoutPressure { get; private set; }
+
+        /// <summary>지금 진행도에서 목줄이 당겨지기까지 필요한 압박 없는 시간(초).</summary>
+        public float EffectiveLeashIdleSeconds
+        {
+            get { return LeashIdleSeconds * (1f - GameProgress * 0.4f); }
+        }
+
+        /// <summary>BuildUp 단계에서 압박 없는 시간이 기준을 넘으면 true. 당긴 뒤에는 <see cref="ConsumeLeashPull"/>을 호출한다.</summary>
+        public bool ShouldPullMonsterCloser
+        {
+            get { return Phase == DirectorPhase.BuildUp && LeashIdleSeconds > 0f && TimeWithoutPressure >= EffectiveLeashIdleSeconds; }
+        }
+
+        /// <summary>목줄을 당겨 힌트를 보낸 뒤 호출. 압박 타이머와 일반 힌트 쿨다운을 처음부터 다시 센다.</summary>
+        public void ConsumeLeashPull()
+        {
+            TimeWithoutPressure = 0f;
+            TimeSinceLastHint = 0f;
+        }
+
         public bool ShouldReleaseLeash
         {
             get { return Phase == DirectorPhase.Relief; }
@@ -47,8 +74,12 @@ namespace OutOfService.AI
             float minReliefSeconds = 16f,
             float baseHintCooldown = 18f,
             float loudNoiseMinCooldown = 5f,
-            float suspicionTriggerThreshold = 35f)
+            float suspicionTriggerThreshold = 35f,
+            float leashDistance = 30f,
+            float leashIdleSeconds = 40f)
         {
+            LeashDistance = leashDistance;
+            LeashIdleSeconds = leashIdleSeconds;
             PeakThreshold = peakThreshold;
             ReliefTriggerMenace = reliefTriggerMenace;
             ReliefExitMenace = reliefExitMenace;
@@ -72,6 +103,7 @@ namespace OutOfService.AI
             Phase = DirectorPhase.BuildUp;
             TimeSinceLastHint = BaseHintCooldown;
             ReliefRemaining = 0f;
+            TimeWithoutPressure = 0f;
         }
 
         /// <summary>
@@ -128,6 +160,14 @@ namespace OutOfService.AI
             }
 
             Menace = Clamp(Menace + menaceDelta * deltaTime, 0f, 100f);
+
+            // 목줄 타이머: 괴물이 가까이 있거나, 쫓거나, 근처를 뒤지면 압박 중. Relief(이완)는 일부러 멀리 보낸 것이므로 세지 않는다.
+            // 숨어 있는 동안도 세지 않는다: 숨으면 괴물이 떠나는 것이 규칙이라, 목줄이 괴물을 은신처로 되돌려 보내면 안 된다.
+            bool underPressure = anyMonsterChasing
+                || nearestMonsterDist <= LeashDistance
+                || (anyMonsterSearching && nearestMonsterDist < LeashDistance * 1.5f);
+            if (underPressure) TimeWithoutPressure = 0f;
+            else if (Phase != DirectorPhase.Relief && !playerHidden) TimeWithoutPressure += deltaTime;
 
             // 2. 페이싱 상태 전이 (BuildUp <-> Peak -> Relief -> BuildUp)
             if (Phase == DirectorPhase.Relief)

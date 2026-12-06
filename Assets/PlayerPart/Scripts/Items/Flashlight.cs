@@ -33,6 +33,15 @@ namespace OutOfService
         [Tooltip("빛이 퍼지는 원뿔 각도 (도)")] [Range(10f, 120f)] public float beamAngle = 70f;
         [Tooltip("가운데 가장 밝은 부분의 각도 (도). 바깥쪽으로 갈수록 부드럽게 어두워짐")] [Range(1f, 120f)] public float beamInnerAngle = 38f;
         [Tooltip("이 이하로 떨어지면 깜빡임 시작")] [Range(0f, 1f)] public float flickerThreshold = 0.15f;
+
+        [Header("가까이 비출 때 (얼굴이 시커멓게·옷이 하얗게 타는 것 방지)")]
+        [Tooltip("빛에서 이 거리(m) 안에 있는 물체(손전등을 든 손·팔, 그림자용 몸)는 그림자를 만들지 않는다. " +
+                 "너무 작으면 손 그림자가 앞을 가려 비춘 대상이 시커멓게 보인다")]
+        [Range(0.1f, 2f)] public float shadowNearPlane = 0.6f;
+        [Tooltip("이 거리(m)보다 가까운 물체를 비추면 밝기를 줄여 하얗게 타지 않게 한다 (사람 눈이 적응하듯). 0 = 끔")]
+        public float closeDimDistance = 4f;
+        [Tooltip("코앞을 비출 때 남기는 최소 밝기 비율")]
+        [Range(0.02f, 1f)] public float closeDimMinFactor = 0.12f;
         public AudioSource audioSource;
         public AudioClip toggleClip;
         public AudioClip reloadClip;
@@ -47,12 +56,22 @@ namespace OutOfService
         private PlayerInputReader _input;
         private PlayerInventory _inventory;
         private float _flickerTimer;
+        private float _closeFactor = 1f;
+        private Transform _playerRoot;
+        private int _closeCastMask = ~0;
+        private readonly RaycastHit[] _closeHits = new RaycastHit[8];
 
         private void Awake()
         {
             _input = GetComponentInParent<PlayerInputReader>();
             _inventory = GetComponentInParent<PlayerInventory>();
             if (spotLight == null) spotLight = GetComponent<Light>();
+            var controller = GetComponentInParent<PlayerController>();
+            _playerRoot = controller != null ? controller.transform : transform.root;
+            int firstPerson = LayerMask.NameToLayer("FirstPerson");
+            int ignoreRaycast = LayerMask.NameToLayer("Ignore Raycast");
+            if (firstPerson >= 0) _closeCastMask &= ~(1 << firstPerson);
+            if (ignoreRaycast >= 0) _closeCastMask &= ~(1 << ignoreRaycast);
             ApplyBeamShape();
 
             Battery = new BatteryModel(batteryLifeSeconds, startCharge);
@@ -112,6 +131,30 @@ namespace OutOfService
             spotLight.range = lightReach;
             spotLight.spotAngle = beamAngle;
             spotLight.innerSpotAngle = Mathf.Min(beamInnerAngle, beamAngle);
+            spotLight.shadowNearPlane = shadowNearPlane;
+        }
+
+        /// <summary>
+        /// 빛 정면의 가장 가까운 물체까지 거리로 밝기 배율을 정한다. 스폿라이트 밝기는 거리 제곱으로 줄어드니
+        /// 배율을 거리 제곱에 비례시키면 closeDimDistance 안쪽은 거의 같은 밝기로 보인다.
+        /// </summary>
+        private float CloseDimFactor()
+        {
+            if (closeDimDistance <= 0.01f) return 1f;
+            Transform t = spotLight.transform;
+            int n = Physics.SphereCastNonAlloc(t.position, 0.12f, t.forward, _closeHits, closeDimDistance, _closeCastMask, QueryTriggerInteraction.Ignore);
+            float nearest = closeDimDistance;
+            for (int i = 0; i < n; i++)
+            {
+                Transform hit = _closeHits[i].transform;
+                if (hit == null || (_playerRoot != null && hit.IsChildOf(_playerRoot))) continue;
+                if (_closeHits[i].distance < nearest) nearest = _closeHits[i].distance;
+            }
+            float k = Mathf.Clamp01(nearest / closeDimDistance);
+            float target = Mathf.Lerp(closeDimMinFactor, 1f, k * k);
+            // 눈이 적응하듯 부드럽게 (갑자기 번쩍이지 않게)
+            _closeFactor = Mathf.MoveTowards(_closeFactor, target, Time.deltaTime * 2.5f);
+            return _closeFactor;
         }
 
         private void ApplyLight()
@@ -121,7 +164,7 @@ namespace OutOfService
             spotLight.enabled = on;
             if (!on) return;
 
-            float intensity = lightBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge);
+            float intensity = lightBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge) * CloseDimFactor();
             if (Battery.Charge < flickerThreshold)
             {
                 _flickerTimer -= Time.deltaTime;

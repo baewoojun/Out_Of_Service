@@ -107,6 +107,18 @@ namespace BunnyMonsterKit
         [Tooltip("같은 유형 은신처를 반복 사용하면 수색 중 근접 검사 후 끌어낼지 여부")]
         public bool enableHideSpotLearningCheck = true;
 
+        [Header("Hiding - 숨으면 잠깐 뒤지다가 떠난다")]
+        [Tooltip("들키지 않고 숨었을 때 놓친 자리 주변을 뒤지는 시간(초). 끝나면 떠난다")]
+        public float hiddenSearchSeconds = 9f;
+        [Tooltip("수색 중에도 은신처에서 이 거리(m) 안으로는 들어가 서 있지 않는다 (은신처 앞 대기 방지)")]
+        public float hiddenStandOffDistance = 3f;
+        [Tooltip("수색을 마치고 떠날 때 은신처에서 최소 이만큼(m) 멀어진다")]
+        public float hiddenLeaveDistance = 16f;
+        [Tooltip("떠난 뒤 이 시간(초) 동안은 그 은신처 근처의 관찰자 힌트·소음에 다시 끌려오지 않는다")]
+        public float hiddenIgnoreSeconds = 30f;
+        [Tooltip("보는 앞에서 숨은 플레이어를 끌어낼 때 은신처 문·벽 너머로 닿는 추가 사거리(m)")]
+        public float hiddenReachBonus = 1.0f;
+
         [Header("Events")]
         public UnityEvent onSpotted = new UnityEvent();
         public UnityEvent onAttackHit = new UnityEvent();
@@ -127,6 +139,7 @@ namespace BunnyMonsterKit
         Flashlight targetFlashlightComp;
 
         readonly PatrolMemoryModel patrolMemory = new PatrolMemoryModel();
+        readonly HiddenSearchModel hiddenSearch = new HiddenSearchModel();
         readonly List<Vector3> patrolPoints = new List<Vector3>();
         readonly System.Random patrolRng = new System.Random();
 
@@ -252,6 +265,15 @@ namespace BunnyMonsterKit
             navAgent.radius = Mathf.Clamp(0.38f * EffectiveScale, 0.35f, 0.72f);
         }
 
+        /// <summary>
+        /// 실행 중에 몸 크기가 바뀌었을 때(예: 아줌마 변신) NavMeshAgent 높이·반경을 다시 맞춘다.
+        /// applyScaleOnAwake 가 꺼져 있으면 실제 transform 크기를 기준으로 계산한다.
+        /// </summary>
+        public void RefreshBodyScale()
+        {
+            ConfigureNavAgent();
+        }
+
         void TryRegisterWithDirector()
         {
             if (ObserverDirectorAI.Instance != null)
@@ -338,7 +360,8 @@ namespace BunnyMonsterKit
             if (hitAt > 0f && Time.time >= hitAt)
             {
                 hitAt = -1f;
-                if (target != null && FlatDistance(target.position) <= EffectiveAttackRange + 0.65f)
+                float hitReach = EffectiveAttackRange + 0.65f + (targetHidden && sawHide ? hiddenReachBonus : 0f);
+                if (target != null && FlatDistance(target.position) <= hitReach)
                 {
                     onAttackHit.Invoke();
                 }
@@ -386,6 +409,8 @@ namespace BunnyMonsterKit
         public void ReceiveDirectorHint(DirectorHint hint)
         {
             if (state == MonsterAIState.Chase || state == MonsterAIState.Repelled) return;
+            // 숨은 플레이어를 두고 떠난 직후에는 그 은신처 근처 힌트로 되돌아오지 않는다
+            if (hiddenSearch.ShouldIgnoreStimulus(Flat2D(hint.ApproxPosition), hint.SearchRadius, Time.time, targetHidden)) return;
 
             activeHint = hint;
             state = MonsterAIState.InvestigateHint;
@@ -529,6 +554,7 @@ namespace BunnyMonsterKit
             }
 
             if (state == MonsterAIState.Repelled) return;
+            if (hiddenSearch.ShouldIgnoreStimulus(Flat2D(pos), radius * 0.5f, Time.time, targetHidden)) return;
 
             // 소음 발생 지점 조사 상태로 전환
             state = MonsterAIState.InvestigateNoise;
@@ -555,13 +581,18 @@ namespace BunnyMonsterKit
                     && (FlatDistance(lastKnown) <= catchHideRange);
                 if (state == MonsterAIState.Chase && !sawHide)
                 {
-                    BeginSearch(lastKnown, searchRadius, searchSeconds);
+                    // 놓친 자리 주변을 잠깐 뒤지다가(은신처 바로 앞에는 서지 않음) 떠난다
+                    ConfigureHiddenSearch();
+                    hiddenSearch.Begin(Flat2D(target.position), Time.time);
+                    BeginSearch(lastKnown, searchRadius, hiddenSearchSeconds);
+                    searchPoint = KeepOutOfHideSpot(searchPoint);
                 }
             }
             if (!targetHidden)
             {
                 sawHide = false;
                 hideInspectTimer = 0f;
+                hiddenSearch.Cancel();
             }
             prevHidden = targetHidden;
             bool concealed = targetHidden && !sawHide;
@@ -640,8 +671,10 @@ namespace BunnyMonsterKit
 
         void TickChase(float distance, bool canSee, bool concealed)
         {
-            // 공격 사거리 도달 (커진 체격/팔 길이에 맞춰 보정)
-            if (!concealed && distance <= EffectiveAttackRange)
+            // 공격 사거리 도달 (커진 체격/팔 길이에 맞춰 보정).
+            // 보는 앞에서 숨은 경우엔 은신처 문·벽 때문에 더 못 다가가므로 조금 더 멀리서 끌어낸다
+            float reach = EffectiveAttackRange + (targetHidden && sawHide ? hiddenReachBonus : 0f);
+            if (!concealed && distance <= reach)
             {
                 StopMovement();
                 FaceTowards(target.position);
@@ -701,7 +734,8 @@ namespace BunnyMonsterKit
 
             if (Time.time >= searchUntil)
             {
-                ReturnToPatrol();
+                if (hiddenSearch.ShouldLeave(Time.time, targetHidden)) LeaveHiddenArea();
+                else ReturnToPatrol();
                 return;
             }
 
@@ -724,10 +758,17 @@ namespace BunnyMonsterKit
             }
 
             float moveSpeed = !reachedLastKnown
-                ? (state == MonsterAIState.CounterSearch ? EffectiveChaseSpeed * 0.88f : investigateSpeed)
+                ? (state == MonsterAIState.CounterSearch ? EffectiveChaseSpeed * 0.88f : InvestigateApproachSpeed())
                 : Mathf.Max(walkSpeed, patrolSpeed * 0.9f);
 
             MoveToward(searchPoint, moveSpeed, false);
+        }
+
+        // 관찰자의 목줄 힌트처럼 긴급도가 낮은 힌트는 순찰 걸음으로 천천히 다가온다 (Alien: Isolation식 어슬렁거림)
+        float InvestigateApproachSpeed()
+        {
+            if (state != MonsterAIState.InvestigateHint) return investigateSpeed;
+            return Mathf.Lerp(patrolSpeed, investigateSpeed, Mathf.InverseLerp(0.15f, 0.6f, activeHint.Urgency));
         }
 
         bool TryAdaptiveHideSpotCheck()
@@ -922,13 +963,55 @@ namespace BunnyMonsterKit
             for (int attempt = 0; attempt < 5; attempt++)
             {
                 Vector2 r = Random.insideUnitCircle * radius;
-                Vector3 candidate = center + new Vector3(r.x, 0f, r.y);
+                Vector3 candidate = KeepOutOfHideSpot(center + new Vector3(r.x, 0f, r.y));
                 if (FlatDistance(candidate) >= 2.2f)
                 {
                     return ResolveNavigablePoint(candidate, 5f);
                 }
             }
-            return ResolveNavigablePoint(center, 5f);
+            return ResolveNavigablePoint(KeepOutOfHideSpot(center), 5f);
+        }
+
+        // ------------------------------------------------------------------ Hidden target: search briefly, then leave
+        void ConfigureHiddenSearch()
+        {
+            float scale = Mathf.Lerp(1f, EffectiveScale, 0.5f);
+            hiddenSearch.SearchSeconds = hiddenSearchSeconds;
+            hiddenSearch.StandOffDistance = hiddenStandOffDistance * scale;
+            hiddenSearch.LeaveDistance = hiddenLeaveDistance;
+            hiddenSearch.IgnoreSeconds = hiddenIgnoreSeconds;
+        }
+
+        Vector3 KeepOutOfHideSpot(Vector3 point)
+        {
+            if (!hiddenSearch.Active) return point;
+            PatrolMemoryModel.Point2D p = hiddenSearch.KeepOutOfHideSpot(Flat2D(point), Flat2D(transform.position));
+            return new Vector3(p.X, point.y, p.Z);
+        }
+
+        void LeaveHiddenArea()
+        {
+            hiddenSearch.Leave(Time.time);
+            PatrolMemoryModel.Point2D hide = hiddenSearch.HidePosition;
+            reliefAvoidPos = new Vector3(hide.X, transform.position.y, hide.Z);
+            reliefAvoidUntil = Time.time + hiddenIgnoreSeconds;
+            ReturnToPatrol();
+            waitUntil = 0f; // 은신처 앞에서 두리번거리지 않고 바로 떠난다
+
+            // 다음 순찰 지점이 은신처와 가까우면, 은신처 반대편으로 충분히 떨어진 지점으로 바꾼다
+            if (!hiddenSearch.IsFarEnough(Flat2D(currentMoveTarget)))
+            {
+                PatrolMemoryModel.Point2D away = hiddenSearch.LeaveTarget(Flat2D(transform.position));
+                currentMoveTarget = ResolveNavigablePoint(new Vector3(away.X, transform.position.y, away.Z), 8f);
+                currentPatrolIndex = -1;
+                hasPatrolTarget = true;
+                searchPointDeadline = Time.time + Mathf.Clamp(FlatDistance(currentMoveTarget) / Mathf.Max(0.5f, patrolSpeed) + 6f, 8f, 40f);
+            }
+        }
+
+        static PatrolMemoryModel.Point2D Flat2D(Vector3 v)
+        {
+            return new PatrolMemoryModel.Point2D(v.x, v.z);
         }
 
         // ------------------------------------------------------------------ Vision & Flashlight Sensing

@@ -30,19 +30,57 @@ namespace OutOfService.AI
 
         public int Count { get { return _points.Count; } }
 
+        /// <summary>
+        /// 순찰 지점을 교체한다. 예전 목록에 있던 지점(<see cref="SamePointTolerance"/> 이내)은
+        /// 방문 시각·횟수·직전 선택 여부를 그대로 이어받는다. 같은 목록이 다시 들어와도 기억이 지워지지 않는다.
+        /// </summary>
         public void SetPoints(IList<Point2D> points)
         {
+            var oldPoints = new List<Point2D>(_points);
+            var oldVisited = new List<float>(_lastVisited);
+            var oldCounts = new List<int>(_visitCounts);
+            int oldSelected = _lastSelectedIndex;
+
             _points.Clear();
             _lastVisited.Clear();
             _visitCounts.Clear();
             _lastSelectedIndex = -1;
             if (points == null) return;
+
+            var claimed = new bool[oldPoints.Count];
             for (int i = 0; i < points.Count; i++)
             {
+                int match = FindMatch(oldPoints, claimed, points[i]);
                 _points.Add(points[i]);
-                _lastVisited.Add(-999f);
-                _visitCounts.Add(0);
+                if (match >= 0)
+                {
+                    claimed[match] = true;
+                    _lastVisited.Add(oldVisited[match]);
+                    _visitCounts.Add(oldCounts[match]);
+                    if (match == oldSelected) _lastSelectedIndex = i;
+                }
+                else
+                {
+                    _lastVisited.Add(NeverVisited);
+                    _visitCounts.Add(0);
+                }
             }
+        }
+
+        /// <summary>이 거리(m) 안이면 같은 순찰 지점으로 본다.</summary>
+        public const float SamePointTolerance = 0.5f;
+        const float NeverVisited = -999f;
+
+        public float LastVisitedAt(int index) { return _lastVisited[index]; }
+        public int VisitCount(int index) { return _visitCounts[index]; }
+
+        static int FindMatch(List<Point2D> oldPoints, bool[] claimed, Point2D p)
+        {
+            for (int i = 0; i < oldPoints.Count; i++)
+            {
+                if (!claimed[i] && oldPoints[i].DistanceTo(p) <= SamePointTolerance) return i;
+            }
+            return -1;
         }
 
         public void AddPoint(float x, float z)
