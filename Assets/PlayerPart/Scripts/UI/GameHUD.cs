@@ -76,6 +76,14 @@ namespace OutOfService.UI
         private Image _staminaFill;
         private Text _staminaLabel;
 
+        private CanvasGroup _fuseGroup;
+        private RectTransform _fuseIcons;
+        private Text _fuseText;
+        private readonly List<Image> _fuseSlots = new List<Image>();
+        private int _fuseShown = -1, _fuseNeedShown = -1;
+        private float _fusePulse;
+        private Sprite _fuse, _fuseOutline;
+
         private CanvasGroup _hotbarGroup;
         private readonly List<Slot> _slots = new List<Slot>();
         private Text _selectedName;
@@ -177,6 +185,7 @@ namespace OutOfService.UI
             UpdateToasts();
             UpdateFlashlight(dt);
             UpdateStamina(dt);
+            UpdateFuses(dt);
             UpdateHotbar(dt);
             UpdateVignette(dt, dead);
             UpdateDeath(dt, dead && MarketGame.Instance == null); // 메인 게임은 EndScreen·잡힘 컷신이 사망 화면을 맡음
@@ -361,17 +370,7 @@ namespace OutOfService.UI
             // 제목은 먼저, 안내는 조금 뒤에
             Color tc = _deathTitle.color; tc.a = Mathf.Clamp01((t - 0.6f) / 0.8f); _deathTitle.color = tc;
             Color sc = _deathSub.color; sc.a = Mathf.Clamp01((t - 1.8f) / 0.8f) * 0.7f; _deathSub.color = sc;
-            if (dead && t > 1.8f && (Keyboard.current != null && Keyboard.current[restartKey].wasPressedThisFrame)) Restart();
-        }
-
-        private static void Restart()
-        {
-            Scene scene = SceneManager.GetActiveScene();
-            if (scene.buildIndex >= 0) { SceneManager.LoadScene(scene.buildIndex); return; }
-#if UNITY_EDITOR
-            // 빌드 목록에 없는 씬(QA 테스트 씬 등)은 에디터에서 경로로 다시 불러옴
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#endif
+            if (dead && t > 1.8f && (Keyboard.current != null && Keyboard.current[restartKey].wasPressedThisFrame)) GameFlow.Restart();
         }
 
         // ───────────────────────── 알림 ─────────────────────────
@@ -441,6 +440,7 @@ namespace OutOfService.UI
             BuildCenter(hud);
             BuildToasts(hud);
             BuildStatus(hud);
+            BuildFuses(hud);
             BuildHotbar(hud);
             BuildDeath();
         }
@@ -531,6 +531,79 @@ namespace OutOfService.UI
             _staminaFill.type = Image.Type.Filled;
             _staminaFill.fillMethod = Image.FillMethod.Horizontal;
             _staminaFill.fillAmount = 1f;
+        }
+
+        // ── 오른쪽 위: 모은 퓨즈 수 (탈출 조건) ──
+        public Color fuseColor = new Color(1f, 0.72f, 0.3f, 1f);
+
+        private void BuildFuses(RectTransform hud)
+        {
+            Vector2 tr = Vector2.one;
+            var root = Rect("Fuses", hud, tr, tr, tr, new Vector2(-48f, -40f), new Vector2(420f, 44f));
+            _fuseGroup = root.gameObject.AddComponent<CanvasGroup>();
+            _fuseGroup.alpha = 0f;
+            Img(Rect("Panel", root, tr, tr, tr, new Vector2(16f, 4f), new Vector2(0f, 52f)), _rounded, panelColor).type = Image.Type.Sliced;
+            _fuseIcons = Rect("Icons", root, tr, tr, tr, new Vector2(0f, -6f), new Vector2(0f, 32f));
+            var layout = _fuseIcons.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 8f;
+            layout.childAlignment = TextAnchor.MiddleRight;
+            layout.childControlWidth = layout.childControlHeight = false;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            _fuseText = Label(root, "", 21, textColor, TextAnchor.MiddleRight);
+            var t = (RectTransform)_fuseText.transform;
+            t.anchorMin = t.anchorMax = tr; t.pivot = tr;
+            t.sizeDelta = new Vector2(220f, 32f);
+        }
+
+        private void UpdateFuses(float dt)
+        {
+            var game = MarketGame.Instance;
+            bool show = game != null && !game.failed && !game.finished;
+            Fade(_fuseGroup, show, dt, 5f);
+            if (game == null) return;
+
+            int need = Mathf.Max(1, game.fusesNeeded);
+            int have = Mathf.Clamp(game.fuses, 0, need);
+            if (need != _fuseNeedShown) RebuildFuseSlots(need);
+            if (_fuseShown >= 0 && have > _fuseShown) _fusePulse = 1f; // 새로 주우면 살짝 튐
+            _fuseShown = have;
+            _fusePulse = Mathf.MoveTowards(_fusePulse, 0f, dt * 2.2f);
+
+            bool all = have >= need;
+            for (int i = 0; i < _fuseSlots.Count; i++)
+            {
+                bool got = i < have;
+                var img = _fuseSlots[i];
+                img.sprite = got ? _fuse : _fuseOutline;
+                img.color = got ? fuseColor : dimColor;
+                float pop = (got && i == have - 1) ? 1f + 0.35f * Mathf.Sin(_fusePulse * Mathf.PI) : 1f;
+                img.rectTransform.localScale = Vector3.one * pop;
+            }
+
+            _fuseText.text = all ? "퓨즈 " + have + " / " + need + "  ·  출구로" : "퓨즈 " + have + " / " + need;
+            _fuseText.color = all ? fuseColor : textColor;
+            // 아이콘 왼쪽에 글자, 뒤에 반투명 판
+            float iconsW = _fuseSlots.Count * 34f + Mathf.Max(0, _fuseSlots.Count - 1) * 8f;
+            _fuseIcons.sizeDelta = new Vector2(iconsW, 32f);
+            var t = (RectTransform)_fuseText.transform;
+            t.anchoredPosition = new Vector2(-iconsW - 14f, -6f);
+            float textW = _fuseText.preferredWidth;
+            var panel = (RectTransform)_fuseGroup.transform.GetChild(0);
+            panel.sizeDelta = new Vector2(iconsW + 14f + textW + 32f, 52f);
+        }
+
+        private void RebuildFuseSlots(int need)
+        {
+            foreach (var s in _fuseSlots) if (s != null) Destroy(s.gameObject);
+            _fuseSlots.Clear();
+            int n = Mathf.Min(need, 8); // 너무 많으면 8칸까지만 (글자로 정확한 수 표시)
+            for (int i = 0; i < n; i++)
+            {
+                var rt = Rect("Fuse" + (i + 1), _fuseIcons, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 15f));
+                _fuseSlots.Add(Img(rt, _fuseOutline, dimColor));
+            }
+            _fuseNeedShown = need;
+            _fuseShown = -1;
         }
 
         private void BuildHotbar(RectTransform hud)
@@ -661,12 +734,30 @@ namespace OutOfService.UI
             _ring = Make(128, 128, (x, y) => Mathf.Min(Disc(x, y, 128, 63f), 1f - Disc(x, y, 128, 57f)), Vector4.zero);
             _rounded = Make(32, 32, (x, y) => RoundRect(x, y, 32, 9f), new Vector4(12, 12, 12, 12));
             _outline = Make(32, 32, (x, y) => Mathf.Min(RoundRect(x, y, 32, 9f), 1f - RoundRectInner(x, y, 32, 9f, 2f)), new Vector4(12, 12, 12, 12));
+            // 유리관 퓨즈 (양쪽 금속 캡 + 가운데 몸통): 채운 것 / 테두리만
+            _fuse = Make(68, 30, (x, y) => FuseShape(x, y, 0f), Vector4.zero);
+            _fuseOutline = Make(68, 30, (x, y) => Mathf.Min(FuseShape(x, y, 0f), 1f - FuseShape(x, y, 2.5f)), Vector4.zero);
             _vignette = Make(256, 256, (x, y) =>
             {
                 float dx = (x + 0.5f) / 128f - 1f, dy = (y + 0.5f) / 128f - 1f;
                 float d = Mathf.Sqrt(dx * dx + dy * dy) / 1.41421f;
                 return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1f, d));
             }, Vector4.zero);
+        }
+
+        private static float FuseShape(int x, int y, float shrink)
+        {
+            float px = x + 0.5f, py = y + 0.5f;
+            float capL = Box(px, py, 7.5f, 15f, 7f - shrink, 13.5f - shrink);
+            float capR = Box(px, py, 60.5f, 15f, 7f - shrink, 13.5f - shrink);
+            float body = Box(px, py, 34f, 15f, 21f - shrink, 9.5f - shrink);
+            return Mathf.Max(body, Mathf.Max(capL, capR));
+        }
+
+        private static float Box(float px, float py, float cx, float cy, float hx, float hy)
+        {
+            if (hx <= 0f || hy <= 0f) return 0f;
+            return Mathf.Clamp01(Mathf.Min(hx - Mathf.Abs(px - cx), hy - Mathf.Abs(py - cy)) + 0.5f);
         }
 
         private static float Disc(int x, int y, int size, float r)

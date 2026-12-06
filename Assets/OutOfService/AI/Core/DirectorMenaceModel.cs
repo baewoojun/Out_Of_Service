@@ -162,11 +162,12 @@ namespace OutOfService.AI
             Menace = Clamp(Menace + menaceDelta * deltaTime, 0f, 100f);
 
             // 목줄 타이머: 괴물이 가까이 있거나, 쫓거나, 근처를 뒤지면 압박 중. Relief(이완)는 일부러 멀리 보낸 것이므로 세지 않는다.
+            // 숨어 있는 동안도 세지 않는다: 숨으면 괴물이 떠나는 것이 규칙이라, 목줄이 괴물을 은신처로 되돌려 보내면 안 된다.
             bool underPressure = anyMonsterChasing
                 || nearestMonsterDist <= LeashDistance
                 || (anyMonsterSearching && nearestMonsterDist < LeashDistance * 1.5f);
             if (underPressure) TimeWithoutPressure = 0f;
-            else if (Phase != DirectorPhase.Relief) TimeWithoutPressure += deltaTime;
+            else if (Phase != DirectorPhase.Relief && !playerHidden) TimeWithoutPressure += deltaTime;
 
             // 2. 페이싱 상태 전이 (BuildUp <-> Peak -> Relief -> BuildUp)
             if (Phase == DirectorPhase.Relief)

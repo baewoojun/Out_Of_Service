@@ -6,7 +6,8 @@
 //   - 물 튀는 곳 (LW_WaterFX 아래 Splash_*)         → 물 흐르는 소리 반복
 //   - 놀이기구 (RideMotor)                           → 켜질 때 덜컥 + 회전목마 오르골 / 회전바구니 모터 / 바이킹·풍차 삐걱
 //   - 후룸 (FlumePath)                              → 체인 모터 소리 + 배가 내리막 끝에서 물에 닿을 때 첨벙
-//   - 공원 스피커 (놀이기구가 있는 씬에 하나)      → 놀이기구가 켜지면 망가진 테마송, 그 뒤 간격 두고 반복   (ParkTheme)
+//   - 공원 스피커 (놀이기구가 있는 씬에 하나)      → 망가진 테마송. 지금은 자동으로 나오지 않고 ParkTheme.PlayNow() 로 틀 때만   (ParkTheme)
+//   - 퍼레이드 BGM (놀이기구가 있는 씬에 하나)    → 퓨즈를 다 모아 놀이기구가 켜지면 뒤틀린 왈츠 + 악대가 반복, 추격 때는 비켜 줌   (ParkBgm)
 // 놀이기구 소리는 RideDirector.ActivateAll() 로 켜질 때부터 나고, 속도(Power)에 맞춰 음 높이·크기가 바뀜 (RideMotor 가 함).
 //
 // 소리 파일: Sound/Resources/LotteWorldSfx/*.wav  (Tools/GenerateLotteWorldSfx.py 로 다시 만들 수 있음,
@@ -127,6 +128,12 @@ namespace LotteWorld.Sound
                 var pt = new GameObject("~ParkTheme");
                 SceneManager.MoveGameObjectToScene(pt, scene);
                 pt.AddComponent<ParkTheme>();
+            }
+            if (rides > 0 && Object.FindAnyObjectByType<ParkBgm>() == null)
+            {
+                var bgm = new GameObject("~ParkBgm");
+                SceneManager.MoveGameObjectToScene(bgm, scene);
+                bgm.AddComponent<ParkBgm>();
             }
             if (lights + waters + flows + rides + flumes > 0)
                 Debug.Log(string.Format("[Sfx] {0}: 전등 {1}, 물 표면 {2}, 물소리 {3}, 놀이기구 {4}, 후룸 {5}", scene.name, lights, waters, flows, rides, flumes));

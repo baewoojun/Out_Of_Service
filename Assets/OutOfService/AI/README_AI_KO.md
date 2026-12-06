@@ -71,10 +71,11 @@
 - 긴장 고조(BuildUp) 단계에서만 당기고, 이완(Relief) 중에는 쌓이지 않음
 - `F10` 디버그 창에 "목줄: 압박 없음 n초 / 기준" 표시. 끄려면 `leashIdleSeconds = 0`
 
-### 잡힘 컷신 모델
-`CaughtCutscene`이 잡은 괴물과 상관없이 항상 토끼를 띄우던 것을, 괴물에 `CaughtCutsceneModel`이 있으면 그 모델을 띄우도록 바꿨습니다. 컷신 모델에 `MonsterFormPose`를 붙이면 괴물 모습(모양 변형)으로 고정됩니다.
-
-### 아줌마 괴물
-- 메뉴 `Tools > Out Of Service > Monsters > 아줌마 1. 프리팹 만들기` → `Ajumma.prefab`, `Ajumma_Caught.prefab`
-- 메뉴 `Tools > Out Of Service > Monsters > 아줌마 2. 씬에 놓기` → 선택한 오브젝트 자리(없으면 씬 화면 가운데) 바닥에 놓음
-- 사람일 때는 괴물 AI가 꺼져 있고 무전기에도 안 잡힘. 변신하면 1.3배로 커지고 토끼와 같은 AI로 쫓아옴. 잡히면 아줌마 모습으로 잡힘 컷신
+### 숨으면 잠깐 뒤지다가 떠나기 (2026-12-06)
+예전에는 플레이어가 숨으면 추격 BGM은 꺼지는데 괴물이 은신처 앞에 계속 서 있었습니다. 수색 첫 지점이 은신처 바로 앞이었고, 수색이 끝나도 근처 순찰로 돌아왔으며, 관찰자 AI의 "은신처 부근 인기척" 힌트와 목줄이 괴물을 다시 불러왔기 때문입니다.
+- 들키지 않고 숨으면 `hiddenSearchSeconds`(토끼·거북이·아줌마 9초, 마트 마네킹 8초) 동안 놓친 자리 주변을 뒤집니다. 은신처에서 `hiddenStandOffDistance`(3m) 안에는 서 있지 않습니다.
+- 시간이 끝나면 은신처에서 `hiddenLeaveDistance`(16m / 14m) 이상 떨어진 쪽으로 떠나고, `hiddenIgnoreSeconds`(30초) 동안 그 은신처 근처의 힌트·소음에 끌려오지 않습니다.
+- 관찰자 AI: 숨어 있는 동안은 목줄이 쌓이지 않고, 은신처 캠핑 힌트는 `hiddenCampingThresholdSeconds`(60초) 이상 버틸 때만 보냅니다.
+- 보는 앞에서 숨은 경우(들킴)는 예전처럼 끌어냅니다. 은신처 문·벽 때문에 못 다가가 멈추지 않도록 사거리를 `hiddenReachBonus`(1m)만큼 늘렸습니다.
+- 같은 은신처를 반복해서 쓰면 학습(적응·면역) 단계에서 끌어내는 규칙은 그대로입니다.
+- 규칙은 `AI/Core/HiddenSearchModel.cs`(순수 C#)에 모아 두어 토끼·거북이·아줌마(`BunnyMonster`)와 마트 마네킹(`MarketThreat`)이 같이 씁니다.

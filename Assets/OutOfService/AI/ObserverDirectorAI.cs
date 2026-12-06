@@ -42,6 +42,8 @@ namespace OutOfService.AI
         public float flashlightExposureSeconds = 12f;
         [Tooltip("한 구역(반경 6m)에 이 시간(초) 이상 머무르면 인기척 의심도 상승")]
         public float campingThresholdSeconds = 26f;
+        [Tooltip("은신처에 숨어서 이 시간(초) 이상 버티면 관찰자가 그 근처를 의심한다. 숨은 직후엔 괴물이 떠나도록 일반 캠핑보다 길게")]
+        public float hiddenCampingThresholdSeconds = 60f;
         [Tooltip("은신처 학습이 누적되는 괴물 근접 거리(m)")]
         public float hideLearnMonsterRange = 26f;
         [Tooltip("플레이어가 숨은 상태에서 괴물이 얼마나 멀어져야 Relief 이완이 자연스럽게 적용되는지(m)")]
@@ -358,7 +360,7 @@ namespace OutOfService.AI
             if (FlatDistance(pPos, _campAnchor) < 6f)
             {
                 _campTimer += Time.deltaTime;
-                if (_campTimer >= campingThresholdSeconds)
+                if (_campTimer >= (hidden ? hiddenCampingThresholdSeconds : campingThresholdSeconds))
                 {
                     MenaceModel.AddConspicuousActivity((hidden ? 2.2f : 3.0f) * Time.deltaTime);
                     _lastConspicuousPos = pPos;

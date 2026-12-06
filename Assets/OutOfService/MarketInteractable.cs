@@ -65,8 +65,9 @@ namespace OutOfService
                     break;
                 case Kind.Battery:
                     if (!MarketPlayer.Instance) return;
+                    // 주우면 인벤토리에 넣기만 함 (교체는 플레이어가 [R] 로 직접). 가득 차면 줍지 않음
+                    if (!MarketPlayer.Instance.StoreBattery()) return;
                     used = true;
-                    MarketPlayer.Instance.Recharge(.6f);
                     gameObject.SetActive(false);
                     break;
                 case Kind.Storage:

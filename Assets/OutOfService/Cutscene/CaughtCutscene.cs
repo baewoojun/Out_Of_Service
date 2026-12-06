@@ -135,11 +135,9 @@ namespace OutOfService
 
         void SetupMonster(Transform attacker, Vector3 dir)
         {
-            // 잡은 괴물이 자기 컷신 모델을 정해 두었으면 그것을, 아니면 기본 모델(토끼)을 띄운다
-            var custom = attacker ? attacker.GetComponentInParent<CaughtCutsceneModel>() : null;
-            var prefab = custom != null && custom.cutscenePrefab != null
-                ? custom.cutscenePrefab
-                : Resources.Load<GameObject>(MonsterResource);
+            // 잡은 괴물이 ICaughtCutsceneActor 이면 공용 프리팹을 쓰지 않고 본인이 직접 덮친다.
+            bool selfActor = attacker && attacker.GetComponent<ICaughtCutsceneActor>() != null;
+            var prefab = selfActor ? null : Resources.Load<GameObject>(MonsterResource);
             if (prefab)
             {
                 var go = Instantiate(prefab, monsterStart, Quaternion.LookRotation(-dir, Vector3.up));
@@ -147,8 +145,7 @@ namespace OutOfService
                 float currentScale = Mathf.Max(0.01f, go.transform.lossyScale.y);
                 if (monsterScaleFactor > currentScale * 1.01f)
                     go.transform.localScale = go.transform.localScale * (monsterScaleFactor / currentScale);
-                foreach (var b in go.GetComponentsInChildren<MonoBehaviour>(true))
-                    if (!(b is MonsterFormPose)) b.enabled = false;   // 괴물 모습 고정(모양 변형)만은 켜 둔다
+                foreach (var b in go.GetComponentsInChildren<MonoBehaviour>(true)) b.enabled = false;
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
                 var cc = go.GetComponent<CharacterController>();
                 if (cc) cc.enabled = false;
@@ -176,6 +173,14 @@ namespace OutOfService
                 monsterStart = new Vector3(monsterStart.x, attacker.position.y, monsterStart.z);
                 monsterLunge = new Vector3(monsterLunge.x, attacker.position.y, monsterLunge.z);
                 monster.SetPositionAndRotation(monsterStart, Quaternion.LookRotation(-dir, Vector3.up));
+                // 본인이 나올 때도 비명·덮침 애니메이션이 나오도록 한다.
+                monsterAnim = attacker.GetComponentInChildren<Animator>();
+                if (monsterAnim)
+                {
+                    monsterAnim.applyRootMotion = false;
+                    monsterAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    monsterAnim.SetFloat(SpeedId, 0f);
+                }
             }
         }
 
@@ -432,4 +437,8 @@ namespace OutOfService
             return clip;
         }
     }
+
+    // 공용 CaughtMonster 프리팹 대신 자기 모습 그대로 컷신에 나와야 하는 괴물(시식 아줌마 등)이 붙이는 표시.
+    // 이 인터페이스를 단 컴포넌트가 잡은 괴물의 루트에 있으면, 컷신은 그 괴물 본인을 움직여서 덮치게 한다.
+    public interface ICaughtCutsceneActor { }
 }

@@ -1,451 +1,567 @@
-// 아줌마 괴물 한 번에 세팅하기
-//   Tools > Out Of Service > Monsters > 아줌마 1. 프리팹 만들기
-//       ajumma.fbx 가져오기 설정(Generic 리그, 클립 이름·반복) → Animator Controller → 프리팹 2개
-//         - Ajumma.prefab        : 게임에 놓는 것 (AjummaDisguise + BunnyMonster + LWMonster + 잡힘 컷신 연결)
-//         - Ajumma_Caught.prefab : 잡힘 컷신에 띄우는 겉모습 전용 (MonsterFormPose 로 괴물 모습 고정)
-//   Tools > Out Of Service > Monsters > 아줌마 2. 씬에 놓기 (선택한 위치 또는 씬 화면 가운데)
+// 시식 코너 아줌마 셋업 (에디터 전용).
+// ajumma.fbx 와 Textures/ 의 파일만으로 임포트 설정 · 머티리얼 · 애니메이터 · 프리팹을 만든다.
+//   - 프리팹(Ajumma.prefab)이 아직 없으면 스크립트가 컴파일된 직후 한 번 자동으로 돈다 (git pull 후 손댈 것 없음).
+//   - 다시 만들 때: 메뉴 Out Of Service ▸ Monsters ▸ Ajumma ▸ 1. 셋업
+//   - 씬에 놓을 때: 메뉴 Out Of Service ▸ Monsters ▸ Ajumma ▸ 2. 시식 코너를 씬에 배치 (씬 뷰가 보고 있는 바닥에 놓인다)
+// 만들어지는 것: Materials/*.mat, Ajumma.controller, Ajumma.prefab, AjummaSamplingBooth.prefab
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BunnyMonsterKit;
-using LotteWorld.Gameplay;
 using UnityEditor;
 using UnityEditor.Animations;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace OutOfService.EditorTools
+namespace BunnyMonsterKit
 {
+    [InitializeOnLoad]
     public static class AjummaSetup
     {
-        const string ModelName = "ajumma";
-        const string PrefabName = "Ajumma";
-        const string CaughtPrefabName = "Ajumma_Caught";
-        const string Title = "아줌마 괴물";
+        const string Root = "Assets/OutOfService/Monsters/Ajumma";
+        const string FbxPath = Root + "/Model/ajumma.fbx";
+        const string BoothFbxPath = Root + "/Model/sampling_booth.fbx";
+        const string TexDir = Root + "/Textures";
+        const string MatDir = Root + "/Materials";
+        const string ControllerPath = Root + "/Ajumma.controller";
+        const string PrefabPath = Root + "/Ajumma.prefab";
+        const string BoothPrefabPath = Root + "/AjummaSamplingBooth.prefab";
+        const string Tag = "[Ajumma] ";
 
-        // 사람일 때 키(m). FBX 단위가 크게 어긋났을 때만 이 키로 맞춘다.
-        const float HumanHeight = 1.62f;
-        // 괴물 동작의 걷기·달리기 기준 속도(m/s). 발이 미끄러져 보이면 이 값과 BunnyMonster 의 walkSpeed·runSpeed 를 함께 맞춘다.
-        const float WalkSpeed = 1.0f;
-        const float RunSpeed = 3.0f;
-        public const float Lod0ScreenHeight = 0.30f;
-        const float CullScreenHeight = 0.01f;
+        // 기는 클립의 제자리 보폭 속도 (m/s, Blender 리그 기준) 와 게임 속도
+        const float NativeWalk = 0.46f, NativeRun = 4.37f;
+        const float WalkSpeed = 0.6f, RunSpeed = 4.0f;
 
-        static readonly string[] LoopClips = { "Idle", "M_Idle", "M_Walk", "M_Run", "M_Search" };
-        static readonly string[] RequiredClips = { "Idle", "Beckon", "Offer", "Transform", "M_Idle", "M_Walk", "M_Run", "M_Attack", "M_Scream" };
-        static readonly string[] TransformShapes = { "Neck", "Body", "Mouth", "Claws" };
+        static readonly string[] Clips = { "Idle", "Offer", "Beckon", "Transform", "M_Idle", "M_Walk", "M_Run", "M_Attack", "M_Scream", "M_Search" };
+        static readonly string[] LoopClips = { "Idle", "Offer", "Beckon", "M_Idle", "M_Walk", "M_Run", "M_Search" };
+        // 스킨 메시 순서 = AjummaSampler.renderers 순서
+        static readonly string[] Parts = { "Ajumma_Skin", "Ajumma_Eyes", "Ajumma_Mouth", "Ajumma_Hair", "Ajumma_Outfit" };
+        static readonly string[] PropMats = { "Prop_Tray", "Prop_Food", "Prop_Pick", "Prop_Guard" };
 
-        [MenuItem("Tools/Out Of Service/Monsters/아줌마 1. 프리팹 만들기")]
+        static AjummaSetup()
+        {
+            EditorApplication.delayCall += AutoRun;
+        }
+
+        static void AutoRun()
+        {
+            if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (SessionState.GetBool("OutOfService.AjummaSetup.Tried", false)) return;
+            if (File.Exists(PrefabPath) || !File.Exists(FbxPath)) return;
+            SessionState.SetBool("OutOfService.AjummaSetup.Tried", true);
+            Debug.Log(Tag + "Ajumma.prefab 이 없어서 셋업을 자동으로 실행합니다.");
+            Run(false);
+        }
+
+        [MenuItem("Out Of Service/Monsters/Ajumma/1. 셋업 (임포트 · 머티리얼 · 프리팹)")]
         public static void Setup()
         {
-            string fbxPath = FindAsset(ModelName, "t:Model");
-            if (fbxPath == null) { Fail("ajumma.fbx 를 찾지 못했어요. Assets/OutOfService/Monsters/Ajumma/Model 에 있어야 해요."); return; }
-            string root = ParentFolder(ParentFolder(fbxPath));
-
-            var clipMap = ImportModel(fbxPath);
-            if (clipMap == null) return;
-            var missing = RequiredClips.Where(n => !clipMap.ContainsKey(n)).ToArray();
-            if (missing.Length > 0)
-            {
-                Fail("ajumma.fbx 안에 클립이 없어요: " + string.Join(", ", missing) + "\n찾은 클립: " + string.Join(", ", clipMap.Keys.ToArray()));
-                return;
-            }
-
-            bool texturesWired = WireTextures(fbxPath, root);
-            AnimatorController controller = BuildController(root + "/" + PrefabName + ".controller", clipMap);
-            string caughtPath = BuildCaughtPrefab(fbxPath, root, controller);
-            string prefabPath = BuildGamePrefab(fbxPath, root, controller, caughtPath);
-
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            Selection.activeObject = prefab;
-            EditorGUIUtility.PingObject(prefab);
-            EditorUtility.DisplayDialog(Title,
-                "세팅 완료!\n\n- " + prefabPath + "\n- " + caughtPath + "\n\n" +
-                (texturesWired ? "" : "※ 아줌마 텍스처(ajumma_..._albedo / _normal png)가 프로젝트에 없어서 FBX 기본 재질을 그대로 썼어요. 텍스처를 Ajumma/Textures 에 넣고 다시 실행하면 연결돼요.\n\n") +
-                "씬에서 놓을 자리를 고르고 Tools > Out Of Service > Monsters > 아줌마 2. 씬에 놓기 를 누르세요.", "OK");
+            Run(true);
         }
 
-        [MenuItem("Tools/Out Of Service/Monsters/아줌마 2. 씬에 놓기")]
-        public static void PlaceInScene()
+        static void Run(bool interactive)
         {
-            string prefabPath = FindAsset(PrefabName, "t:Prefab");
-            if (prefabPath == null) { Setup(); prefabPath = FindAsset(PrefabName, "t:Prefab"); }
-            if (prefabPath == null) return;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-
-            // 선택한 오브젝트 자리, 없으면 씬 화면 가운데. 아래로 레이를 쏴서 바닥에 세운다.
-            Vector3 pos;
-            Quaternion rot = Quaternion.identity;
-            if (Selection.activeTransform != null && !Selection.activeTransform.GetComponentInParent<AjummaDisguise>())
+            try
             {
-                pos = Selection.activeTransform.position;
-                rot = Quaternion.Euler(0f, Selection.activeTransform.eulerAngles.y, 0f);
+                string prefab = Build();
+                if (prefab == null) return;
+                string booth = BuildBooth();
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                Debug.Log(Tag + "완료: " + prefab + (booth != null ? ", " + booth : ""));
+                if (interactive) Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(booth ?? prefab);
             }
-            else if (SceneView.lastActiveSceneView != null)
+            catch (System.Exception e)
             {
-                pos = SceneView.lastActiveSceneView.pivot;
-                Vector3 camFwd = SceneView.lastActiveSceneView.camera.transform.forward;
-                camFwd.y = 0f;
-                if (camFwd.sqrMagnitude > 0.001f) rot = Quaternion.LookRotation(-camFwd);   // 씬 카메라 쪽을 보게
+                Debug.LogError(Tag + "셋업 실패: " + e);
             }
-            else pos = Vector3.zero;
-
-            RaycastHit hit;
-            if (Physics.Raycast(pos + Vector3.up * 1.5f, Vector3.down, out hit, 20f, ~0, QueryTriggerInteraction.Ignore)) pos = hit.point;
-
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            go.transform.SetPositionAndRotation(pos, rot);
-            Undo.RegisterCreatedObjectUndo(go, "아줌마 놓기");
-            Selection.activeGameObject = go;
-            EditorSceneManager.MarkSceneDirty(go.scene);
-
-            if (Object.FindAnyObjectByType<MarketPlayer>() == null)
-                Debug.LogWarning("[Ajumma] 이 씬에 MarketPlayer 가 없어요. 플레이어가 없으면 아줌마는 가만히 서 있기만 해요.");
-            Debug.Log("[Ajumma] 씬에 놓았어요: " + pos.ToString("F2") + "  (시식 코너 매대 앞에 두고, 정면이 통로를 보게 돌려 주세요)");
         }
 
-        // ------------------------------------------------------------------ import
-        static Dictionary<string, AnimationClip> ImportModel(string fbxPath)
+        // ------------------------------------------------------------------ 모델 → 프리팹
+        static string Build()
         {
-            var importer = (ModelImporter)AssetImporter.GetAtPath(fbxPath);
+            var importer = AssetImporter.GetAtPath(FbxPath) as ModelImporter;
+            if (importer == null) { Debug.LogError(Tag + FbxPath + " 를 찾을 수 없습니다."); return null; }
+
+            // ---- 1. 텍스처 임포트 설정
+            ConfigureTexture("ajumma_skin_albedo", TextureImporterType.Default, true, 4096);
+            ConfigureTexture("ajumma_skin_m_albedo", TextureImporterType.Default, true, 4096);
+            ConfigureTexture("ajumma_skin_normal", TextureImporterType.NormalMap, false, 4096);
+            ConfigureTexture("ajumma_skin_m_normal", TextureImporterType.NormalMap, false, 4096);
+            ConfigureTexture("ajumma_skin_mask", TextureImporterType.Default, false, 2048);
+            ConfigureTexture("ajumma_skin_m_mask", TextureImporterType.Default, false, 2048);
+            ConfigureTexture("ajumma_outfit_albedo", TextureImporterType.Default, true, 4096);
+            ConfigureTexture("ajumma_outfit_normal", TextureImporterType.NormalMap, false, 2048);
+            ConfigureTexture("ajumma_outfit_mask", TextureImporterType.Default, false, 2048);
+            ConfigureTexture("ajumma_mouth_albedo", TextureImporterType.Default, true, 1024);
+            ConfigureTexture("ajumma_mouth_m_albedo", TextureImporterType.Default, true, 1024);
+            ConfigureTexture("ajumma_mouth_mask", TextureImporterType.Default, false, 1024);
+            ConfigureTexture("ajumma_eye_albedo", TextureImporterType.Default, true, 1024);
+            ConfigureTexture("ajumma_eye_m_albedo", TextureImporterType.Default, true, 1024);
+            // 머리카락: 가닥마다 팔레트의 한 칸을 읽는다 → 밉맵·보간 없이
+            ConfigureTexture("ajumma_hair_albedo", TextureImporterType.Default, true, 64, false, FilterMode.Point);
+
+            // ---- 2. 머티리얼 (사람 / 괴물 세트)
+            EnsureFolder(Root, "Materials");
+            var human = new Material[Parts.Length];
+            var monster = new Material[Parts.Length];
+            human[0] = LitMaterial("Ajumma_Skin", "ajumma_skin_albedo", "ajumma_skin_normal", "ajumma_skin_mask", 0.85f, false);
+            monster[0] = LitMaterial("Ajumma_Skin_Monster", "ajumma_skin_m_albedo", "ajumma_skin_m_normal", "ajumma_skin_m_mask", 1.0f, false);
+            human[1] = LitMaterial("Ajumma_Eyes", "ajumma_eye_albedo", null, null, 0.86f, false);
+            monster[1] = LitMaterial("Ajumma_Eyes_Monster", "ajumma_eye_m_albedo", null, null, 0.86f, false);
+            human[2] = LitMaterial("Ajumma_Mouth", "ajumma_mouth_albedo", null, "ajumma_mouth_mask", 1.0f, false);
+            monster[2] = LitMaterial("Ajumma_Mouth_Monster", "ajumma_mouth_m_albedo", null, "ajumma_mouth_mask", 1.0f, false);
+            human[3] = monster[3] = LitMaterial("Ajumma_Hair", "ajumma_hair_albedo", null, null, 0.45f, true);
+            human[4] = monster[4] = LitMaterial("Ajumma_Outfit", "ajumma_outfit_albedo", "ajumma_outfit_normal", "ajumma_outfit_mask", 1.0f, true);
+            var props = new Dictionary<string, Material>();
+            foreach (string n in PropMats) props[n] = PropMaterial(n);
+            AssetDatabase.SaveAssets();
+
+            // ---- 3. 모델 임포트 설정: Generic 리그, 블렌드셰이프, 이름 붙인 클립, 머티리얼 연결
             importer.animationType = ModelImporterAnimationType.Generic;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importAnimation = true;
             importer.importBlendShapes = true;
+            importer.importNormals = ModelImporterNormals.Import;              // 입 찢어지는 선이 닫혀 있을 때 안 보이도록 맞춘 노멀
+            importer.importBlendShapeNormals = ModelImporterNormals.None;
+            importer.importTangents = ModelImporterTangents.CalculateMikk;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            importer.globalScale = 1f;
+            importer.useFileScale = true;
+            for (int i = 0; i < Parts.Length; i++)
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Parts[i]), human[i]);
+            foreach (var kv in props)
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key), kv.Value);
             importer.SaveAndReimport();
 
-            var clips = new List<ModelImporterClipAnimation>();
+            var clipDefs = new List<ModelImporterClipAnimation>();
+            var seen = new HashSet<string>();
             foreach (ModelImporterClipAnimation c in importer.defaultClipAnimations)
             {
                 string n = c.takeName;
                 int bar = n.LastIndexOf('|');
                 if (bar >= 0) n = n.Substring(bar + 1);
+                if (!Clips.Contains(n) || !seen.Add(n)) continue;
                 c.name = n;
                 c.loopTime = LoopClips.Contains(n);
-                clips.Add(c);
+                clipDefs.Add(c);
             }
-            importer.clipAnimations = clips.ToArray();
+            importer.clipAnimations = clipDefs.ToArray();
             importer.SaveAndReimport();
 
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-            float height = MeasureHeight(model);
-            if (height > 0.01f && (height < 1.0f || height > 3.0f))
+            var clips = new Dictionary<string, AnimationClip>();
+            foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(FbxPath))
             {
-                importer.globalScale = importer.globalScale * (HumanHeight / height);
-                importer.SaveAndReimport();
-                Debug.Log("[Ajumma] 크기 보정: 키 " + height.ToString("0.00") + " m → " + HumanHeight + " m");
+                var clip = o as AnimationClip;
+                if (clip != null && !clip.name.StartsWith("__preview__")) clips[clip.name] = clip;
+            }
+            foreach (string n in Clips)
+            {
+                if (clips.ContainsKey(n)) continue;
+                Debug.LogError(Tag + "ajumma.fbx 안에 '" + n + "' 클립이 없습니다. (찾은 클립: " + string.Join(", ", clips.Keys.ToArray()) + ")");
+                return null;
             }
 
-            var map = new Dictionary<string, AnimationClip>();
-            foreach (AnimationClip clip in AssetDatabase.LoadAllAssetsAtPath(fbxPath).OfType<AnimationClip>())
+            // ---- 4. 애니메이터
+            AnimatorController controller = BuildController(clips);
+
+            // ---- 5. 프리팹 (모델의 변형: FBX 를 다시 내보내도 연결이 유지된다)
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            instance.name = "Ajumma";
+            try
             {
-                if (clip.name.StartsWith("__preview__")) continue;
-                if (!map.ContainsKey(clip.name)) map.Add(clip.name, clip);
+                Animator animator = instance.GetComponent<Animator>();
+                if (animator == null) animator = instance.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+                var smrs = new SkinnedMeshRenderer[Parts.Length];
+                for (int i = 0; i < Parts.Length; i++)
+                {
+                    Transform t = FindDeep(instance.transform, Parts[i]);
+                    smrs[i] = t != null ? t.GetComponent<SkinnedMeshRenderer>() : null;
+                    if (smrs[i] == null) { Debug.LogError(Tag + "스킨 메시 '" + Parts[i] + "' 가 모델에 없습니다."); return null; }
+                    smrs[i].sharedMaterial = human[i];
+                    smrs[i].updateWhenOffscreen = false;
+                    // 사람 자세와 긴 팔다리로 기는 자세를 모두 덮는 넉넉한 경계 (루트 뼈 기준 정육면체)
+                    smrs[i].localBounds = new Bounds(Vector3.zero, Vector3.one * 3.8f);
+                }
+
+                CharacterController cc = instance.GetComponent<CharacterController>();
+                if (cc == null) cc = instance.AddComponent<CharacterController>();
+                cc.height = 1.6f; cc.radius = 0.28f; cc.center = new Vector3(0f, 0.8f, 0f); cc.stepOffset = 0.3f;
+
+                // 추격은 팀의 괴물 AI 를 그대로 쓴다. 변신이 끝날 때 AjummaSampler 가 켠다.
+                BunnyMonster ai = instance.GetComponent<BunnyMonster>();
+                if (ai == null) ai = instance.AddComponent<BunnyMonster>();
+                ai.enabled = false;
+                ai.monsterScale = 1f;
+                ai.applyScaleOnAwake = false;
+                ai.walkSpeed = WalkSpeed;
+                ai.runSpeed = RunSpeed;
+                ai.patrolSpeed = WalkSpeed;
+                ai.investigateSpeed = 2.0f;
+                ai.chaseSpeed = RunSpeed;
+                ai.attackRange = 1.7f;
+
+                AjummaSampler sampler = instance.GetComponent<AjummaSampler>();
+                if (sampler == null) sampler = instance.AddComponent<AjummaSampler>();
+                sampler.animator = animator;
+                sampler.renderers = smrs;
+                sampler.humanMaterials = human;
+                sampler.monsterMaterials = monster;
+                sampler.monster = ai;
+                sampler.tray = FindDeep(instance.transform, "HeldTray");
+                sampler.sample = FindDeep(instance.transform, "HeldSample");
+                sampler.mouthGuard = FindDeep(instance.transform, "MouthGuard");
+                if (sampler.tray == null || sampler.sample == null || sampler.mouthGuard == null)
+                    Debug.LogWarning(Tag + "소품(HeldTray / HeldSample / MouthGuard) 중 일부를 찾지 못했습니다.");
+
+                PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath);
             }
-            return map;
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+            return PrefabPath;
         }
 
-        // FBX 는 ajumma_normal_albedo.png / ajumma_normal_normal.png / ajumma_normal_hp_normal.png 를 가리킨다.
-        // 프로젝트에 있으면 URP(또는 Built-in) 재질을 만들어 LOD0·LOD1 에 연결하고, 없으면 FBX 재질을 그대로 둔다.
-        static bool WireTextures(string fbxPath, string root)
+        // 시식 코너 = 테이블 소품 + 그 뒤에 선 아줌마
+        static string BuildBooth()
         {
-            string albedoPath = FindAsset("ajumma_normal_albedo", "t:Texture2D") ?? FindAsset("ajumma_albedo", "t:Texture2D");
-            if (albedoPath == null) return false;
-            string normalPath = FindAsset("ajumma_normal_normal", "t:Texture2D") ?? FindAsset("ajumma_normal", "t:Texture2D");
-            string hpNormalPath = FindAsset("ajumma_normal_hp_normal", "t:Texture2D") ?? FindAsset("ajumma_hp_normal", "t:Texture2D") ?? normalPath;
-            ConfigureNormalMap(normalPath);
-            ConfigureNormalMap(hpNormalPath);
+            var boothModel = AssetDatabase.LoadAssetAtPath<GameObject>(BoothFbxPath);
+            var ajumma = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (boothModel == null || ajumma == null) return null;
 
-            var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(albedoPath);
-            Material lod0 = MakeMaterial(root, PrefabName + "_LOD0_Mat", albedo, LoadTexture(hpNormalPath));
-            Material lod1 = MakeMaterial(root, PrefabName + "_LOD1_Mat", albedo, LoadTexture(normalPath));
-
-            var importer = (ModelImporter)AssetImporter.GetAtPath(fbxPath);
-            foreach (Material embedded in AssetDatabase.LoadAllAssetsAtPath(fbxPath).OfType<Material>())
+            ConfigureTexture("booth_albedo", TextureImporterType.Default, true, 2048);
+            Material boothMat = LitMaterial("Booth_Mat", "booth_albedo", null, null, 0.25f, true);
+            var bi = AssetImporter.GetAtPath(BoothFbxPath) as ModelImporter;
+            if (bi != null)
             {
-                if (embedded.name.Contains("LOD0")) importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), embedded.name), lod0);
-                else if (embedded.name.Contains("LOD1")) importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), embedded.name), lod1);
+                bi.animationType = ModelImporterAnimationType.None;
+                bi.importAnimation = false;
+                bi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+                bi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "Booth_Mat"), boothMat);
+                bi.SaveAndReimport();
+                boothModel = AssetDatabase.LoadAssetAtPath<GameObject>(BoothFbxPath);
             }
-            importer.SaveAndReimport();
-            return true;
+
+            var root = new GameObject("AjummaSamplingBooth");
+            try
+            {
+                var table = (GameObject)PrefabUtility.InstantiatePrefab(boothModel);
+                table.name = "Booth";
+                table.transform.SetParent(root.transform, false);
+                Transform body = null;
+                foreach (MeshRenderer mr in table.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    mr.sharedMaterial = boothMat;
+                    if (mr.name.StartsWith("HeldSample")) mr.gameObject.SetActive(false);   // 아줌마 손에 든 것을 쓴다
+                    else body = mr.transform;
+                }
+                // 테이블 상판 크기의 상자 하나 (뒤쪽 가격표·아줌마 자리까지 덮지 않도록 직접 잡는다)
+                BoxCollider box = null;
+                if (body != null)
+                {
+                    box = body.gameObject.AddComponent<BoxCollider>();
+                    Vector3 c = body.InverseTransformPoint(root.transform.TransformPoint(new Vector3(0f, 0.39f, -0.30f)));
+                    Vector3 s = body.InverseTransformVector(root.transform.TransformVector(new Vector3(1.24f, 0.78f, 0.64f)));
+                    box.center = c;
+                    box.size = new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+                }
+
+                var aj = (GameObject)PrefabUtility.InstantiatePrefab(ajumma);
+                aj.transform.SetParent(root.transform, false);
+                // 테이블 뒤, 팬 쪽에 서서 통로(+Z)를 본다 (가운데 뒤에는 '시식' 팻말이 있다)
+                aj.transform.localPosition = new Vector3(0.30f, 0f, -0.84f);
+                AjummaSampler sampler = aj.GetComponent<AjummaSampler>();
+                if (sampler != null && body != null)
+                {
+                    sampler.table = body;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(sampler);
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, BoothPrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+            return BoothPrefabPath;
         }
 
-        // ------------------------------------------------------------------ animator
-        // 사람: Idle ⇄ Beckon / Offer      변신: (Any) --Transform--> Transform → 괴물 Locomotion
-        // 괴물: Locomotion(Speed: M_Idle·M_Walk·M_Run) ⇄ M_Attack / M_Scream   (BunnyMonster 가 Speed·Attack·Scream 을 쓴다)
-        // Monster bool 이 켜져 있으면 사람 Idle 에서 바로 괴물 Locomotion 으로 넘어간다 (잡힘 컷신 모델용)
-        static AnimatorController BuildController(string path, Dictionary<string, AnimationClip> clips)
+        [MenuItem("Out Of Service/Monsters/Ajumma/2. 시식 코너를 씬에 배치")]
+        public static void PlaceInScene()
         {
-            AssetDatabase.DeleteAsset(path);
-            AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
+            if (!File.Exists(BoothPrefabPath) && !File.Exists(PrefabPath)) Run(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoothPrefabPath);
+            if (prefab == null) prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (prefab == null) { Debug.LogError(Tag + "프리팹이 없습니다. 먼저 1. 셋업을 실행하세요."); return; }
+
+            Vector3 pos = Vector3.zero;
+            Quaternion rot = Quaternion.identity;
+            SceneView view = SceneView.lastActiveSceneView;
+            if (view != null)
+            {
+                pos = view.pivot;
+                RaycastHit hit;
+                if (Physics.Raycast(view.pivot + Vector3.up * 2f, Vector3.down, out hit, 30f, ~0, QueryTriggerInteraction.Ignore)) pos = hit.point;
+                // 씬 뷰 카메라 쪽(손님이 오는 쪽)을 보게 놓는다
+                Vector3 toCam = view.camera != null ? view.camera.transform.position - pos : Vector3.forward;
+                toCam.y = 0f;
+                if (toCam.sqrMagnitude > 0.01f) rot = Quaternion.LookRotation(toCam.normalized, Vector3.up);
+            }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.transform.SetPositionAndRotation(pos, rot);
+            Undo.RegisterCreatedObjectUndo(go, "Place Ajumma Sampling Booth");
+            Selection.activeGameObject = go;
+            Debug.Log(Tag + "배치: " + go.name + " @ " + pos.ToString("0.0") + "  (플레이어가 다가가면 부르고, 거절하면 변신해서 쫓아옵니다)");
+        }
+
+        // ------------------------------------------------------------------ 애니메이터
+        // 사람 상태(Idle / Offer / Beckon) → Transform → 기는 상태(M_Locomotion 블렌드 트리, M_Attack, M_Scream, M_Search).
+        // 기는 상태의 파라미터(Speed, Attack, Scream)는 BunnyMonster 가, Search 는 AjummaSampler 가 넣는다.
+        static AnimatorController BuildController(Dictionary<string, AnimationClip> clips)
+        {
+            AssetDatabase.DeleteAsset(ControllerPath);
+            AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            foreach (string b in new[] { "Offer", "Beckon", "Search" }) ctrl.AddParameter(b, AnimatorControllerParameterType.Bool);
+            foreach (string t in new[] { "Transform", "Attack", "Scream" }) ctrl.AddParameter(t, AnimatorControllerParameterType.Trigger);
             ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            ctrl.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
-            ctrl.AddParameter("Scream", AnimatorControllerParameterType.Trigger);
-            ctrl.AddParameter("Monster", AnimatorControllerParameterType.Bool);
-            ctrl.AddParameter("Transform", AnimatorControllerParameterType.Trigger);
-            ctrl.AddParameter("Beckon", AnimatorControllerParameterType.Trigger);
-            ctrl.AddParameter("Offer", AnimatorControllerParameterType.Trigger);
-
             AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
 
-            AnimatorState idle = sm.AddState("Idle", new Vector3(260f, 0f, 0f));
-            idle.motion = clips["Idle"];
+            AnimatorState idle = sm.AddState("Idle", new Vector3(300f, 0f, 0f)); idle.motion = clips["Idle"];
+            AnimatorState offer = sm.AddState("Offer", new Vector3(560f, -80f, 0f)); offer.motion = clips["Offer"];
+            AnimatorState beckon = sm.AddState("Beckon", new Vector3(560f, 80f, 0f)); beckon.motion = clips["Beckon"];
+            AnimatorState trans = sm.AddState("Transform", new Vector3(300f, 200f, 0f)); trans.motion = clips["Transform"];
             sm.defaultState = idle;
-            AnimatorState beckon = sm.AddState("Beckon", new Vector3(520f, -80f, 0f));
-            beckon.motion = clips["Beckon"];
-            AnimatorState offer = sm.AddState("Offer", new Vector3(520f, 80f, 0f));
-            offer.motion = clips["Offer"];
-            Gesture(idle, beckon, "Beckon");
-            Gesture(idle, offer, "Offer");
-
-            AnimatorState transform = sm.AddState("Transform", new Vector3(260f, 200f, 0f));
-            transform.motion = clips["Transform"];
-            AnimatorStateTransition toTransform = sm.AddAnyStateTransition(transform);
-            toTransform.AddCondition(AnimatorConditionMode.If, 0f, "Transform");
-            toTransform.hasExitTime = false;
-            toTransform.duration = 0.15f;
-            toTransform.canTransitionToSelf = false;
+            Toggle(idle, offer, "Offer", 0.3f);
+            Toggle(idle, beckon, "Beckon", 0.3f);
+            foreach (AnimatorState st in new[] { idle, offer, beckon })
+            {
+                AnimatorStateTransition tr = st.AddTransition(trans);
+                tr.AddCondition(AnimatorConditionMode.If, 0f, "Transform");
+                tr.hasExitTime = false; tr.duration = 0.15f;
+            }
 
             BlendTree tree;
-            AnimatorState locomotion = ctrl.CreateBlendTreeInController("Locomotion", out tree, 0);
-            tree.blendType = BlendTreeType.Simple1D;
-            tree.blendParameter = "Speed";
-            tree.useAutomaticThresholds = false;
+            AnimatorState loco = ctrl.CreateBlendTreeInController("M_Locomotion", out tree, 0);
+            tree.blendType = BlendTreeType.Simple1D; tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false;
             tree.AddChild(clips["M_Idle"], 0f);
             tree.AddChild(clips["M_Walk"], WalkSpeed);
             tree.AddChild(clips["M_Run"], RunSpeed);
+            // 발이 미끄러지지 않도록 클립 재생 속도를 게임 속도에 맞춘다
+            ChildMotion[] children = tree.children;
+            children[1].timeScale = WalkSpeed / NativeWalk;
+            children[2].timeScale = RunSpeed / NativeRun;
+            tree.children = children;
 
-            AnimatorStateTransition afterTransform = transform.AddTransition(locomotion);
-            afterTransform.hasExitTime = true;
-            afterTransform.exitTime = 0.95f;
-            afterTransform.duration = 0.2f;
+            AnimatorStateTransition done = trans.AddTransition(loco);
+            done.hasExitTime = true; done.exitTime = 0.99f; done.duration = 0.05f;
 
-            AnimatorStateTransition straightToMonster = idle.AddTransition(locomotion);
-            straightToMonster.AddCondition(AnimatorConditionMode.If, 0f, "Monster");
-            straightToMonster.AddCondition(AnimatorConditionMode.IfNot, 0f, "Transform");
-            straightToMonster.hasExitTime = false;
-            straightToMonster.duration = 0f;
-
-            AnimatorState attack = sm.AddState("M_Attack", new Vector3(560f, 300f, 0f));
-            attack.motion = clips["M_Attack"];
-            AnimatorState scream = sm.AddState("M_Scream", new Vector3(560f, 200f, 0f));
-            scream.motion = clips["M_Scream"];
-            MonsterAction(sm, attack, locomotion, "Attack");
-            MonsterAction(sm, scream, locomotion, "Scream");
+            AnimatorState attack = sm.AddState("M_Attack", new Vector3(620f, 360f, 0f)); attack.motion = clips["M_Attack"];
+            AnimatorState scream = sm.AddState("M_Scream", new Vector3(620f, 220f, 0f)); scream.motion = clips["M_Scream"];
+            AnimatorState search = sm.AddState("M_Search", new Vector3(620f, 500f, 0f)); search.motion = clips["M_Search"];
+            AnimatorState[] crawl = { loco, search, attack, scream };
+            foreach (AnimatorState from in crawl)
+            {
+                if (from != attack) Triggered(from, attack, "Attack");
+                if (from != scream) Triggered(from, scream, "Scream");
+            }
+            foreach (AnimatorState st in new[] { attack, scream })
+            {
+                AnimatorStateTransition back = st.AddTransition(loco);
+                back.hasExitTime = true; back.exitTime = 0.9f; back.duration = 0.15f;
+            }
+            Toggle(loco, search, "Search", 0.25f);
 
             EditorUtility.SetDirty(ctrl);
             AssetDatabase.SaveAssets();
             return ctrl;
         }
 
-        static void Gesture(AnimatorState idle, AnimatorState gesture, string trigger)
+        static void Toggle(AnimatorState off, AnimatorState on, string param, float duration)
         {
-            AnimatorStateTransition enter = idle.AddTransition(gesture);
-            enter.AddCondition(AnimatorConditionMode.If, 0f, trigger);
-            enter.hasExitTime = false;
-            enter.duration = 0.2f;
-            AnimatorStateTransition back = gesture.AddTransition(idle);
-            back.hasExitTime = true;
-            back.exitTime = 0.9f;
-            back.duration = 0.25f;
+            AnimatorStateTransition a = off.AddTransition(on);
+            a.AddCondition(AnimatorConditionMode.If, 0f, param); a.hasExitTime = false; a.duration = duration;
+            AnimatorStateTransition b = on.AddTransition(off);
+            b.AddCondition(AnimatorConditionMode.IfNot, 0f, param); b.hasExitTime = false; b.duration = duration;
         }
 
-        // 괴물이 된 뒤에만 (Monster bool) 공격·비명으로 넘어간다. 변신 동작 도중에는 끊기지 않는다.
-        static void MonsterAction(AnimatorStateMachine sm, AnimatorState state, AnimatorState back, string trigger)
+        static void Triggered(AnimatorState from, AnimatorState to, string trigger)
         {
-            AnimatorStateTransition enter = sm.AddAnyStateTransition(state);
-            enter.AddCondition(AnimatorConditionMode.If, 0f, trigger);
-            enter.AddCondition(AnimatorConditionMode.If, 0f, "Monster");
-            enter.hasExitTime = false;
-            enter.duration = 0.1f;
-            enter.canTransitionToSelf = false;
-            AnimatorStateTransition exit = state.AddTransition(back);
-            exit.hasExitTime = true;
-            exit.exitTime = 0.9f;
-            exit.duration = 0.15f;
+            AnimatorStateTransition t = from.AddTransition(to);
+            t.AddCondition(AnimatorConditionMode.If, 0f, trigger); t.hasExitTime = false; t.duration = 0.1f;
         }
 
-        // ------------------------------------------------------------------ prefabs
-        static GameObject InstantiateModel(string fbxPath, string name, AnimatorController controller)
+        // ------------------------------------------------------------------ 텍스처 · 머티리얼
+        static string TexPath(string name)
         {
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
-            instance.name = name;
-            Animator animator = instance.GetComponent<Animator>();
-            if (animator == null) animator = instance.AddComponent<Animator>();
-            animator.runtimeAnimatorController = controller;
-            animator.applyRootMotion = false;
-
-            foreach (SkinnedMeshRenderer smr in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                // 변신하면 목이 길어지고 몸이 커지므로 화면 밖 판정 상자를 넉넉하게
-                smr.updateWhenOffscreen = false;
-                Bounds lb = smr.localBounds;
-                lb.Expand(lb.size * 0.5f);
-                smr.localBounds = lb;
-            }
-            SetupLods(instance);
-            return instance;
+            string p = TexDir + "/" + name + ".png";
+            return File.Exists(p) ? p : null;
         }
 
-        static string BuildCaughtPrefab(string fbxPath, string root, AnimatorController controller)
+        static Texture2D Tex(string name)
         {
-            string path = root + "/" + CaughtPrefabName + ".prefab";
-            GameObject instance = InstantiateModel(fbxPath, CaughtPrefabName, controller);
-            // 컷신에서는 들고 있던 쟁반·꼬치·입 가리개 없이 괴물 모습만
-            foreach (string propName in new[] { "HeldTray", "HeldSample", "MouthGuard" })
-            {
-                Transform t = FindDeep(instance.transform, propName);
-                if (t != null) t.gameObject.SetActive(false);
-            }
-            var pose = instance.AddComponent<MonsterFormPose>();
-            pose.animatorBool = "Monster";
-            pose.blendShapes = TransformShapes;
-            pose.weight = 100f;
-            PrefabUtility.SaveAsPrefabAsset(instance, path);
-            Object.DestroyImmediate(instance);
-            return path;
+            if (name == null) return null;
+            string p = TexPath(name);
+            if (p == null) { Debug.LogWarning(Tag + "텍스처 없음: " + name + ".png"); return null; }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }
 
-        static string BuildGamePrefab(string fbxPath, string root, AnimatorController controller, string caughtPath)
+        static void ConfigureTexture(string name, TextureImporterType type, bool srgb, int maxSize, bool mipmaps = true, FilterMode filter = FilterMode.Bilinear)
         {
-            string path = root + "/" + PrefabName + ".prefab";
-            GameObject instance = InstantiateModel(fbxPath, PrefabName, controller);
-
-            // 몸통 충돌체 = 플레이어 E 상호작용(레이) 대상도 겸한다
-            CharacterController cc = instance.AddComponent<CharacterController>();
-            cc.height = 1.7f;
-            cc.radius = 0.32f;
-            cc.center = new Vector3(0f, 0.85f, 0f);
-            cc.stepOffset = 0.3f;
-
-            BunnyMonster monster = instance.AddComponent<BunnyMonster>();
-            monster.applyScaleOnAwake = false;   // 크기는 AjummaDisguise.monsterScale 로 변신하면서 키운다
-            monster.monsterScale = 1f;
-            monster.walkSpeed = WalkSpeed;
-            monster.runSpeed = RunSpeed;
-            monster.enabled = false;             // 사람인 동안은 꺼 둔다
-
-            LWMonster hook = instance.AddComponent<LWMonster>();   // 잡으면 잡힘 컷신 → 게임 오버, 숨기 상태 전달
-            hook.assignMonsterLayer = false;                       // 레이어는 변신할 때 AjummaDisguise 가 Monster 로 바꾼다 (그 전엔 무전기에 안 잡힘)
-
-            AjummaDisguise disguise = instance.AddComponent<AjummaDisguise>();
-            disguise.monster = monster;
-            disguise.meshes = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            disguise.transformShapes = TransformShapes;
-            disguise.dropOnTransform = FindAll(instance.transform, "HeldTray", "HeldSample");
-            disguise.hideMidTransform = FindAll(instance.transform, "MouthGuard");
-
-            CaughtCutsceneModel cutscene = instance.AddComponent<CaughtCutsceneModel>();
-            cutscene.cutscenePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(caughtPath);
-
-            PrefabUtility.SaveAsPrefabAsset(instance, path);
-            Object.DestroyImmediate(instance);
-            AssetDatabase.SaveAssets();
-            Debug.Log("[Ajumma] 프리팹 저장: " + path);
-            return path;
+            string p = TexPath(name);
+            if (p == null) return;
+            var ti = AssetImporter.GetAtPath(p) as TextureImporter;
+            if (ti == null) return;
+            bool dirty = false;
+            if (ti.textureType != type) { ti.textureType = type; dirty = true; }
+            if (type != TextureImporterType.NormalMap && ti.sRGBTexture != srgb) { ti.sRGBTexture = srgb; dirty = true; }
+            if (ti.maxTextureSize != maxSize) { ti.maxTextureSize = maxSize; dirty = true; }
+            if (ti.mipmapEnabled != mipmaps) { ti.mipmapEnabled = mipmaps; dirty = true; }
+            if (ti.filterMode != filter) { ti.filterMode = filter; dirty = true; }
+            if (dirty) ti.SaveAndReimport();
         }
 
-        static void SetupLods(GameObject instance)
+        static Material LoadOrCreate(string name, Shader shader)
         {
-            SkinnedMeshRenderer[] smrs = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            Renderer[] lod0 = smrs.Where(r => r.name.EndsWith("_LOD0")).Cast<Renderer>().ToArray();
-            Renderer[] lod1 = smrs.Where(r => r.name.EndsWith("_LOD1")).Cast<Renderer>().ToArray();
-            if (lod0.Length == 0 || lod1.Length == 0) { Debug.LogWarning("[Ajumma] _LOD0/_LOD1 메시를 못 찾아서 LOD Group 은 건너뜀"); return; }
-            // 들고 있는 소품(쟁반·꼬치·입 가리개)은 LOD 에 넣지 않는다. 변신하면 떨어져서 따로 굴러다니기 때문.
-            LODGroup group = instance.GetComponent<LODGroup>();
-            if (group == null) group = instance.AddComponent<LODGroup>();
-            group.fadeMode = LODFadeMode.None;
-            group.SetLODs(new[] { new LOD(Lod0ScreenHeight, lod0), new LOD(CullScreenHeight, lod1) });
-            group.RecalculateBounds();
-        }
-
-        // ------------------------------------------------------------------ helpers
-        static Material MakeMaterial(string root, string name, Texture2D albedo, Texture2D normal)
-        {
-            string folder = root + "/Materials";
-            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(root, "Materials");
-            string path = folder + "/" + name + ".mat";
-            RenderPipelineAsset rp = GraphicsSettings.currentRenderPipeline;
-            bool urp = rp != null && rp.GetType().Name.Contains("Universal");
-            Shader shader = urp ? Shader.Find("Universal Render Pipeline/Lit") : Shader.Find("Standard");
-
+            string path = MatDir + "/" + name + ".mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, path); }
             else mat.shader = shader;
+            return mat;
+        }
 
-            if (albedo != null)
+        // mask: R 금속성(0), G 오클루전, A 매끄러움.  smoothness: 마스크가 있으면 그 배율, 없으면 값 그대로.
+        static Material LitMaterial(string name, string albedo, string normal, string mask, float smoothness, bool doubleSided)
+        {
+            Shader shader; string pipeline;
+            PickShader(out shader, out pipeline);
+            Material mat = LoadOrCreate(name, shader);
+            Texture2D a = Tex(albedo), n = Tex(normal), m = Tex(mask);
+
+            if (pipeline == "hdrp")
             {
-                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", albedo);
-                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", albedo);
+                SetTexture(mat, "_BaseColorMap", a);
+                if (n != null && mat.HasProperty("_NormalMap")) { mat.SetTexture("_NormalMap", n); mat.EnableKeyword("_NORMALMAP"); mat.EnableKeyword("_NORMALMAP_TANGENT_SPACE"); }
+                if (m != null && mat.HasProperty("_MaskMap")) { mat.SetTexture("_MaskMap", m); mat.EnableKeyword("_MASKMAP"); }
+                SetFloat(mat, "_Metallic", 0f);
+                SetFloat(mat, "_Smoothness", smoothness);
+                if (doubleSided) { SetFloat(mat, "_DoubleSidedEnable", 1f); SetFloat(mat, "_CullMode", 0f); mat.EnableKeyword("_DOUBLESIDED_ON"); }
             }
-            if (normal != null && mat.HasProperty("_BumpMap"))
+            else
             {
-                mat.SetTexture("_BumpMap", normal);
-                mat.EnableKeyword("_NORMALMAP");
+                SetTexture(mat, "_BaseMap", a);
+                SetTexture(mat, "_MainTex", a);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+                if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+                if (n != null && mat.HasProperty("_BumpMap"))
+                {
+                    mat.SetTexture("_BumpMap", n);
+                    SetFloat(mat, "_BumpScale", 1f);
+                    mat.EnableKeyword("_NORMALMAP");
+                }
+                if (m != null && mat.HasProperty("_MetallicGlossMap"))
+                {
+                    mat.SetTexture("_MetallicGlossMap", m);                  // 매끄러움 = 알파
+                    mat.EnableKeyword(pipeline == "urp" ? "_METALLICSPECGLOSSMAP" : "_METALLICGLOSSMAP");
+                    SetFloat(mat, "_SmoothnessTextureChannel", 0f);
+                    SetFloat(mat, "_GlossMapScale", smoothness);
+                }
+                if (m != null && mat.HasProperty("_OcclusionMap"))
+                {
+                    mat.SetTexture("_OcclusionMap", m);                      // 오클루전 = G
+                    SetFloat(mat, "_OcclusionStrength", 1f);
+                    if (pipeline == "urp") mat.EnableKeyword("_OCCLUSIONMAP");
+                }
+                SetFloat(mat, "_Metallic", 0f);
+                SetFloat(mat, "_Smoothness", smoothness);
+                SetFloat(mat, "_Glossiness", smoothness);
+                if (doubleSided && pipeline == "urp") { SetFloat(mat, "_Cull", (float)CullMode.Off); mat.doubleSidedGI = true; }
             }
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.25f);
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.25f);
             EditorUtility.SetDirty(mat);
             return mat;
         }
 
-        static void ConfigureNormalMap(string path)
+        // 손에 든 소품(쟁반·만두·이쑤시개)은 단색, 투명 마스크는 반투명
+        static Material PropMaterial(string name)
         {
-            if (path == null) return;
-            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (ti != null && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; ti.SaveAndReimport(); }
-        }
-
-        static Texture2D LoadTexture(string path) { return path != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(path) : null; }
-
-        static GameObject[] FindAll(Transform root, params string[] names)
-        {
-            return names.Select(n => FindDeep(root, n)).Where(t => t != null).Select(t => t.gameObject).ToArray();
-        }
-
-        static Transform FindDeep(Transform root, string name)
-        {
-            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
-                if (t.name == name) return t;
-            return null;
-        }
-
-        static float MeasureHeight(GameObject model)
-        {
-            var tmp = (GameObject)PrefabUtility.InstantiatePrefab(model);
-            float h = 0f;
-            Renderer[] rends = tmp.GetComponentsInChildren<SkinnedMeshRenderer>();
-            if (rends.Length > 0)
+            Color c = name.Contains("Tray") ? new Color(0.92f, 0.92f, 0.90f) : name.Contains("Food") ? new Color(0.78f, 0.52f, 0.24f)
+                    : name.Contains("Pick") ? new Color(0.86f, 0.74f, 0.52f) : new Color(0.9f, 0.95f, 1f, 0.22f);
+            bool clear = name.Contains("Guard");
+            Shader shader; string pipeline;
+            PickShader(out shader, out pipeline);
+            Material mat = LoadOrCreate(name, shader);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
+            SetFloat(mat, "_Metallic", 0f);
+            SetFloat(mat, "_Glossiness", clear ? 0.95f : 0.4f);
+            SetFloat(mat, "_Smoothness", clear ? 0.95f : 0.4f);
+            if (clear)
             {
-                Bounds b = rends[0].bounds;
-                foreach (Renderer r in rends) b.Encapsulate(r.bounds);
-                h = b.size.y;
+                if (pipeline == "urp")
+                {
+                    SetFloat(mat, "_Surface", 1f); SetFloat(mat, "_Blend", 0f);
+                    mat.SetOverrideTag("RenderType", "Transparent");
+                    mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    SetFloat(mat, "_SrcBlend", (float)BlendMode.SrcAlpha);
+                    SetFloat(mat, "_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                    SetFloat(mat, "_ZWrite", 0f);
+                    SetFloat(mat, "_Cull", (float)CullMode.Off);
+                }
+                else if (pipeline != "hdrp")
+                {
+                    SetFloat(mat, "_Mode", 3f);
+                    mat.SetOverrideTag("RenderType", "Transparent");
+                    SetFloat(mat, "_SrcBlend", (float)BlendMode.One);
+                    SetFloat(mat, "_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                    SetFloat(mat, "_ZWrite", 0f);
+                    mat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+                }
+                mat.renderQueue = 3000;
             }
-            Object.DestroyImmediate(tmp);
-            return h;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
-        static string FindAsset(string name, string filter)
+        static void PickShader(out Shader shader, out string pipeline)
         {
-            foreach (string guid in AssetDatabase.FindAssets(name + " " + filter))
+            RenderPipelineAsset rp = GraphicsSettings.currentRenderPipeline;
+            string rpName = rp != null ? rp.GetType().Name : "";
+            shader = null;
+            pipeline = "builtin";
+            if (rpName.Contains("Universal")) { shader = Shader.Find("Universal Render Pipeline/Lit"); pipeline = "urp"; }
+            else if (rpName.Contains("HDRenderPipeline")) { shader = Shader.Find("HDRP/Lit"); pipeline = "hdrp"; }
+            if (shader == null) { shader = Shader.Find("Standard"); pipeline = "builtin"; }
+        }
+
+        static void SetTexture(Material mat, string prop, Texture tex)
+        {
+            if (tex != null && mat.HasProperty(prop)) mat.SetTexture(prop, tex);
+        }
+
+        static void SetFloat(Material mat, string prop, float value)
+        {
+            if (mat.HasProperty(prop)) mat.SetFloat(prop, value);
+        }
+
+        static void EnsureFolder(string parent, string name)
+        {
+            if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t)
             {
-                string p = AssetDatabase.GUIDToAssetPath(guid);
-                if (Path.GetFileNameWithoutExtension(p) == name) return p;
+                Transform r = FindDeep(c, name);
+                if (r != null) return r;
             }
             return null;
-        }
-
-        static string ParentFolder(string path) { return Path.GetDirectoryName(path).Replace('\\', '/'); }
-
-        static void Fail(string message)
-        {
-            Debug.LogError("[Ajumma] " + message);
-            EditorUtility.DisplayDialog(Title, message, "OK");
         }
     }
 }
