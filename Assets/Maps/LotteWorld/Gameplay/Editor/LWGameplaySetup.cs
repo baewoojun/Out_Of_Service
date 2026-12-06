@@ -4,7 +4,7 @@
 //                              + Tag Player + LWDeathJudge(물·추락·맵 밖 사망). 퓨즈 프리팹 LW_Fuse.prefab 도 만듦
 //   2 게임 놓기               Map3_LotteWorld 에 LW_Gameplay 를 새로 만듦 (다시 누르면 LW_Gameplay 만 지우고 새로):
 //                              플레이어(서쪽 성문 안 홀) / 게임 관리자(MarketGame + LWGame) / 퓨즈 3개 /
-//                              A11 지하 계단 탈출 셔터(LWEscapeGate) / 토끼 괴물 3마리(LWMonster)
+//                              A11 지하 계단 탈출 셔터(LWEscapeGate) / 토끼 괴물 1마리(어드벤처)·거북이 괴물 1마리(매직아일랜드) (LWMonster)
 //                              씬의 MainCamera·Flashlight(LotteWorldFlashlight)는 끔 (플레이어 것이 대신함)
 //                              매직아일랜드 호수·석호·아틀란티스 물에 WaterSurface (빠짐 판정용)
 //                              어드벤처 기구 4개에 탑승(RideSeats) 붙이기 (RidesParkSetup.AddSeats)
@@ -42,12 +42,11 @@ namespace LotteWorld.Gameplay.EditorTools
         const float WestGateYaw = 93.1f;
         // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 1·2 어드벤처(회전목마 남쪽, 해적선 북쪽), 3 매직아일랜드 남서쪽 정원
         static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-205.9f, 194.3f) };
-        // 괴물 자리 (x, z, 나타나는 퓨즈 수). 1 어드벤처 서쪽 처음부터, 2 매직아일랜드 가운데 퓨즈 1개부터, 3 탈출로 근처 퓨즈 3개부터
-        static readonly Vector3[] MonsterSpots = { new Vector3(-60f, 20f, 0), new Vector3(-150f, 240f, 1), new Vector3(60f, -20f, 3) };
-        // 거북이 괴물 자리 (x, z, 나타나는 퓨즈 수). 물가에 둔다: 1 매직아일랜드 호수 동쪽 처음부터, 2 어드벤처 후룸라이드 옆 퓨즈 2개부터
-        // → 퓨즈 0개: 토끼1(어드벤처)·거북이1(매직아일랜드) / 1개: 토끼2 / 2개: 거북이2 / 3개: 토끼3 순으로 늘어난다
+        // 괴물 자리 (x, z, 나타나는 퓨즈 수). 토끼는 어드벤처 서쪽에 한 마리, 처음부터 나온다
+        static readonly Vector3[] MonsterSpots = { new Vector3(-60f, 20f, 0) };
+        // 거북이 괴물 자리 (x, z, 나타나는 퓨즈 수). 매직아일랜드 호수 동쪽 물가에 한 마리, 처음부터 나온다
         const string TurtlePrefab = "Assets/OutOfService/Monsters/BunnyMonster/TurtleMonster.prefab";
-        static readonly Vector3[] TurtleSpots = { new Vector3(-72f, 262f, 0), new Vector3(-76f, -82f, 2) };
+        static readonly Vector3[] TurtleSpots = { new Vector3(-86f, 264f, 0) };
 
         // ------------------------------------------------------------------ 1
         [MenuItem(Menu + "1 플레이어·퓨즈 프리팹 만들기", false, 1)]
