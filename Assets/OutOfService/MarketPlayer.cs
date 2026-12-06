@@ -151,6 +151,22 @@ namespace OutOfService
             SetInspectLock(false);
         }
 
+        /// <summary>건전지를 주웠을 때: 플레이어 파트 인벤토리에 건전지 아이템으로 넣음 ([R] 로 교체).
+        /// 인벤토리가 가득 차면 false (줍지 않음). 인벤토리·건전지 아이템이 없는 예전 구성이면 바로 충전.</summary>
+        public bool StoreBattery()
+        {
+            var inv = GetComponentInParent<PlayerInventory>();
+            if (inv == null) inv = GetComponentInChildren<PlayerInventory>(true);
+            if (torch && torch.batteryItem && inv)
+            {
+                if (!inv.Add(torch.batteryItem, 1)) return false; // 가득 참 → "인벤토리가 가득 찼다."
+                HudMessage.Show("건전지를 주웠다.  [R] 손전등 건전지 교체");
+                return true;
+            }
+            Recharge(.6f);
+            return true;
+        }
+
         public void Recharge(float amount)
         {
             if (torch) torch.Battery.Recharge(amount);

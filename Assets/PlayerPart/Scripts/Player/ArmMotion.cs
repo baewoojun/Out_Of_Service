@@ -150,9 +150,10 @@ namespace OutOfService
             bool eating = _itemUser != null && _itemUser.IsUsing;
             bool both = sprint || hidden;
 
-            // 오른손: 고른 슬롯에 아이템이 있으면 들고 있음, 빈 슬롯이면 내림 (손전등 든 왼손만 남음)
+            // 오른손: 아이템을 들고 있을 때(또는 먹는 중·숨은 자세)만 화면에 보임.
+            //  빈손이면 걷기·달리기 중에도 화면 밖으로 내려 둠 → 화면엔 '무엇을 들고 있는지'만 보임
             bool rightHasItem = _held != null && _held.RightHolding;
-            float rTarget = (both || eating || rightHasItem || walkVisibleHand == WalkHand.Right) ? 1f : 0f;
+            float rTarget = (hidden || eating || rightHasItem) ? 1f : 0f;
             float lTarget = (both || walkVisibleHand == WalkHand.Left) ? 1f : 0f;
             _rRaise = Mathf.MoveTowards(_rRaise, rTarget, raiseSpeed * dt);
             _lRaise = Mathf.MoveTowards(_lRaise, lTarget, raiseSpeed * dt);

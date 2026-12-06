@@ -17,12 +17,19 @@ namespace OutOfService
         public ItemData batteryItem;
 
         [Header("배터리")]
-        [Tooltip("완충 시 켜둘 수 있는 시간(초)")] public float secondsPerBattery = 180f;
+        [HideInInspector] public float secondsPerBattery = 180f; // 예전 값 (씬 호환용, 안 씀 → batteryLifeSeconds 사용)
+        [Tooltip("완충 시 켜둘 수 있는 시간(초). 360 = 6분")] public float batteryLifeSeconds = 360f;
         [Range(0f, 1f)] public float startCharge = 1f;
         [Tooltip("건전지 1개당 충전량 (1 = 완충)")] public float rechargePerBattery = 1f;
 
         [Header("연출")]
-        public float maxIntensity = 2.5f;
+        [HideInInspector] public float maxIntensity = 2.5f; // 예전 값 (씬 호환용, 안 씀 → beamIntensity 사용)
+
+        [Header("빛 (밝기·범위·가시거리)")]
+        [Tooltip("완충일 때 밝기")] public float beamIntensity = 6.5f;
+        [Tooltip("빛이 닿는 최대 거리 (m)")] public float beamRange = 50f;
+        [Tooltip("빛이 퍼지는 원뿔 각도 (도)")] [Range(10f, 120f)] public float beamAngle = 70f;
+        [Tooltip("가운데 가장 밝은 부분의 각도 (도). 바깥쪽으로 갈수록 부드럽게 어두워짐")] [Range(1f, 120f)] public float beamInnerAngle = 38f;
         [Tooltip("이 이하로 떨어지면 깜빡임 시작")] [Range(0f, 1f)] public float flickerThreshold = 0.15f;
         public AudioSource audioSource;
         public AudioClip toggleClip;
@@ -44,8 +51,9 @@ namespace OutOfService
             _input = GetComponentInParent<PlayerInputReader>();
             _inventory = GetComponentInParent<PlayerInventory>();
             if (spotLight == null) spotLight = GetComponent<Light>();
+            ApplyBeamShape();
 
-            Battery = new BatteryModel(secondsPerBattery, startCharge);
+            Battery = new BatteryModel(batteryLifeSeconds, startCharge);
             Battery.ChargeChanged += c => onChargeChanged.Invoke(c);
             Battery.PowerChanged += on =>
             {
@@ -95,6 +103,15 @@ namespace OutOfService
             return true;
         }
 
+        /// <summary>범위·각도를 스크립트 값으로 맞춤 (씬·프리팹에 저장된 예전 값보다 우선)</summary>
+        private void ApplyBeamShape()
+        {
+            if (spotLight == null) return;
+            spotLight.range = beamRange;
+            spotLight.spotAngle = beamAngle;
+            spotLight.innerSpotAngle = Mathf.Min(beamInnerAngle, beamAngle);
+        }
+
         private void ApplyLight()
         {
             if (spotLight == null) return;
@@ -102,7 +119,7 @@ namespace OutOfService
             spotLight.enabled = on;
             if (!on) return;
 
-            float intensity = maxIntensity * Mathf.Lerp(0.4f, 1f, Battery.Charge);
+            float intensity = beamIntensity * Mathf.Lerp(0.4f, 1f, Battery.Charge);
             if (Battery.Charge < flickerThreshold)
             {
                 _flickerTimer -= Time.deltaTime;

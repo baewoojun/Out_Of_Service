@@ -3,7 +3,52 @@ guid: c49102d046171d54cbc93a60ccaa7937
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ajumma_Eyes
+    second: {fileID: 2100000, guid: 0526616ee4acf7a4d9ed925b530bc57c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ajumma_Hair
+    second: {fileID: 2100000, guid: 69186814e287aa4488be24b9e106113d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ajumma_Mouth
+    second: {fileID: 2100000, guid: f1035ef70c429da4e80b8d089d616d17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ajumma_Outfit
+    second: {fileID: 2100000, guid: 2d80bc860dcfef44786ab082e9569860, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ajumma_Skin
+    second: {fileID: 2100000, guid: 7bc87f0b63a4e5b4ab0979583290470b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Prop_Food
+    second: {fileID: 2100000, guid: 071280fd646b78e40bb90b10bab180d7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Prop_Guard
+    second: {fileID: 2100000, guid: 3796cb6bb10f6104f95d0e7718579f19, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Prop_Pick
+    second: {fileID: 2100000, guid: e435a3c87698dd3448ed9efd6b5715ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Prop_Tray
+    second: {fileID: 2100000, guid: 8797f3b7fcf660b4ba1948df17faf471, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -43,7 +88,7 @@ ModelImporter:
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -275,7 +320,7 @@ ModelImporter:
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -373,7 +418,7 @@ ModelImporter:
     tangentImportMode: 3
     normalCalculationMode: 4
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
-    blendShapeNormalImportMode: 1
+    blendShapeNormalImportMode: 2
     normalSmoothingSource: 0
     calculateBlendshapeNormalsDeltaFromImportedNormals: 0
   referencedClips: []
