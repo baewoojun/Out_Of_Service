@@ -23,11 +23,13 @@ namespace OutOfService
         [Tooltip("건전지 1개당 충전량 (1 = 완충)")] public float rechargePerBattery = 1f;
 
         [Header("연출")]
-        [HideInInspector] public float maxIntensity = 2.5f; // 예전 값 (씬 호환용, 안 씀 → beamIntensity 사용)
+        [HideInInspector] public float maxIntensity = 2.5f; // 예전 값 (씬 호환용, 안 씀 → lightBrightness 사용)
 
         [Header("빛 (밝기·범위·가시거리)")]
-        [Tooltip("완충일 때 밝기")] public float beamIntensity = 6.5f;
-        [Tooltip("빛이 닿는 최대 거리 (m)")] public float beamRange = 50f;
+        [HideInInspector] public float beamIntensity = 6.5f; // 예전 값 (씬 호환용, 안 씀 → lightBrightness 사용)
+        [HideInInspector] public float beamRange = 50f;      // 예전 값 (씬 호환용, 안 씀 → lightReach 사용)
+        [Tooltip("완충일 때 밝기 (URP 스폿라이트는 거리 제곱으로 약해지므로 큰 값이 필요)")] public float lightBrightness = 140f;
+        [Tooltip("빛이 닿는 최대 거리 (m)")] public float lightReach = 90f;
         [Tooltip("빛이 퍼지는 원뿔 각도 (도)")] [Range(10f, 120f)] public float beamAngle = 70f;
         [Tooltip("가운데 가장 밝은 부분의 각도 (도). 바깥쪽으로 갈수록 부드럽게 어두워짐")] [Range(1f, 120f)] public float beamInnerAngle = 38f;
         [Tooltip("이 이하로 떨어지면 깜빡임 시작")] [Range(0f, 1f)] public float flickerThreshold = 0.15f;
@@ -107,7 +109,7 @@ namespace OutOfService
         private void ApplyBeamShape()
         {
             if (spotLight == null) return;
-            spotLight.range = beamRange;
+            spotLight.range = lightReach;
             spotLight.spotAngle = beamAngle;
             spotLight.innerSpotAngle = Mathf.Min(beamInnerAngle, beamAngle);
         }
@@ -119,7 +121,7 @@ namespace OutOfService
             spotLight.enabled = on;
             if (!on) return;
 
-            float intensity = beamIntensity * Mathf.Lerp(0.4f, 1f, Battery.Charge);
+            float intensity = lightBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge);
             if (Battery.Charge < flickerThreshold)
             {
                 _flickerTimer -= Time.deltaTime;
