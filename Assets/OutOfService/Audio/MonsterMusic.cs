@@ -41,7 +41,7 @@ namespace OutOfService
         BunnyMonster[] monsters = new BunnyMonster[0];
         AjummaSampler[] ajummas = new AjummaSampler[0];
         MarketThreat[] threats = new MarketThreat[0];
-        readonly Dictionary<int, float> lastSeenChasing = new Dictionary<int, float>();
+        readonly Dictionary<EntityId, float> lastSeenChasing = new Dictionary<EntityId, float>();
         float nextScan, lastChaseTime = -999f;
         string currentKind = "";
 
@@ -169,7 +169,7 @@ namespace OutOfService
 
         void Chasing(Component monster, float now)
         {
-            int id = monster.gameObject.GetInstanceID();
+            EntityId id = monster.gameObject.GetEntityId();
             float last;
             bool fresh = !lastSeenChasing.TryGetValue(id, out last) || now - last > encounterCooldown;
             lastSeenChasing[id] = now;
