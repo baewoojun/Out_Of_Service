@@ -9,7 +9,7 @@
 |---|---|---|
 | `chase_mascot` | 토끼·거북이가 쫓는 동안 반복 | Danger on the doorstep (6.1초로 잘라 끊김 없이 반복되게 한 것) |
 | `encounter_mascot` | 토끼·거북이가 플레이어를 발견한 순간 한 번 | Aggressive monster roar |
-| `chase_ajumma` | 시식 아줌마가 변신을 시작할 때부터 쫓는 동안 반복 | 밝은 마트 곡을 6반음 낮춘 추격 BGM (30.5초) |
+| `chase_ajumma` | 시식 아줌마가 변신을 시작할 때부터 쫓는 동안 반복 | 마트 CM송 한 구간(8마디, 100BPM)을 한 옥타브 낮추고 역재생·판 튐·되감기·치지직을 넣은 추격 BGM (19.2초) |
 | `encounter_ajumma` | 시식 아줌마가 변신을 시작하는 순간 한 번 | Horror witch laugh |
 
 - 토끼와 거북이를 따로 주고 싶으면 `chase_bunny`, `chase_turtle`, `encounter_bunny`, `encounter_turtle` 을 넣으면 그쪽이 먼저 쓰여요.
@@ -24,6 +24,11 @@
 - 끄기: 씬이 열리기 전에 `MonsterMusic.Enabled = false`. 직접 틀기: `MonsterMusic.PlayEncounter("ajumma")`.
 
 ## 다시 만들기
-- 마트 추격 곡: `python -I Tools/MakeMartChaseBgm.py <출력 폴더>` (밝은 곡을 직접 만들어서 낮춤). 다른 곡으로 만들려면 `--src 곡.wav --bpm 빠르기`, 더 낮게는 `--semitones -8`.
+- 지금 들어 있는 마트 추격 곡은 이렇게 만들었어요 (원곡 구간은 저장소에 없음):
+  `python -I Tools/PrepareMonsterBgm.py cut 원곡.wav loop.wav --start 0.785 --seconds 19.2`
+  `python -I Tools/MakeMartChaseBgm.py out --src loop.wav --bpm 100 --semitones -12 --thick 1 --drums 0.7 --glitch 2`
+  `python -I Tools/PrepareMonsterBgm.py level out/mart_bgm_chase.wav chase_ajumma.wav --lufs -18`
+- `--src` 없이 돌리면 스크립트가 직접 지은 밝은 마트 곡으로 만들어요. 그 판은 `Source/chase_ajumma_original_tune.ogg` 에 있어요 (남의 곡이 들어가지 않은 판. 공개 빌드에서 곡 권리가 문제가 되면 이걸 `Resources/MonsterBgm/chase_ajumma.ogg` 로 되돌리면 돼요).
+- 옵션: `--semitones` 내릴 반음, `--thick 1` 굵은 목소리, `--drums` 추격 북 크기, `--glitch 0|1|2` 고장 효과.
 - 받은 파일 다듬기: `python -I Tools/PrepareMonsterBgm.py loop|shot|level <입력.wav> <출력.wav>` (반복 자르기 / 앞 무음 자르기 / 크기 맞추기).
-- `Source/` 에는 원본(받은 mp3 3개)과 마트 곡의 밝은 판·낮춘 판·테이프 멈춤이 있어요. 게임에서는 쓰지 않아요.
+- `Source/` 에는 원본(받은 mp3 3개)과 직접 지은 마트 곡의 밝은 판·낮춘 판·추격 판·테이프 멈춤이 있어요. 게임에서는 쓰지 않아요.
