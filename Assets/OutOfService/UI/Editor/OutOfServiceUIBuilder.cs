@@ -123,11 +123,11 @@ namespace OutOfService.EditorTools
             Place(edge, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(3, 0));
             Image(edge, Blood);
 
-            TopLeft(Text("Eyebrow", side.transform, "OUT OF SERVICE", 20, Muted, spacing: 40), 100, 150, 460, 30);
-            TopLeft(Text("Heading", side.transform, "일시정지", 66, Ink, FontStyles.Bold, spacing: 6), 100, 186, 460, 86);
-            var objective = TopLeft(Text("Objective", side.transform, "목표  ·  전원 퓨즈를 찾는다  (0/3)", 22, Warm), 100, 290, 460, 34);
+            // 제목은 '일시정지' 대신 게임 이름을 두 줄로 쓴다 (타이틀 화면 간판과 같은 줄바꿈).
+            TopLeft(Text("Heading", side.transform, "OUT OF\nSERVICE", 66, Ink, FontStyles.Bold, spacing: 6), 100, 150, 460, 170);
+            var objective = TopLeft(Text("Objective", side.transform, "목표  ·  전원 퓨즈를 찾는다  (0/3)", 22, Warm), 100, 340, 460, 34);
 
-            var list = VerticalList("Buttons", side.transform, 100, 380, 440);
+            var list = VerticalList("Buttons", side.transform, 100, 420, 440);
             var resume = MenuItem(list, "Resume", "계속하기", out _);
             var settings = MenuItem(list, "Settings", "설정", out _);
             var restart = MenuItem(list, "Restart", "처음부터 다시", out _);

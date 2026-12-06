@@ -509,7 +509,7 @@ namespace OutOfService.UI
         private void BuildStatus(RectTransform hud)
         {
             Vector2 bl = Vector2.zero;
-            var status = Rect("Status", hud, bl, bl, bl, new Vector2(56f, 52f), new Vector2(260f, 90f));
+            var status = Rect("Status", hud, bl, bl, bl, new Vector2(56f, 52f), new Vector2(260f, 114f));
 
             // 손전등: 배터리 모양 + %
             var light = Rect("Flashlight", status, bl, bl, bl, Vector2.zero, new Vector2(260f, 30f));
@@ -527,8 +527,8 @@ namespace OutOfService.UI
             bt.anchorMin = bt.anchorMax = new Vector2(0f, 0.5f); bt.pivot = new Vector2(0f, 0.5f);
             bt.anchoredPosition = new Vector2(54f, 0f); bt.sizeDelta = new Vector2(100f, 30f);
 
-            // 스태미나: 얇은 막대 (가득 차면 숨김)
-            var st = Rect("Stamina", status, bl, bl, bl, new Vector2(0f, 42f), new Vector2(220f, 36f));
+            // 스태미나: 얇은 막대 (가득 차면 숨김). 배터리 줄(높이 30)과 겹쳐 보이지 않게 36 띄움
+            var st = Rect("Stamina", status, bl, bl, bl, new Vector2(0f, 66f), new Vector2(220f, 36f));
             _staminaGroup = st.gameObject.AddComponent<CanvasGroup>();
             _staminaGroup.alpha = 0f;
             _staminaLabel = Label(st, "스태미나", 15, dimColor, TextAnchor.LowerLeft);
