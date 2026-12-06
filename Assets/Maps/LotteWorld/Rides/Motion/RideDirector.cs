@@ -101,6 +101,23 @@ namespace LotteWorld.Rides
             if (Activated != null) Activated();
         }
 
+        /// <summary>놀이기구 하나만 켬 (퀴즈 미션). key = 기구 루트 이름의 일부 (예: "Carousel_A13"). 켠 부품 수를 돌려줌.
+        /// 조명 연출(ParkPowerOn)은 ActivateAll 때만 켜지므로 마지막 기구를 켠 뒤 ActivateAll 을 부를 것.</summary>
+        public static int ActivateRide(string key)
+        {
+            int n = 0;
+            foreach (var m in motors.ToArray()) if (m && Under(m.transform, key)) { m.Activate(); n++; }
+            foreach (var f in flumes.ToArray()) if (f && Under(f.transform, key)) { f.Activate(); n++; }
+            Debug.Log(string.Format("[Rides] {0} 켜짐: 부품 {1}개", key, n));
+            return n;
+        }
+
+        static bool Under(Transform t, string key)
+        {
+            for (; t != null; t = t.parent) if (t.name.Contains(key)) return true;
+            return false;
+        }
+
         /// <summary>테스트용: 전부 멈추고 처음 자세로</summary>
         public static void ResetAll()
         {

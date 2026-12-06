@@ -4,7 +4,9 @@
 //                              + Tag Player + LWDeathJudge(물·추락·맵 밖 사망). 퓨즈 프리팹 LW_Fuse.prefab 도 만듦
 //   2 게임 놓기               Map3_LotteWorld 에 LW_Gameplay 를 새로 만듦 (다시 누르면 LW_Gameplay 만 지우고 새로):
 //                              플레이어(서쪽 성문 안 홀) / 게임 관리자(MarketGame + LWGame) / 퓨즈 3개 /
-//                              A11 지하 계단 탈출 셔터(LWEscapeGate) / 토끼 괴물 1마리(어드벤처)·거북이 괴물 1마리(매직아일랜드) (LWMonster)
+//                              A11 지하 계단 탈출 셔터(LWEscapeGate) / 토끼 괴물 1마리·거북이 괴물 1마리, 둘 다 어드벤처 (LWMonster)
+//                              퀴즈 미션(LWRideMission): 스폰 앞 게시판 둘 (퓨즈 안내도 LWFuseBoard, 퀴즈 LWQuizBoard). 기구는 퀴즈 순서대로 앞에서 R.
+//                              퓨즈를 다 모은 뒤 기구 앞에서 R → AI 퀴즈 → 다 맞히면 그 기구 가동 (순서 상관없음)
 //                              씬의 MainCamera·Flashlight(LotteWorldFlashlight)는 끔 (플레이어 것이 대신함)
 //                              매직아일랜드 호수·석호·아틀란티스 물에 WaterSurface (빠짐 판정용)
 //                              어드벤처 기구 4개에 탑승(RideSeats) 붙이기 (RidesParkSetup.AddSeats)
@@ -40,13 +42,13 @@ namespace LotteWorld.Gameplay.EditorTools
         // 시작 자리: 서쪽 성(Bld_NWCastleHalls) 가운데 홀, 큰 양문 4.5 m 안쪽 (x, z). 문(동쪽, 공원 안)을 봄. 문은 LWStartGate 가 엶
         static readonly Vector2 WestGateSpawn = new Vector2(-174.6f, -6.3f);
         const float WestGateYaw = 93.1f;
-        // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 1·2 어드벤처(회전목마 남쪽, 해적선 북쪽), 3 매직아일랜드 남서쪽 정원
-        static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-205.9f, 194.3f) };
+        // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 셋 다 어드벤처: 1 회전목마 남쪽(동), 2 해적선 북쪽(서), 3 후룸라이드 옆(가운데 남쪽)
+        static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-64f, -70f) };
         // 괴물 자리 (x, z, 나타나는 퓨즈 수). 토끼는 어드벤처 서쪽에 한 마리, 처음부터 나온다
         static readonly Vector3[] MonsterSpots = { new Vector3(-60f, 20f, 0) };
-        // 거북이 괴물 자리 (x, z, 나타나는 퓨즈 수). 매직아일랜드 호수 동쪽 물가에 한 마리, 처음부터 나온다
+        // 거북이 괴물 자리 (x, z, 나타나는 퓨즈 수). 어드벤처 동쪽(탈출로 근처)에 한 마리, 처음부터 나온다
         const string TurtlePrefab = "Assets/OutOfService/Monsters/BunnyMonster/TurtleMonster.prefab";
-        static readonly Vector3[] TurtleSpots = { new Vector3(-86f, 264f, 0) };
+        static readonly Vector3[] TurtleSpots = { new Vector3(60f, -20f, 0) };
 
         // ------------------------------------------------------------------ 1
         [MenuItem(Menu + "1 플레이어·퓨즈 프리팹 만들기", false, 1)]
@@ -199,6 +201,9 @@ namespace LotteWorld.Gameplay.EditorTools
                 log.Add(f.name + " " + f.transform.position.ToString("0.0"));
             }
 
+            // 퀴즈 미션(놀이기구 순서 가동) + 스폰 게시판(퓨즈 안내도)
+            LWRideMissionBuilder.Build(root.transform, gameGo, lw.escapeGate, spawnGo.transform, log);
+
             // 괴물
             var bunnyPf = AssetDatabase.LoadAssetAtPath<GameObject>(BunnyPrefab);
             if (bunnyPf)
@@ -306,9 +311,32 @@ namespace LotteWorld.Gameplay.EditorTools
             return gate;
         }
 
+        // ------------------------------------------------------------------ 퀴즈 미션·게시판
+        [MenuItem(Menu + "2b 퀴즈 미션·게시판만 놓기", false, 3)]
+        public static void PlaceRideMission()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogWarning("[LW Gameplay] 플레이 중에는 못 함"); return; }
+            var scene = SceneManager.GetSceneByName(LotteScene);
+            var root = scene.isLoaded ? scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName) : null;
+            var game = root ? root.GetComponentInChildren<LWGame>(true) : null;
+            var spawn = root ? root.transform.Find("Spawn_WestGate") : null;
+            if (game == null || spawn == null) { Debug.LogError("[LW Gameplay] " + RootName + " 가 없음 → 먼저 2 게임 놓기"); return; }
+            Undo.IncrementCurrentGroup(); int grp = Undo.GetCurrentGroup();
+            var oldMission = game.GetComponent<LWRideMission>(); if (oldMission) Undo.DestroyObjectImmediate(oldMission);
+            foreach (var name in new[] { "RideConsoles", "FuseBoard", "QuizBoard" })   // RideConsoles: 예전 조작반이 남아 있으면 지움
+            { var t = root.transform.Find(name); if (t) Undo.DestroyObjectImmediate(t.gameObject); }
+            int before = root.transform.childCount;
+            var log = new List<string>();
+            LWRideMissionBuilder.Build(root.transform, game.gameObject, game.escapeGate, spawn, log);
+            for (int i = before; i < root.transform.childCount; i++) Undo.RegisterCreatedObjectUndo(root.transform.GetChild(i).gameObject, "LW ride mission");
+            Undo.CollapseUndoOperations(grp);
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log("[LW Gameplay] 퀴즈 미션 놓기:\n  " + string.Join("\n  ", log) + "\n씬 저장은 직접 (Ctrl+S)");
+        }
+
         // ------------------------------------------------------------------ 3
         // 빌드에서도 마트 → 롯데월드로 넘어가게 롯데월드 실내·야외 씬을 빌드 목록에 넣음 (있으면 그대로)
-        [MenuItem(Menu + "3 빌드 목록에 롯데월드 넣기", false, 3)]
+        [MenuItem(Menu + "3 빌드 목록에 롯데월드 넣기", false, 4)]
         public static void AddToBuild()
         {
             var list = EditorBuildSettings.scenes.ToList();
