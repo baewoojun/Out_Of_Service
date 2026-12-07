@@ -97,6 +97,7 @@ namespace OutOfService
 
         void OnGUI()
         {
+            if (GameFlow.IsLoading || !MarketRenderPreparation.IsReady) return;
             if (!showHud)
             {
                 if (bloodVignette != null && (damageFlash > 0f || damageStacks > 0))

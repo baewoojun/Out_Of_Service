@@ -45,7 +45,7 @@ namespace OutOfService
 
         [Header("점프")]
         [Tooltip("점프 높이 (m)")] public float jumpHeight = 0.9f;
-        [Tooltip("점프 한 번에 드는 스태미나")] public float jumpStaminaCost = 12f;
+        [HideInInspector] public float jumpStaminaCost = 0f; // 안 씀: 점프는 스태미나를 쓰지 않음
         [Tooltip("공중에서 방향을 바꿀 수 있는 정도 (0 = 못 바꿈, 1 = 땅과 같음)")] [Range(0f, 1f)] public float airControl = 0.3f;
         [Tooltip("발판에서 떨어진 직후에도 점프가 되는 시간 (초)")] public float coyoteTime = 0.12f;
         [Tooltip("착지 직전에 눌러도 점프가 되는 시간 (초)")] public float jumpBuffer = 0.15f;
@@ -71,9 +71,15 @@ namespace OutOfService
         public float walkNoiseRadius = 4f;
         public float sprintNoiseRadius = 12f;
         public float crouchNoiseRadius = 0f;
-        public float walkStepInterval = 0.55f;
-        public float sprintStepInterval = 0.33f;
-        public float crouchStepInterval = 0.8f;
+        [HideInInspector] public float walkStepInterval = 0.55f;   // 예전 값 (씬 호환용, 안 씀 → walkStepTime)
+        [HideInInspector] public float sprintStepInterval = 0.33f; // 예전 값 (씬 호환용, 안 씀 → sprintStepTime)
+        [HideInInspector] public float crouchStepInterval = 0.8f;  // 예전 값 (씬 호환용, 안 씀 → crouchStepTime)
+        [Header("발소리 박자 (초마다 한 걸음)")]
+        [Tooltip("걸을 때 발소리 간격 (초)")] public float walkStepTime = 0.75f;
+        [Tooltip("달릴 때 발소리 간격 (초)")] public float sprintStepTime = 0.48f;
+        [Tooltip("앉아서 걸을 때 발소리 간격 (초)")] public float crouchStepTime = 1.05f;
+        [Tooltip("켜면 몸 애니메이션의 발이 땅에 닿는 순간에 맞춰 발소리를 냄. 끄면(기본) 위 간격대로 일정하게")]
+        public bool footstepsFollowBody = false;
         public AudioSource footstepSource;
         public AudioClip[] footstepClips;
         [Tooltip("발소리 전체 크기 (0~1). 발소리 소리 파일이 비어 있으면 Resources/PlayerAudio/Footsteps 의 기본 발소리를 씀")]
@@ -323,12 +329,7 @@ namespace OutOfService
             bool canJump = _cc.enabled && !IsJumping && AirTime <= coyoteTime && !crouching && !IsMovementLocked && jumpHeight > 0f;
             if (!canJump) return;
             if (_cc.height < standHeight - 0.05f) return; // 앉았다 일어나는 중
-            if (_stamina != null && !_stamina.TrySpend(jumpStaminaCost))
-            {
-                _jumpBufferTimer = 0f;
-                HudMessage.Show("숨이 차서 뛸 수 없다...");
-                return;
-            }
+            // 점프는 스태미나를 쓰지 않음 (지쳐 있어도 점프 가능)
 
             _jumpBufferTimer = 0f;
             _verticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);
@@ -421,9 +422,9 @@ namespace OutOfService
             }
 
             float baseSpeed = State == MoveState.Sprint ? sprintSpeed : State == MoveState.Crouch ? crouchSpeed : walkSpeed;
-            float interval = State == MoveState.Sprint ? sprintStepInterval
-                : State == MoveState.Crouch ? crouchStepInterval
-                : walkStepInterval;
+            float interval = State == MoveState.Sprint ? sprintStepTime
+                : State == MoveState.Crouch ? crouchStepTime
+                : walkStepTime;
             // 실제 속도에 맞춘 보폭 박자: 막 출발할 때·뒷걸음질은 천천히 (보폭은 거의 같고 걸음이 느려짐)
             float speedRatio = Mathf.Clamp(_horizontalVelocity.magnitude / Mathf.Max(0.1f, baseSpeed), 0.55f, 1.15f);
             interval /= Mathf.Sqrt(speedRatio);
@@ -450,6 +451,7 @@ namespace OutOfService
         /// </summary>
         public void NotifyFootContact()
         {
+            if (!footstepsFollowBody) return; // 발소리는 애니메이션과 상관없이 정해진 간격대로
             float now = Time.time;
             if (now - _lastStepTime < 0.12f) return; // 두 발이 거의 동시에 닿는 경우 한 번만
             float interval = now - _lastStepTime;

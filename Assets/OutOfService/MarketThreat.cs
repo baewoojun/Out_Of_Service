@@ -37,6 +37,12 @@ namespace OutOfService
         [Tooltip("이 거리 안에서 숨으면 들킴")] public float catchHideDistance = 4.5f;
         [Tooltip("자체 순찰 반경(m)")] public float patrolRoamRadius = 18f;
 
+        [Header("숨으면 잠깐 뒤지다가 떠난다")]
+        [Tooltip("들키지 않고 숨었을 때 놓친 자리 주변을 뒤지는 시간(초)")] public float hiddenSearchSeconds = 8f;
+        [Tooltip("수색 중에도 은신처에서 이 거리(m) 안에는 서 있지 않는다")] public float hiddenStandOffDistance = 3f;
+        [Tooltip("떠날 때 은신처에서 최소 이만큼(m) 멀어진다")] public float hiddenLeaveDistance = 14f;
+        [Tooltip("떠난 뒤 이 시간(초) 동안 그 은신처 근처의 힌트·소음을 무시한다")] public float hiddenIgnoreSeconds = 30f;
+
         ThreatState state = ThreatState.Patrol;
         Vector3 start;
         float nextHit;
@@ -46,6 +52,8 @@ namespace OutOfService
         bool navMeshActive;
 
         readonly PatrolMemoryModel patrolMemory = new PatrolMemoryModel();
+        readonly HiddenSearchModel hiddenSearch = new HiddenSearchModel();
+        bool playerHiddenNow;
         readonly List<Vector3> patrolPoints = new List<Vector3>();
         readonly System.Random patrolRng = new System.Random();
         Vector3 currentPatrolTarget;
@@ -54,11 +62,11 @@ namespace OutOfService
         float reliefAvoidUntil = -99f;
 
         [Tooltip("켜면 숨은 플레이어는 절대 들키지 않고 공격도 받지 않는다 (눈앞에서 숨어도, 은신처 학습 검사도 없음)")] public bool hidingAlwaysWorks = true;
-        [Tooltip("플레이어가 숨었을 때 근처를 뒤지다 떠나기까지 (초)")] public float hiddenSearchSeconds = 5f;
         bool wasHidden, sawHide;
         Vector3 lastPlayerPos, lastKnown, searchCenter, searchPoint, repelTarget;
         float lastSeenAt = -99f, searchUntil, nextSearchPoint, waitUntil, gimmickUntil = -99f;
         float activeSearchRadius;
+        float hintUrgency = 1f;
         float avoidTurnSign = 1f;
         float stuckTimer;
         Vector3 stuckPos;
@@ -75,6 +83,7 @@ namespace OutOfService
             }
         }
         public bool IsChasing { get { return state == ThreatState.Chase; } }
+        internal event System.Action Attacked;
 
         // IObserverControlledMonster
         public Transform MonsterTransform { get { return transform; } }
@@ -149,9 +158,11 @@ namespace OutOfService
         public void ReceiveDirectorHint(DirectorHint hint)
         {
             if (state == ThreatState.Chase || state == ThreatState.Repelled) return;
+            if (hiddenSearch.ShouldIgnoreStimulus(Flat2D(hint.ApproxPosition), hint.SearchRadius, Time.time, playerHiddenNow)) return;
             if (!navMeshActive && Mathf.Abs(hint.ApproxPosition.y - transform.position.y) > floorTolerance + 1f) return;
 
             state = ThreatState.InvestigateHint;
+            hintUrgency = hint.Urgency;
             searchCenter = new Vector3(hint.ApproxPosition.x, transform.position.y, hint.ApproxPosition.z);
             searchPoint = searchCenter;
             activeSearchRadius = Mathf.Clamp(hint.SearchRadius, 5f, 16f);
@@ -220,6 +231,7 @@ namespace OutOfService
                 return;
             }
             if (state == ThreatState.Repelled) return;
+            if (hiddenSearch.ShouldIgnoreStimulus(Flat2D(pos), radius * 0.5f, Time.time, playerHiddenNow)) return;
 
             state = ThreatState.InvestigateNoise;
             searchCenter = new Vector3(pos.x, transform.position.y, pos.z);
@@ -239,6 +251,7 @@ namespace OutOfService
 
             navMeshActive = navAgent != null && navAgent.isActiveAndEnabled && navAgent.isOnNavMesh;
             bool hidden = hiding != null && hiding.IsHidden;
+            playerHiddenNow = hidden;
 
             Vector3 flatTarget = new Vector3(player.transform.position.x, transform.position.y, player.transform.position.z);
             float distance = FlatDistance(flatTarget);
@@ -249,12 +262,19 @@ namespace OutOfService
                 sawHide = !hidingAlwaysWorks && (state == ThreatState.Chase) && FlatDistance(lastPlayerPos) < catchHideDistance;
                 if (state == ThreatState.Chase && !sawHide)
                 {
+                    hiddenSearch.SearchSeconds = hiddenSearchSeconds;
+                    hiddenSearch.StandOffDistance = hiddenStandOffDistance * Mathf.Lerp(1f, EffectiveScale, 0.5f);
+                    hiddenSearch.LeaveDistance = hiddenLeaveDistance;
+                    hiddenSearch.IgnoreSeconds = hiddenIgnoreSeconds;
+                    hiddenSearch.Begin(Flat2D(player.transform.position), Time.time);
                     BeginSearch(lastPlayerPos);
-                    if (hidingAlwaysWorks) searchUntil = Time.time + hiddenSearchSeconds;   // 잠깐 뒤지다 떠남
+                    searchUntil = Time.time + hiddenSearchSeconds;
+                    searchPoint = KeepOutOfHideSpot(searchPoint);
                 }
             }
             if (!hidden)
             {
+                hiddenSearch.Cancel();
                 sawHide = false;
                 hideInspectTimer = 0f;
                 lastPlayerPos = flatTarget;
@@ -282,7 +302,7 @@ namespace OutOfService
             switch (state)
             {
                 case ThreatState.Chase:
-                    TickChase(player, flatTarget, distance, hidden, concealed, canSee);
+                    TickChase(player, flatTarget, distance, hidden, concealed, canSee, sameFloor);
                     break;
                 case ThreatState.Search:
                 case ThreatState.InvestigateHint:
@@ -304,12 +324,20 @@ namespace OutOfService
             }
         }
 
-        void TickChase(MarketPlayer player, Vector3 flatTarget, float distance, bool hidden, bool concealed, bool canSee)
+        void TickChase(MarketPlayer player, Vector3 flatTarget, float distance, bool hidden, bool concealed, bool canSee, bool sameFloor)
         {
-            if (!concealed && distance < EffectiveHitRange && Time.time >= nextHit)
+            if (!sameFloor)
+            {
+                BeginSearch(lastKnown);
+                return;
+            }
+
+            if (!concealed && distance < EffectiveHitRange && Time.time >= nextHit &&
+                (canSee || HasLos(player.transform)))
             {
                 nextHit = Time.time + 2f;
                 if (hidden && hiding != null) hiding.Exit();
+                Attacked?.Invoke();
                 player.TakeDamage(18f, transform);
                 MarketGame.Instance.Show("무언가가 바로 뒤에 있다!", 2f);
                 return;
@@ -374,8 +402,23 @@ namespace OutOfService
 
             if (Time.time >= searchUntil)
             {
+                bool leave = hiddenSearch.ShouldLeave(Time.time, hidden);
+                if (leave)
+                {
+                    // 숨은 플레이어를 두고 떠난다: 은신처 반대편을 순찰하고, 한동안 그 근처 힌트·소음을 무시한다
+                    hiddenSearch.Leave(Time.time);
+                    reliefAvoidPos = new Vector3(hiddenSearch.HidePosition.X, transform.position.y, hiddenSearch.HidePosition.Z);
+                    reliefAvoidUntil = Time.time + hiddenIgnoreSeconds;
+                }
                 state = ThreatState.Patrol;
                 PickNextPatrolPoint();
+                if (leave && !hiddenSearch.IsFarEnough(Flat2D(currentPatrolTarget)))
+                {
+                    PatrolMemoryModel.Point2D away = hiddenSearch.LeaveTarget(Flat2D(transform.position));
+                    currentPatrolTarget = new Vector3(away.X, transform.position.y, away.Z);
+                    currentPatrolIndex = -1;
+                    nextSearchPoint = Time.time + 20f;
+                }
                 return;
             }
 
@@ -389,12 +432,28 @@ namespace OutOfService
             {
                 waitUntil = Time.time + Random.Range(0.8f, 1.6f);
                 Vector2 r = Random.insideUnitCircle * activeSearchRadius;
-                searchPoint = searchCenter + new Vector3(r.x, 0f, r.y);
+                searchPoint = KeepOutOfHideSpot(searchCenter + new Vector3(r.x, 0f, r.y));
                 nextSearchPoint = waitUntil + 4.5f;
                 return;
             }
 
-            MoveToward(searchPoint, investigateSpeed);
+            // 관찰자의 목줄 힌트처럼 긴급도가 낮은 힌트는 순찰 걸음으로 천천히 다가온다
+            float speed = state == ThreatState.InvestigateHint
+                ? Mathf.Lerp(patrolSpeed, investigateSpeed, Mathf.InverseLerp(0.15f, 0.6f, hintUrgency))
+                : investigateSpeed;
+            MoveToward(searchPoint, speed);
+        }
+
+        Vector3 KeepOutOfHideSpot(Vector3 point)
+        {
+            if (!hiddenSearch.Active) return point;
+            PatrolMemoryModel.Point2D p = hiddenSearch.KeepOutOfHideSpot(Flat2D(point), Flat2D(transform.position));
+            return new Vector3(p.X, point.y, p.Z);
+        }
+
+        static PatrolMemoryModel.Point2D Flat2D(Vector3 v)
+        {
+            return new PatrolMemoryModel.Point2D(v.x, v.z);
         }
 
         void TickPatrol()

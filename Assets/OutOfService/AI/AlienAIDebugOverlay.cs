@@ -88,6 +88,12 @@ namespace OutOfService.AI
                 DrawBar(menace.Menace / 100f, menace.Phase == DirectorPhase.Relief
                     ? new Color(0.25f, 0.7f, 0.9f)
                     : (menace.Phase == DirectorPhase.Peak ? new Color(0.95f, 0.28f, 0.22f) : new Color(0.95f, 0.72f, 0.2f)));
+                if (menace.LeashIdleSeconds > 0f)
+                {
+                    GUILayout.Label(string.Format(
+                        "목줄: 압박 없음 {0:0}s / {1:0}s (괴물 {2:0}m 밖)",
+                        menace.TimeWithoutPressure, menace.EffectiveLeashIdleSeconds, menace.LeashDistance), _bodyStyle);
+                }
             }
 
             if (director.HasLastHint)

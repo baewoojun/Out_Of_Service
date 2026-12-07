@@ -26,90 +26,46 @@ namespace OutOfService
         static readonly Color Warm = new Color(0.82f, 0.73f, 0.50f);
         static readonly Color Blood = new Color(0.72f, 0.16f, 0.12f);
 
-        const float FadeIn = 0.35f, FadeOut = 0.6f, MainWeight = 2f;
-
-        public static bool Busy { get; private set; }
+        const float FadeOut = 0.6f;
 
         CanvasGroup group;
         RectTransform fill;
-        TMP_Text percent, typed;
+        TMP_Text percent, typed, speaker;
         string line = "";
-        float typeClock;
+        float typeClock, progress;
         int shownPercent = -1;
         readonly StringBuilder builder = new StringBuilder();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Busy = false;
-
-        // scene 을 열고(기존 씬은 닫힘) companions 를 그 위에 더 연다. 이미 로딩 중이면 무시한다.
-        public static void Run(string scene, string[] companions)
+        // GameFlow 와 MarketRenderPreparation 이 부른다. 만들자마자 지금 화면을 통째로 덮는다.
+        internal static LoadingScreen Create(string destination)
         {
-            if (Busy) return;
-            Busy = true;
-            var go = new GameObject("LoadingScreen");
-            DontDestroyOnLoad(go);
-            var screen = go.AddComponent<LoadingScreen>();
-            screen.Build(Path.GetFileNameWithoutExtension(scene));
-            screen.StartCoroutine(screen.Load(scene, companions));
+            var screen = new GameObject("LoadingScreen").AddComponent<LoadingScreen>();
+            screen.Build(Path.GetFileNameWithoutExtension(destination));
+            return screen;
         }
 
-        IEnumerator Load(string scene, string[] companions)
+        // 로딩률(0~1)과 지금 하는 일. 방송 문구가 없는 화면에서는 하는 일을 대신 보여 준다.
+        internal void SetProgress(float value, string message)
         {
-            // 지금 화면(타이틀의 검은 화면, 탈출 화면)을 먼저 덮는다.
-            // 덮는 동안은 프레임이 느려도 제 시간에 끝나게 실제 시간으로 잰다.
-            for (float t = 0f; t < FadeIn; t += Mathf.Min(Time.unscaledDeltaTime, 0.2f))
-            {
-                group.alpha = t / FadeIn;
-                Tick(0f);
-                yield return null;
-            }
-            group.alpha = 1f;
+            progress = Mathf.Clamp01(value);
+            if (line.Length == 0 && speaker && !string.IsNullOrEmpty(message)) speaker.text = "●  " + message;
+        }
 
-            // 씬들을 한꺼번에 걸어 두면 순서대로 열린다. 로딩률은 전부 합쳐서 하나로 계산한다.
-            var ops = new List<AsyncOperation>();
-            var weights = new List<float>();
-            ops.Add(GameFlow.LoadOneAsync(scene, LoadSceneMode.Single));
-            weights.Add(MainWeight);
-            if (companions != null)
-                foreach (string c in companions)
-                {
-                    ops.Add(GameFlow.LoadOneAsync(c, LoadSceneMode.Additive));
-                    weights.Add(1f);
-                }
-
-            float shown = 0f;
-            while (true)
-            {
-                float sum = 0f, total = 0f;
-                bool done = true;
-                for (int i = 0; i < ops.Count; i++)
-                {
-                    total += weights[i];
-                    if (ops[i] == null) { sum += weights[i]; continue; }   // 못 여는 씬: 오류는 이미 기록됨
-                    sum += weights[i] * (ops[i].isDone ? 1f : ops[i].progress);
-                    done &= ops[i].isDone;
-                }
-                // 숫자가 순간이동하지 않게 조금 따라가며 보여 준다. 다 열렸으면 100% 까지 채우고 끝낸다.
-                shown = Mathf.MoveTowards(shown, done ? 1f : sum / total, Step() * (done ? 3f : 1.5f));
-                Tick(shown);
-                if (done && shown >= 1f) break;
-                yield return null;
-            }
-
-            // 새 맵의 시작 연출(롯데월드 성문은 1.5초 뒤 움직임)을 가리지 않게 바로 걷는다.
+        // 다 열렸으면 100% 를 보여 주고 걷는다. 없애는 것은 부른 쪽이 한다.
+        internal IEnumerator Reveal()
+        {
+            progress = 1f;
             for (float t = 0f; t < FadeOut; t += Step())
             {
                 group.alpha = 1f - t / FadeOut;
-                Tick(1f);
                 yield return null;
             }
-            Busy = false;
-            Destroy(gameObject);
+            group.alpha = 0f;
         }
 
-        void OnDestroy()
+        void Update()
         {
-            Busy = false;
+            if (group) Tick(progress);
         }
 
         // 씬이 열리는 프레임은 길게 멈추므로, 그 한 프레임에 연출이 통째로 넘어가지 않게 막는다.
@@ -158,7 +114,7 @@ namespace OutOfService
             scaler.matchWidthOrHeight = 0.5f;
             gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             group = gameObject.AddComponent<CanvasGroup>();
-            group.alpha = 0f;
+            group.alpha = 1f;
 
             var zero = Vector2.zero;
             var one = Vector2.one;
@@ -187,7 +143,7 @@ namespace OutOfService
 
             var strip = Box("Strip", transform, new Color(0, 0, 0, 0.55f), zero, bottomRight, zero, zero, new Vector2(0, 154));
             var left = new Vector2(0, 0.5f);
-            var speaker = Label("Speaker", strip.transform, font, line.Length > 0 ? "●  매장 방송" : "●  불러오는 중", 24, Blood, left, left, left, new Vector2(96, 0), new Vector2(300, 44));
+            speaker = Label("Speaker", strip.transform, font, line.Length > 0 ? "●  매장 방송" : "●  불러오는 중", 24, Blood, left, left, left, new Vector2(96, 0), new Vector2(300, 44));
             speaker.fontStyle = FontStyles.Bold;
             speaker.characterSpacing = 6;
             speaker.alignment = TextAlignmentOptions.MidlineLeft;

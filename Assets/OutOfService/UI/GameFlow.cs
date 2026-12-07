@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -12,6 +13,10 @@ namespace OutOfService
         public const string TitleScene = "Title";
         public const string FirstLevelScene = "MarketPrototype_v7";
         public const string LotteWorldScene = "Map3_LotteWorld";
+        internal const string MagicIslandScene = "Map3_MagicIsland";
+
+        static LoadingScreen transition;
+        internal static bool IsLoading => transition;
 
         // 맵 순서: 이 맵에서 탈출하면 다음 맵으로 (없으면 마지막 맵 → 탈출 화면에서 끝)
         static readonly Dictionary<string, string> Next = new Dictionary<string, string>
@@ -22,7 +27,7 @@ namespace OutOfService
         // 같이 여는 씬: 롯데월드 실내(어드벤처)는 야외(매직아일랜드) 씬과 한 판이라 함께 연다
         static readonly Dictionary<string, string[]> Companions = new Dictionary<string, string[]>
         {
-            { LotteWorldScene, new[] { "Map3_MagicIsland" } },
+            { LotteWorldScene, new[] { MagicIslandScene } },
         };
 
         public static bool HasTitle => Application.CanStreamedLevelBeLoaded(TitleScene);
@@ -47,60 +52,98 @@ namespace OutOfService
 
         static void Load(string scene)
         {
-            Time.timeScale = 1f;
-            AudioListener.pause = false;
-            if (LoadingScreen.Busy) return;   // 이미 맵을 여는 중
-            if (MarketSettings.IsOpen) MarketSettings.Instance.Close();
+            if (IsLoading) return;
+            if (!CanLoad(scene))
+            {
+                Debug.LogError($"[GameFlow] Scene is unavailable: {scene}");
+                return;
+            }
+
             string name = Path.GetFileNameWithoutExtension(scene);
             Companions.TryGetValue(name, out var extra);
-
-            // 맵은 로딩 화면(로딩률 표시)을 띄우고 연다. 타이틀은 가볍고 스스로 밝아지므로 바로 연다.
-            if (name != TitleScene) { LoadingScreen.Run(scene, extra); return; }
-
-            LoadOne(scene, LoadSceneMode.Single);
             if (extra != null)
-                foreach (var c in extra) LoadOne(c, LoadSceneMode.Additive);
+                foreach (string companion in extra)
+                    if (!CanLoad(companion))
+                    {
+                        Debug.LogError($"[GameFlow] Companion scene is unavailable: {companion}");
+                        return;
+                    }
+
+            if (MarketSettings.IsOpen) MarketSettings.Instance.Close();
+            Time.timeScale = 0f;
+            AudioListener.pause = false;
+            transition = LoadingScreen.Create(name);
+            Object.DontDestroyOnLoad(transition.gameObject);
+            transition.StartCoroutine(LoadScenes(transition, scene, name == FirstLevelScene, extra));
         }
 
-        // 로딩 화면용: 진행 값을 읽을 수 있게 씬을 비동기로 연다.
-        internal static AsyncOperation LoadOneAsync(string scene, LoadSceneMode mode)
+        static IEnumerator LoadScenes(LoadingScreen screen, string main, bool prepareMarket, string[] companions)
         {
-#if UNITY_EDITOR
-            if (!Application.CanStreamedLevelBeLoaded(scene))
+            try
             {
-                string path = scene.EndsWith(".unity") ? scene : FindScenePath(scene);
-                if (!string.IsNullOrEmpty(path))
-                    return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(mode));
+                // Let the cover render before starting the first scene load.
+                yield return null;
+                int count = 1 + (companions?.Length ?? 0);
+                // On the market map, reserve the last part of the bar for render preparation.
+                float sceneShare = prepareMarket ? .8f : .99f;
+                for (int index = 0; index < count; index++)
+                {
+                    string scene = index == 0 ? main : companions[index - 1];
+                    var mode = index == 0 ? LoadSceneMode.Single : LoadSceneMode.Additive;
+                    string status = scene == MagicIslandScene ? "매직아일랜드 불러오는 중" : "구역 불러오는 중";
+                    var operation = LoadOne(scene, mode);
+                    if (operation == null) yield break;
+
+                    while (!operation.isDone)
+                    {
+                        float current = Mathf.Clamp01(operation.progress / .9f) * .99f;
+                        screen.SetProgress(sceneShare * (index + current) / count, status);
+                        yield return null;
+                    }
+                    screen.SetProgress(sceneShare * (index + 1) / count, status);
+                }
+
+                // Give the destination scene a frame to start before revealing it.
+                yield return null;
+                while (!MarketRenderPreparation.IsReady)
+                {
+                    screen.SetProgress(Mathf.Lerp(sceneShare, .99f, MarketRenderPreparation.Progress), MarketRenderPreparation.ProgressMessage);
+                    yield return null;
+                }
+                yield return screen.Reveal();
             }
-#endif
-            return SceneManager.LoadSceneAsync(scene, mode);
+            finally
+            {
+                Time.timeScale = 1f;
+                transition = null;
+                Object.Destroy(screen.gameObject);
+            }
         }
 
         static bool CanLoad(string scene)
         {
+            if (string.IsNullOrEmpty(scene)) return false;
             if (Application.CanStreamedLevelBeLoaded(scene)) return true;
 #if UNITY_EDITOR
-            return !string.IsNullOrEmpty(scene.EndsWith(".unity") ? scene : FindScenePath(scene));
+            return scene.EndsWith(".unity")
+                ? UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(scene) != null
+                : FindScenePath(scene) != null;
 #else
             return false;
 #endif
         }
 
-        static void LoadOne(string scene, LoadSceneMode mode)
+        static AsyncOperation LoadOne(string scene, LoadSceneMode mode)
         {
 #if UNITY_EDITOR
             // 빌드 목록에 없는 씬도 에디터 플레이 중에는 열 수 있게 한다.
             if (!Application.CanStreamedLevelBeLoaded(scene))
             {
                 string path = scene.EndsWith(".unity") ? scene : FindScenePath(scene);
-                if (!string.IsNullOrEmpty(path))
-                {
-                    UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(mode));
-                    return;
-                }
+                return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(mode));
             }
 #endif
-            SceneManager.LoadScene(scene, mode);
+            return SceneManager.LoadSceneAsync(scene, mode);
         }
 
 #if UNITY_EDITOR

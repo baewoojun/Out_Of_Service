@@ -112,6 +112,11 @@ namespace BunnyMonsterKit
             if (cc != null) { ccHeight = cc.height; ccRadius = cc.radius; ccCenter = cc.center; }
             humanLayer = gameObject.layer;
 
+            // 위(정수리 쪽)에서 오는 빛에 얼굴이 모자·머리 그림자로 시커멓게 묻히지 않도록 얼굴 보조광을 단다. 괴물이 되면 어두워진다.
+            var faceFill = GetComponent<OutOfService.FaceFillLight>();
+            if (faceFill == null) faceFill = gameObject.AddComponent<OutOfService.FaceFillLight>();
+            faceFill.isMonster = () => IsMonster;
+
             shapeIndex = new int[renderers.Length][];
             for (int r = 0; r < renderers.Length; r++)
             {
