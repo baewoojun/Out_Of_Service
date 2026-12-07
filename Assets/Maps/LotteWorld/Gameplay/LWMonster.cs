@@ -63,7 +63,11 @@ namespace LotteWorld.Gameplay
             var game = MarketGame.Instance; var player = MarketPlayer.Instance;
             if (game == null || player == null || game.failed || game.finished) return;
             if (player.Seated && !catchSeated) return;
-            if (hiding != null && hiding.IsHidden) hiding.Exit();   // 숨은 곳에서 끌려 나옴
+            if (hiding != null && hiding.IsHidden)
+            {
+                if (monster.hidingAlwaysWorks) return;   // 숨어 있으면 잡히지 않음
+                hiding.Exit();   // 숨은 곳에서 끌려 나옴
+            }
             game.LoseCaught(transform);
         }
     }

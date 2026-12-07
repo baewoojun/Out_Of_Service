@@ -53,6 +53,8 @@ namespace OutOfService
         Vector3 reliefAvoidPos;
         float reliefAvoidUntil = -99f;
 
+        [Tooltip("켜면 숨은 플레이어는 절대 들키지 않고 공격도 받지 않는다 (눈앞에서 숨어도, 은신처 학습 검사도 없음)")] public bool hidingAlwaysWorks = true;
+        [Tooltip("플레이어가 숨었을 때 근처를 뒤지다 떠나기까지 (초)")] public float hiddenSearchSeconds = 5f;
         bool wasHidden, sawHide;
         Vector3 lastPlayerPos, lastKnown, searchCenter, searchPoint, repelTarget;
         float lastSeenAt = -99f, searchUntil, nextSearchPoint, waitUntil, gimmickUntil = -99f;
@@ -244,10 +246,11 @@ namespace OutOfService
 
             if (hidden && !wasHidden)
             {
-                sawHide = (state == ThreatState.Chase) && FlatDistance(lastPlayerPos) < catchHideDistance;
+                sawHide = !hidingAlwaysWorks && (state == ThreatState.Chase) && FlatDistance(lastPlayerPos) < catchHideDistance;
                 if (state == ThreatState.Chase && !sawHide)
                 {
                     BeginSearch(lastPlayerPos);
+                    if (hidingAlwaysWorks) searchUntil = Time.time + hiddenSearchSeconds;   // 잠깐 뒤지다 떠남
                 }
             }
             if (!hidden)
@@ -345,7 +348,7 @@ namespace OutOfService
         void TickSearch(MarketPlayer player, bool hidden)
         {
             // 은신처 학습 검사
-            if (hidden && !sawHide && hiding != null && hiding.CurrentSpot != null && ObserverDirectorAI.Instance != null && ObserverDirectorAI.Instance.learningMemory != null)
+            if (!hidingAlwaysWorks && hidden && !sawHide && hiding != null && hiding.CurrentSpot != null && ObserverDirectorAI.Instance != null && ObserverDirectorAI.Instance.learningMemory != null)
             {
                 if (FlatDistance(player.transform.position) <= 4.0f)
                 {

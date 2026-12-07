@@ -85,7 +85,7 @@ namespace OutOfService
                 return;
             }
             if (keyboard == null) return;
-            if (!open && playing && keyboard.nKey.wasPressedThisFrame && MarketFusePuzzle.Instance &&
+            if (!open && playing && keyboard.nKey.wasPressedThisFrame && MarketFusePuzzle.CluesEnabled && MarketFusePuzzle.Instance &&
                 MarketRenderPreparation.IsReady && !MarketSettings.InputBlocked)
             {
                 CreateClueReader();

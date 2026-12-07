@@ -12,6 +12,10 @@ namespace OutOfService
         const string PreviousOrderKey = "market.fuse.clue-order.v1";
         static readonly string[] SitePrefixes = { "fac-", "cold-", "fit-" };
 
+        // 단서(이동 기록·검수 인수표·봉인 띠·매대 표지·N 키 수첩)를 뺐다. true 로 바꾸면 전부 되돌아온다.
+        // 원본 코드는 프로젝트의 ClueBackup 폴더에 있다.
+        internal static readonly bool CluesEnabled = false;
+
         internal enum Method { Records, Seals, ShelfTags }
 
         static readonly Method[][] Orders =
@@ -79,6 +83,7 @@ namespace OutOfService
         internal void Begin(State restored)
         {
             state = Valid(restored, sites) ? restored : NewShift();
+            if (!CluesEnabled) state.opened = (1 << Floors) - 1;   // 단서가 없으면 퓨즈를 처음부터 꺼내 놓는다
             if (panelStatus) panelStatus.enabled = state.installed;
             foreach (var storage in sites) if (storage.lid) storage.lid.localRotation = Quaternion.identity;
             for (int floor = 0; floor < fuses.Length; floor++)
@@ -96,19 +101,19 @@ namespace OutOfService
         {
             Method method = MethodFor(floor);
             var floorEvidence = evidence[floor];
-            floorEvidence.firstRecord.gameObject.SetActive(method == Method.Records);
-            floorEvidence.secondRecord.gameObject.SetActive(method == Method.Records);
-            floorEvidence.notice.SetActive(method != Method.Records);
+            floorEvidence.firstRecord.gameObject.SetActive(CluesEnabled && method == Method.Records);
+            floorEvidence.secondRecord.gameObject.SetActive(CluesEnabled && method == Method.Records);
+            floorEvidence.notice.SetActive(CluesEnabled && method != Method.Records);
             string proof = method == Method.Seals ? "온전한 띠 + 흰색 탭" : ShelfCode(floor, SiteIndex(chosen.id));
             floorEvidence.noticeCode.text = floorEvidence.noticeBackCode.text = proof;
             foreach (var site in sites)
             {
                 if (site.floor != floor) continue;
-                site.sealTag.SetActive(method == Method.Seals);
-                site.shelfTag.SetActive(method == Method.ShelfTags);
+                site.sealTag.SetActive(CluesEnabled && method == Method.Seals);
+                site.shelfTag.SetActive(CluesEnabled && method == Method.ShelfTags);
                 bool intact = site == chosen && (state.opened & (1 << floor)) == 0;
-                site.intactSeal.SetActive(intact);
-                site.cutSeal.SetActive(!intact);
+                site.intactSeal.SetActive(CluesEnabled && intact);
+                site.cutSeal.SetActive(CluesEnabled && !intact);
             }
         }
 
@@ -174,13 +179,13 @@ namespace OutOfService
         Site Chosen(int floor) => Array.Find(sites, site => site.id == state.choices[floor]);
 
         internal Method MethodFor(int floor) =>
-            state?.methods is { Length: Floors } ? state.methods[floor] : Method.Records;
+            CluesEnabled && state?.methods is { Length: Floors } ? state.methods[floor] : Method.Records;
         internal bool Seen(int floor, int document) => (state.notes & (1 << (floor * 2 + document))) != 0;
         internal string CurrentSite(int floor) => state.choices[floor];
 
         internal void Read(int floor, int document)
         {
-            if (state == null || MethodFor(floor) != Method.Records) return;
+            if (!CluesEnabled || state == null || MethodFor(floor) != Method.Records) return;
             state.notes |= 1 << (floor * 2 + document);
             PauseMenu.Instance?.ReadMarketClue(floor, document);
         }
@@ -246,7 +251,7 @@ namespace OutOfService
             Method method = MethodFor(site.floor);
             if (site != Chosen(site.floor))
             {
-                HudMessage.Show(method switch
+                HudMessage.Show(!CluesEnabled ? "비어 있다." : method switch
                 {
                     Method.Seals => "빈 상자다. 온전한 띠와 흰색 탭을 대조하자.",
                     Method.ShelfTags => "빈 상자다. 회수 구역 번호와 매대 번호를 대조하자.",
@@ -275,7 +280,7 @@ namespace OutOfService
             state.opened |= bit;
             OpenLid(site);
             site.intactSeal.SetActive(false);
-            site.cutSeal.SetActive(true);
+            site.cutSeal.SetActive(CluesEnabled);
             fuses[site.floor].gameObject.SetActive(true);
             PlayMechanism(position, "3");
             NoiseEvents.Emit(position, 2.8f, MarketPlayer.Instance?.gameObject);

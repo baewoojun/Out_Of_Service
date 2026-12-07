@@ -20,6 +20,9 @@ namespace LotteWorld.Gameplay
         [Tooltip("시작할 때 서쪽 성문이 열림 (LWStartGate)")] public bool openStartGate = true;
         [Tooltip("씬에 퀴즈 미션(LWRideMission)이 없으면 시작할 때 게시판과 함께 자동으로 놓음")] public bool autoBuildMission = true;
 
+        [Tooltip("켜면 놀이기구 퀴즈(LWRideMission)를 풀어야 탈출로가 열림. 끄면 퓨즈만 다 모으면 됨")] public bool useQuiz = false;
+        [TextArea] public string noQuizBoardMemo = "비상 전원 퓨즈 3개를 모두 모으면 놀이기구가 움직이고 지하 통로 셔터가 열린다.";
+
         LWRideMission mission;
 
         void Start()   // MarketGame.Awake 가 기본 문구를 띄운 뒤에 덮어씀
@@ -29,6 +32,7 @@ namespace LotteWorld.Gameplay
             game.fuseMessage = fuseMessage;
             mission = GetComponent<LWRideMission>() ?? FindAnyObjectByType<LWRideMission>();
             if (mission == null && autoBuildMission) mission = BuildMission();
+            if (!useQuiz) RemoveQuiz();
             game.allFusesMessage = mission ? mission.powerMessage : allFusesMessage;   // 퀴즈 미션이 있으면 퓨즈로는 기구 전원만 들어옴
             game.Show(startMessage, 8f);
             if (openStartGate && !FindAnyObjectByType<LWStartGate>()) gameObject.AddComponent<LWStartGate>();   // 서쪽 성문이 열리면서 시작
@@ -54,6 +58,15 @@ namespace LotteWorld.Gameplay
             LWRideMissionBuilder.Build(transform.parent ? transform.parent : transform, gameObject, escapeGate, spawn, log);
             Debug.Log("[LWGame] 퀴즈 미션을 자동으로 놓음:\n  " + string.Join("\n  ", log));
             return GetComponent<LWRideMission>();
+        }
+
+        // 퀴즈를 뺌: 미션과 퀴즈 게시판을 치우고 퓨즈 안내도만 남김. 퓨즈를 다 모으면 기구·탈출로가 바로 열림
+        void RemoveQuiz()
+        {
+            foreach (var m in FindObjectsByType<LWRideMission>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(m);
+            foreach (var b in FindObjectsByType<LWQuizBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None)) b.gameObject.SetActive(false);
+            foreach (var b in FindObjectsByType<LWFuseBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None)) b.memo = noQuizBoardMemo;
+            mission = null;
         }
 
         void OnEnable() { MarketGame.FuseCollected += OnFuse; }

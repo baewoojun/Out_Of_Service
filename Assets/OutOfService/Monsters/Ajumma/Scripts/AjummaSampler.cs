@@ -37,7 +37,7 @@ namespace BunnyMonsterKit
         public float noticeRange = 7f;
         public float offerRange = 2.6f;
         [Tooltip("권하는 중에 이보다 멀어지면 거절로 친다")] public float leaveRange = 4.2f;
-        [Tooltip("받은 뒤 다시 부르기까지 (초)")] public float acceptCooldown = 25f;
+        [Tooltip("받은 뒤 다시 부르기까지 (초)")] public float acceptCooldown = 10f;
 
         [Header("입력")]
         [Tooltip("받기. 게임의 상호작용(E, 조준해서 누르기)과 같이 동작한다")] public Key acceptKey = Key.E;
@@ -59,6 +59,8 @@ namespace BunnyMonsterKit
         public float cameraShake = 0.12f;
         [Tooltip("엎드려 기는 동안의 캡슐 (사람일 때 캡슐은 ResetToNormal 이 되돌린다)")]
         public float crawlHeight = 1.1f, crawlRadius = 0.5f, crawlCenterY = 0.56f;
+
+        [Tooltip("플레이어와 높이 차이가 이보다 크면 다른 층으로 보고 반응하지 않는다 (m)")] public float sameFloorHeight = 2.5f;
 
         public UnityEvent onAccepted = new UnityEvent();
         public UnityEvent onRefused = new UnityEvent();
@@ -173,6 +175,8 @@ namespace BunnyMonsterKit
             if (GameOver) { SetAnim(false, false); return; }
 
             float d = Vector3.Distance(Flat(player.position), Flat(transform.position));
+            // 다른 층(위·아래)에 있는 플레이어는 없는 것으로 본다 (평면 거리만 재면 위층에서 지나가도 반응함)
+            if (Mathf.Abs(player.position.y - transform.position.y) > sameFloorHeight) d = float.MaxValue;
             switch (CurrentPhase)
             {
                 case Phase.Waiting:
@@ -342,6 +346,7 @@ namespace BunnyMonsterKit
             MarketGame game = MarketGame.Instance; MarketPlayer mp = MarketPlayer.Instance;
             if (game == null || mp == null) { caught = true; onCaught.Invoke(); return; }      // 테스트 씬
             if (game.failed || game.finished || mp.Seated) return;
+            if (hiding != null && hiding.IsHidden && monster.hidingAlwaysWorks) return;   // 숨어 있으면 잡히지 않음
             caught = true;
             if (hiding != null && hiding.IsHidden) hiding.Exit();     // 숨은 곳에서 끌려 나옴
             monster.enabled = false;                                  // 컷신이 직접 움직인다

@@ -7,7 +7,7 @@ namespace OutOfService
     /// <summary>스태미나 컴포넌트. 실제 소모/회복은 PlayerController 가 Tick 으로 구동한다.</summary>
     public class PlayerStamina : MonoBehaviour
     {
-        [Tooltip("스태미나 총량")] public float staminaTotal = 150f;
+        [Tooltip("스태미나 총량")] public float staminaTotal = 300f;
         [Tooltip("달릴 때 초당 소모량 (150 ÷ 10 = 끝까지 15초 달림)")] public float sprintDrainPerSecond = 10f;
         [HideInInspector] public float maxStamina = 100f;     // 예전 값 (씬 호환용). 실행 때 staminaTotal 로 바뀜
         [HideInInspector] public float drainPerSecond = 20f;  // 예전 값 (씬 호환용). 실행 때 sprintDrainPerSecond 로 바뀜

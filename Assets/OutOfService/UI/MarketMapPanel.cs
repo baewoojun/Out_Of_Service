@@ -62,7 +62,7 @@ namespace OutOfService
             playerDot.localRotation = Quaternion.Euler(0, 0, 45);
 
             Place(Label(sheet, "퓨즈 탐색", 33, Ink, TextAlignmentOptions.MidlineLeft).rectTransform, 837, 174, 325, 47);
-            var guidance = Label(sheet, "표시된 구역에서 현장 단서를 확인하세요.", 24, Muted, TextAlignmentOptions.TopLeft);
+            var guidance = Label(sheet, "표시된 구역의 보관함을 확인하세요.", 24, Muted, TextAlignmentOptions.TopLeft);
             Place(guidance.rectTransform, 837, 238, 335, 104);
             Legend(sheet, "탐색 구역", Amber, 482);
             Legend(sheet, "내 위치", Current, 531);

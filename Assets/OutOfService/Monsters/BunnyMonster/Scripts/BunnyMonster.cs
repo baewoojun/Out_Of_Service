@@ -101,6 +101,8 @@ namespace BunnyMonsterKit
         [Tooltip("If it saw the target this many seconds before it hid (and was this close), hiding fails and it still attacks")]
         public float catchHideSightSeconds = 0.7f;
         public float catchHideRange = 8f;
+        [Tooltip("켜면 숨은 플레이어는 절대 들키지 않고 공격도 받지 않는다 (눈앞에서 숨어도, 은신처 학습 검사도 없음)")] public bool hidingAlwaysWorks = true;
+        [Tooltip("플레이어가 숨었을 때 근처를 뒤지다 떠나기까지 (초)")] public float hiddenSearchSeconds = 5f;
         [Tooltip("How long it searches around the last place it saw the target before giving up")]
         public float searchSeconds = 12f;
         public float searchRadius = 7.5f;
@@ -550,12 +552,12 @@ namespace BunnyMonsterKit
             // 1. 숨기 진입 판정: 바로 눈앞에서 숨으면 들켜서 계속 추격
             if (targetHidden && !prevHidden)
             {
-                sawHide = (state == MonsterAIState.Chase)
+                sawHide = !hidingAlwaysWorks && (state == MonsterAIState.Chase)
                     && (Time.time - lastSeenAt <= catchHideSightSeconds)
                     && (FlatDistance(lastKnown) <= catchHideRange);
                 if (state == MonsterAIState.Chase && !sawHide)
                 {
-                    BeginSearch(lastKnown, searchRadius, searchSeconds);
+                    BeginSearch(lastKnown, searchRadius, hidingAlwaysWorks ? hiddenSearchSeconds : searchSeconds);
                 }
             }
             if (!targetHidden)
@@ -732,7 +734,7 @@ namespace BunnyMonsterKit
 
         bool TryAdaptiveHideSpotCheck()
         {
-            if (!enableHideSpotLearningCheck || !targetHidden || sawHide || target == null) return false;
+            if (hidingAlwaysWorks || !enableHideSpotLearningCheck || !targetHidden || sawHide || target == null) return false;
             if (string.IsNullOrEmpty(targetHideSpotName)) return false;
             if (ObserverDirectorAI.Instance == null || ObserverDirectorAI.Instance.learningMemory == null) return false;
 
