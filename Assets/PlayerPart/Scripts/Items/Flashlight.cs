@@ -42,6 +42,9 @@ namespace OutOfService
         public float closeDimDistance = 4f;
         [Tooltip("코앞을 비출 때 남기는 최소 밝기 비율")]
         [Range(0.02f, 1f)] public float closeDimMinFactor = 0.12f;
+        /// <summary>맵 전체가 밝아졌을 때(롯데월드 전원 복구) 손전등이 화면을 하얗게 태우지 않게 줄이는 배율. 1 = 그대로</summary>
+        public static float SceneDim = 1f;
+
         public AudioSource audioSource;
         public AudioClip toggleClip;
         public AudioClip reloadClip;
@@ -63,6 +66,7 @@ namespace OutOfService
 
         private void Awake()
         {
+            SceneDim = 1f;
             _input = GetComponentInParent<PlayerInputReader>();
             _inventory = GetComponentInParent<PlayerInventory>();
             if (spotLight == null) spotLight = GetComponent<Light>();
@@ -164,7 +168,7 @@ namespace OutOfService
             spotLight.enabled = on;
             if (!on) return;
 
-            float intensity = lightBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge) * CloseDimFactor();
+            float intensity = lightBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge) * CloseDimFactor() * SceneDim;
             if (Battery.Charge < flickerThreshold)
             {
                 _flickerTimer -= Time.deltaTime;

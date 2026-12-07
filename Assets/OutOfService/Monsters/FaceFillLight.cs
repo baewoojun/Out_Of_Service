@@ -17,7 +17,8 @@ namespace OutOfService
         [Tooltip("빛이 닿는 거리(m). 짧을수록 주변은 그대로")] public float range = 1.1f;
         public Color color = new Color(1f, 0.93f, 0.86f);
         [Tooltip("머리 뼈 기준 위치(m): x 오른쪽, y 위, z 캐릭터 정면")] public Vector3 offset = new Vector3(0f, -0.04f, 0.42f);
-        [Tooltip("괴물이 되면 남길 밝기 비율")] [Range(0f, 1f)] public float monsterIntensityFactor = 0.3f;
+        [Tooltip("괴물이 되면 남길 밝기 비율")] [Range(0f, 1f)] public float monsterIntensityFactor = 1.6f;
+        [Tooltip("괴물이 되면 빛이 닿는 거리 배율 (엎드려 기는 몸·팔다리까지 닿게)")] public float monsterRangeFactor = 2.4f;
         [Tooltip("사람 ↔ 괴물 밝기 전환 시간(초)")] public float fadeSeconds = 2f;
 
         /// <summary>괴물 모습인지 알려 주는 함수 (붙이는 쪽이 넣는다). 비어 있으면 사람 모습으로 본다.</summary>
@@ -53,7 +54,7 @@ namespace OutOfService
 
             Vector3 basePos = head != null ? head.position : transform.position + Vector3.up * (1.5f * scale);
             fill.transform.position = basePos + transform.rotation * (offset * scale);
-            fill.range = range * scale;
+            fill.range = range * scale * (monster ? Mathf.Lerp(1f, monsterRangeFactor, Mathf.InverseLerp(1f, monsterIntensityFactor, factor)) : 1f);
             fill.color = color;
             fill.intensity = intensity * factor;
             fill.enabled = factor > 0.01f && intensity > 0f;

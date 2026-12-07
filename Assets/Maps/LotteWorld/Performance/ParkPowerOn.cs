@@ -38,6 +38,8 @@ namespace LotteWorld.Performance
         [Tooltip("대비")] public float poweredContrast = 10f;
         [Tooltip("채도")] public float poweredSaturation = -15f;
         [Tooltip("화면 가장자리 어둡기")] public float poweredVignette = 0.25f;
+        [Tooltip("다 켜졌을 때 손전등 밝기 배율. 노출이 밤(-1)에서 +1 로 4배 올라가므로 그만큼 줄이지 않으면 비춘 곳이 하얗게 탄다")]
+        [Range(0.02f, 1f)] public float poweredFlashlight = 0.15f;
 
         [Header("천장")]
         [Tooltip("천장 조명 패널이 내는 빛")] public Color ceilingEmission = new Color(5f, 4.4f, 3.6f);
@@ -110,6 +112,7 @@ namespace LotteWorld.Performance
         {
             lastShown = k;
             Level = k;
+            OutOfService.Flashlight.SceneDim = Mathf.Lerp(1f, poweredFlashlight, k);
             if (k > 0f && !captured) Capture();
             if (!captured) return;
 

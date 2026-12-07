@@ -1,6 +1,6 @@
 // 시식 코너 아줌마 — 모델 하나가 플레이어 눈앞에서 변신한 뒤 쫓아온다.
 //   1) 손님을 부르고(Beckon) 가까이 오면 이쑤시개 시식을 권한다(Offer).
-//   2) 받으면([E]) 웃고 넘어간다. 거절하거나([X]) 권하는 중에 등을 돌리고 가 버리면
+//   2) 받으면([E]) 그 자리에서 죽는다 (acceptKills. 끄면 웃고 넘어간다). 거절하거나([X]) 권하는 중에 등을 돌리고 가 버리면
 //      웃음이 굳고, 쟁반을 떨어뜨리고, 목이 뱀처럼 늘어나고, 입이 귀까지 찢어지고(마스크가 튕겨 나감),
 //      손톱이 자라고, 긴 팔다리로 엎드린 뒤 플레이어를 쫓는다.
 //   3) 추격은 팀의 괴물 AI(BunnyMonster: 순찰·수색·관찰자 AI·숨기 학습)를 그대로 쓴다. 변신이 끝나면 켠다.
@@ -37,7 +37,8 @@ namespace BunnyMonsterKit
         public float noticeRange = 7f;
         public float offerRange = 2.6f;
         [Tooltip("권하는 중에 이보다 멀어지면 거절로 친다")] public float leaveRange = 4.2f;
-        [Tooltip("받은 뒤 다시 부르기까지 (초)")] public float acceptCooldown = 10f;
+        [Tooltip("받은 뒤 다시 부르기까지 (초)")] public float acceptCooldown = 1.5f;
+        [Tooltip("켜면 시식을 받아먹는 순간 바로 죽는다 (괴물 모습으로 바뀌며 잡힘 컷신 → 사망 화면). 끄면 웃고 넘어간다")] public bool acceptKills = true;
 
         [Header("입력")]
         [Tooltip("받기. 게임의 상호작용(E, 조준해서 누르기)과 같이 동작한다")] public Key acceptKey = Key.E;
@@ -46,7 +47,7 @@ namespace BunnyMonsterKit
         [Header("대사")]
         public string[] beckonLines = { "손님~ 이리 와 봐요~", "왕만두 시식하고 가세요~", "방금 구운 거예요, 맛 좀 봐요~" };
         public string[] offerLines = { "하나 드셔 보세요~ 맛있어요~", "아이고, 맛만 봐요 맛만~", "오늘 행사 상품이에요, 하나 드셔 봐~" };
-        public string acceptLine = "맛있죠? 호호... 하나 더 줄까?";
+        public string acceptLine = "맛있죠? 호호...";
         public string[] refuseLines = { "...안 먹어?", "왜... 안 먹어...?", "내가... 정성껏... 구웠는데에에..." };
         public string walkAwayLine = "어디 가요... 손님...?";
         public string promptText = "[E] 받는다     [X] 거절한다";
@@ -221,10 +222,36 @@ namespace BunnyMonsterKit
         public void Accept()
         {
             if (CurrentPhase != Phase.Offering) return;
+            onAccepted.Invoke();
+            if (acceptKills && !GameOver) { KillByEating(); return; }
             CurrentPhase = Phase.Accepted;
             cooldownUntil = Time.time + acceptCooldown;
-            Say(acceptLine, 3f, 0f);
-            onAccepted.Invoke();
+            Say(acceptLine, Mathf.Min(3f, acceptCooldown), 0f);
+        }
+
+        // 받아먹으면 즉사: 변신 연출을 기다리지 않고 그 자리에서 괴물 모습이 되어 덮친다.
+        void KillByEating()
+        {
+            StopAllCoroutines();
+            bubble = "";
+            for (int s = 0; s < 4; s++) shapeW[s] = 1f;
+            smileTarget = 0f;
+            ApplyShapes();
+            SetMaterials(monsterMaterials);
+            Drop(tray, Vector3.zero); Drop(sample, Vector3.zero);
+            Drop(mouthGuard, transform.forward * 1.2f + Vector3.up * 0.8f);
+            FlipTable();
+            shaking = false;
+            CurrentPhase = Phase.Hunting;
+            caught = true;
+            if (monster != null) monster.enabled = false;             // 컷신이 직접 움직인다
+            if (animator != null) { animator.speed = 1f; animator.SetBool(SearchId, false); }
+
+            MarketGame game = MarketGame.Instance; MarketPlayer mp = MarketPlayer.Instance;
+            if (game == null || mp == null) { onCaught.Invoke(); return; }       // 테스트 씬
+            if (hiding != null && hiding.IsHidden) hiding.Exit();
+            if (cc != null) cc.enabled = false;
+            game.LoseCaught(transform);
         }
 
         /// <summary>대사 없이 바로 화나게 한다 (연출·디버그용).</summary>

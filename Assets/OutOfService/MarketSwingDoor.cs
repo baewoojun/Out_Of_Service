@@ -105,6 +105,7 @@ namespace OutOfService
         {
             isOpen = !isOpen;
             NoiseEvents.Emit(transform.position, 8f, gameObject);
+            MarketDoorSound.Play(transform.position, false);
         }
     }
 }

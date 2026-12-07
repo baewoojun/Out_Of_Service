@@ -34,7 +34,11 @@ namespace OutOfService
         [Tooltip("시선 판정에 쓰는 몸의 점. 비워 두면 뼈에서 자동으로 찾는다")] public Transform[] sightPoints;
 
         [Header("깨어남 · 추격")]
-        [Tooltip("플레이어가 이 거리 안에 들어오고 사이에 벽이 없으면 깨어난다 (m)")] public float wakeRange = 10f;
+        [Tooltip("켜면 플레이어 화면에 한 번이라도 들어오는 순간 깨어난다 (거리와 상관없이 observeDistance 안이면). 끄면 wakeRange 안으로 다가와야 깨어난다")]
+        public bool wakeOnSight = true;
+        [Tooltip("켜면 한 번 깨어난 뒤에는 벽 뒤로 가도 플레이어 위치를 알고 계속 쫓아온다 (숨으면 놓친다). 보고 있지 않은 동안에는 언제나 움직인다")]
+        public bool relentless = true;
+        [Tooltip("wakeOnSight 가 꺼져 있을 때: 플레이어가 이 거리 안에 들어오고 사이에 벽이 없으면 깨어난다 (m)")] public float wakeRange = 10f;
         [Tooltip("깨어난 뒤 첫걸음을 떼기까지 (초)")] public float wakeDelay = 0.6f;
         [Tooltip("추격 속도 (m/s). 플레이어 달리기는 5.5")] public float chaseSpeed = 6.5f;
         [Tooltip("가속 (m/s²). 클수록 시선이 떨어지자마자 튀어나온다")] public float acceleration = 34f;
@@ -43,7 +47,7 @@ namespace OutOfService
         [Tooltip("같은 층으로 치는 높이 차 (m)")] public float floorTolerance = 2.4f;
         [Tooltip("벽 뒤로 사라져도 이 시간 동안은 계속 쫓는다 (초)")] public float loseSightSeconds = 6f;
         [Tooltip("벽 너머라도 이 거리 안이면 기척으로 안다 (m)")] public float senseRange = 5f;
-        [Tooltip("이보다 멀어지면 포기 (m)")] public float giveUpDistance = 40f;
+        [Tooltip("이보다 멀어지면 포기 (m)")] public float giveUpDistance = 90f;
 
         [Header("놓쳤을 때")]
         [Tooltip("숨는 것을 이 거리 안에서 봤으면 끌어낸다 (m)")] public float catchHideDistance = 3.5f;
@@ -54,7 +58,9 @@ namespace OutOfService
 
         [Header("소리")]
         [Tooltip("달릴 때 플라스틱 발이 바닥을 치는 소리 (코드로 합성)")] public bool footsteps = true;
-        [Range(0f, 1f)] public float footstepVolume = 0.8f;
+        [Range(0f, 1f)] public float footstepVolume = 1f;
+        [Tooltip("소리가 들리는 최대 거리 (m)")] public float soundDistance = 45f;
+        [Tooltip("움직이기 시작할 때·굳을 때 나는 관절 꺾이는 소리")] public bool jointSounds = true;
         [Tooltip("이만큼 움직일 때마다 한 번 (m)")] public float stepLength = 1.6f;
 
         // 달리기 클립의 제자리 보폭 속도 (m/s, 16프레임에 약 3.4m)
@@ -79,7 +85,8 @@ namespace OutOfService
         bool navActive;
         PlayerHiding hiding;
         AudioSource voice;
-        static AudioClip[] stepClips;
+        static AudioClip[] stepClips, jointClips;
+        float nextJointAt;
 
         Vector3 home;
         Quaternion homeRotation;
@@ -158,10 +165,11 @@ namespace OutOfService
                 voice.playOnAwake = false;
                 voice.spatialBlend = 1f;
                 voice.rolloffMode = AudioRolloffMode.Linear;
-                voice.minDistance = 1.5f;
-                voice.maxDistance = 24f;
+                voice.minDistance = 4f;
+                voice.maxDistance = Mathf.Max(10f, soundDistance);
                 voice.dopplerLevel = 0f;
                 if (stepClips == null || stepClips[0] == null) stepClips = new[] { MakeStep(1450f, 11), MakeStep(1230f, 23) };
+                if (jointClips == null || jointClips[0] == null) jointClips = new[] { MakeJoint(31), MakeJoint(47), MakeJoint(59) };
             }
         }
 
@@ -227,14 +235,16 @@ namespace OutOfService
                 hasLos = inRange && !concealed && dy <= floorTolerance && !SightBlocked(HeadPosition(), eye, player);
                 if (hasLos) lastLosTime = Time.time;
             }
-            bool sensed = !concealed && dy <= floorTolerance && (hasLos || distance <= senseRange);
+            bool sensed = !concealed && ((relentless && state == State.Hunting) || (dy <= floorTolerance && (hasLos || distance <= senseRange)));
             if (sensed) lastKnown = playerPos;
 
             // ---- 3. 상태
             switch (state)
             {
                 case State.Dormant:
-                    if (Time.time >= canWakeAt && hasLos && distance <= wakeRange) Wake();
+                    if (Time.time < canWakeAt) break;
+                    // 화면에 한 번 들어오면 가동 (그 순간에는 보고 있으니 굳어 있다가, 시야에서 벗어나면 움직인다)
+                    if (wakeOnSight ? Observed(cam, player) : (hasLos && distance <= wakeRange)) Wake();
                     break;
 
                 case State.Hunting:
@@ -256,7 +266,7 @@ namespace OutOfService
                     break;
 
                 case State.Searching:
-                    if (hasLos && distance <= wakeRange) { state = State.Hunting; break; }
+                    if (!concealed && ((hasLos && distance <= wakeRange) || (wakeOnSight && observed))) { state = State.Hunting; lastLosTime = Time.time; break; }
                     if (Time.time >= searchUntil) { state = State.Returning; returnDeadline = Time.time + 25f; break; }
                     if (!free) break;
                     if (FlatDistance(searchPoint) > 0.6f)
@@ -274,7 +284,7 @@ namespace OutOfService
                     break;
 
                 case State.Returning:
-                    if (hasLos && distance <= wakeRange) { state = State.Hunting; break; }
+                    if (!concealed && ((hasLos && distance <= wakeRange) || (wakeOnSight && observed))) { state = State.Hunting; lastLosTime = Time.time; break; }
                     if (!free) break;
                     // 길이 막혀 못 돌아가고 있으면, 원래 자리가 화면에 없을 때 그냥 가 있는다
                     bool giveUpWalking = Time.time >= returnDeadline && !InView(cam, home + Vector3.up);
@@ -410,6 +420,7 @@ namespace OutOfService
         // ------------------------------------------------------------------ 이동
         void Halt()
         {
+            if (currentSpeed > 0.5f) PlayJoint();               // 달리다 굳는 순간: 관절이 "딱" 하고 멎는다
             currentSpeed = 0f;
             if (animator) animator.speed = 0f;
             if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
@@ -426,6 +437,7 @@ namespace OutOfService
                 running = true;
                 if (animator) animator.CrossFadeInFixedTime(RunState, 0.06f);
             }
+            if (currentSpeed < 0.3f) PlayJoint();               // 굳어 있다가 다시 움직이는 순간
 
             if (agent != null && !agent.enabled) agent.enabled = true;
             navActive = agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh;
@@ -584,6 +596,49 @@ namespace OutOfService
         }
 
         // ------------------------------------------------------------------ 발소리: 속이 빈 플라스틱이 바닥을 치는 짧은 소리
+        void PlayJoint()
+        {
+            if (!jointSounds || voice == null || jointClips == null || Time.time < nextJointAt) return;
+            nextJointAt = Time.time + 0.25f;
+            voice.pitch = Random.Range(0.85f, 1.2f);
+            voice.PlayOneShot(jointClips[Random.Range(0, jointClips.Length)], 1f);
+        }
+
+        // 플라스틱 관절이 꺾이는 소리: 짧은 "딱" 두세 번 + 끼익 하는 마찰음 (코드로 합성)
+        static AudioClip MakeJoint(int seed)
+        {
+            const int rate = 44100;
+            var data = new float[(int)(rate * 0.34f)];
+            var rng = new System.Random(seed);
+            int cracks = 2 + rng.Next(2);
+            for (int c = 0; c < cracks; c++)
+            {
+                int start = (int)(rate * (0.01f + c * (0.07f + (float)rng.NextDouble() * 0.04f)));
+                float tone = 1900f + (float)rng.NextDouble() * 1400f;
+                float low = 0f;
+                for (int i = start; i < data.Length; i++)
+                {
+                    float x = (i - start) / (float)rate;
+                    if (x > 0.09f) break;
+                    float noise = (float)rng.NextDouble() * 2f - 1f;
+                    low += (noise - low) * 0.6f;
+                    data[i] += (low * Mathf.Exp(-x * 190f) + Mathf.Sin(2f * Mathf.PI * tone * x) * Mathf.Exp(-x * 110f) * 0.7f) * 0.95f;
+                }
+            }
+            float phase = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float x = i / (float)rate;
+                float sweep = 520f + 380f * Mathf.Sin(x * 21f);
+                phase += 2f * Mathf.PI * sweep / rate;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(x / 0.34f));
+                data[i] = Mathf.Clamp(data[i] + Mathf.Sign(Mathf.Sin(phase)) * 0.16f * env, -1f, 1f);
+            }
+            AudioClip clip = AudioClip.Create("MannequinJoint", data.Length, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         static AudioClip MakeStep(float tone, int seed)
         {
             const int rate = 44100;
@@ -598,7 +653,7 @@ namespace OutOfService
                 float click = low * Mathf.Exp(-x * 120f) * 0.9f;
                 float shell = Mathf.Sin(2f * Mathf.PI * tone * x) * Mathf.Exp(-x * 70f) * 0.5f;
                 float hollow = Mathf.Sin(2f * Mathf.PI * tone * 0.43f * x) * Mathf.Exp(-x * 42f) * 0.55f;
-                data[i] = Mathf.Clamp((click + shell + hollow) * Mathf.Clamp01(x * 2500f), -1f, 1f) * 0.8f;
+                data[i] = Mathf.Clamp((click + shell + hollow) * 1.5f * Mathf.Clamp01(x * 2500f), -1f, 1f);
             }
             AudioClip clip = AudioClip.Create("MannequinStep", data.Length, 1, rate, false);
             clip.SetData(data, 0);
