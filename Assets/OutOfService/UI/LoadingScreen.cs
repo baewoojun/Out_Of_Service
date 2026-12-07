@@ -45,7 +45,11 @@ namespace OutOfService
             var title = Resources.Load<GameObject>("OutOfServiceUI/TitleMenu");
             font = title ? title.GetComponent<TitleMenu>().MenuFont : TMP_Settings.defaultFontAsset;
             var backdrop = Block(transform, "Backdrop", new Rect(), Background);
+            // Place() pins both anchors to the top-left corner; stretch over the whole canvas
+            // so the previous scene's UI (death screen, title menu) cannot show through.
+            backdrop.rectTransform.anchorMin = Vector2.zero;
             backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.offsetMin = backdrop.rectTransform.offsetMax = Vector2.zero;
             backdrop.raycastTarget = true;
 
             var layout = Place(transform, "Layout", new Rect(0, 0, 1920, 1080));
