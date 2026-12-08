@@ -109,8 +109,8 @@ namespace BunnyMonsterKit
         public bool enableHideSpotLearningCheck = true;
 
         [Header("Hiding - 숨으면 잠깐 뒤지다가 떠난다")]
-        [Tooltip("들키지 않고 숨었을 때 놓친 자리 주변을 뒤지는 시간(초). 끝나면 떠난다")]
-        public float hiddenSearchSeconds = 9f;
+        // 들키지 않고 숨었을 때 놓친 자리 주변을 뒤지는 시간(초). 끝나면 떠난다. 코드 값만 씀 (씬·프리팹에 저장된 예전 값으로 덮이지 않게)
+        [System.NonSerialized] public float hiddenSearchSeconds = 5f;
         [Tooltip("수색 중에도 은신처에서 이 거리(m) 안으로는 들어가 서 있지 않는다 (은신처 앞 대기 방지)")]
         public float hiddenStandOffDistance = 3f;
         [Tooltip("수색을 마치고 떠날 때 은신처에서 최소 이만큼(m) 멀어진다")]

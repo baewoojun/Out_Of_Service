@@ -58,10 +58,14 @@ namespace OutOfService.AI
             IgnoreUntil = -1f;
         }
 
-        /// <summary>떠난 뒤 무시 시간 안에, 은신처 근처에서 온 힌트·소음이면 true</summary>
+        /// <summary>
+        /// 은신처 근처에서 온 힌트·소음을 무시해야 하면 true.
+        /// 떠난 뒤 무시 시간 안일 때, 그리고 숨은 플레이어를 찾는 중일 때도 무시한다
+        /// (찾는 중에 힌트가 오면 수색이 새로 시작돼 정해진 수색 시간보다 오래 머물게 되므로).
+        /// </summary>
         public bool ShouldIgnoreStimulus(PatrolMemoryModel.Point2D stimulus, float stimulusRadius, float now, bool targetHidden)
         {
-            if (!targetHidden || now >= IgnoreUntil) return false;
+            if (!targetHidden || (!Active && now >= IgnoreUntil)) return false;
             float reach = Math.Max(0f, stimulusRadius) + StandOffDistance + 3f;
             return stimulus.DistanceTo(HidePosition) <= reach;
         }

@@ -439,10 +439,16 @@ namespace OutOfService
             }
 
             _stepTimer += dt;
+            if (_stepTimer >= interval)
+            {
+                // 남은 시간은 다음 걸음으로 넘김 (프레임이 길게 끊겼으면 버림)
+                _stepTimer -= interval;
+                if (_stepTimer >= interval) _stepTimer = 0f;
+                DoFootstep();
+            }
+            // 발을 디딘 프레임에도 StepCount 와 StepPhase 가 맞물리게 함:
+            // StepCount 만 오르고 StepPhase 가 1 로 남으면 박자가 한 프레임 동안 한 걸음 앞서 손·카메라가 튐
             StepPhase = Mathf.Clamp01(_stepTimer / interval);
-            if (_stepTimer < interval) return;
-            _stepTimer = 0f;
-            DoFootstep();
         }
 
         /// <summary>

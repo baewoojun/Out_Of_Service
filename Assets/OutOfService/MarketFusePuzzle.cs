@@ -126,6 +126,9 @@ namespace OutOfService
             floorEvidence.firstRecord.gameObject.SetActive(CluesEnabled && method == Method.Records);
             floorEvidence.secondRecord.gameObject.SetActive(CluesEnabled && method == Method.Records);
             floorEvidence.notice.SetActive(CluesEnabled && method != Method.Records);
+            // 단서를 빼면 서류를 올려 두던 받침대(나무 상자·이름표·작업등)도 같이 치운다. 서류만 끄면 빈 상자가 바닥에 남는다.
+            SetStand(floorEvidence.firstRecord, CluesEnabled);
+            SetStand(floorEvidence.secondRecord, CluesEnabled);
             string proof = method == Method.Seals ? "온전한 띠 + 흰색 탭" : ShelfCode(floor, SiteIndex(chosen.id));
             floorEvidence.noticeCode.text = floorEvidence.noticeBackCode.text = proof;
             foreach (var site in sites)
@@ -137,6 +140,14 @@ namespace OutOfService
                 site.intactSeal.SetActive(CluesEnabled && intact);
                 site.cutSeal.SetActive(CluesEnabled && !intact);
             }
+        }
+
+        // 서류(MarketInteractable)의 부모 = 받침대 ("이동 기록 N" / "보관 서류 N")
+        static void SetStand(MarketInteractable record, bool visible)
+        {
+            Transform stand = record ? record.transform.parent : null;
+            if (stand != null && stand.GetComponent<MarketFusePuzzle>() == null && stand.gameObject.activeSelf != visible)
+                stand.gameObject.SetActive(visible);
         }
 
         State NewShift()

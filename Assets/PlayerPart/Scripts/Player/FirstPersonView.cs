@@ -51,6 +51,8 @@ namespace OutOfService
         private float _breathPhase, _breathTired, _still;
         private Vector3 _basePos;
         private float _bobTime;
+        private float _bobWeight;          // 0~1: 걷기 흔들림이 켜진 정도 (출발·정지 때 서서히)
+        private float _bobAmount, _bobLateral = 1f;
         private Vector3 _sway;
         private float _air;      // 공중에서 팔이 뒤처지는 높이
         private float _land;     // 착지 충격 (팔이 아래로 눌림)
@@ -161,23 +163,33 @@ namespace OutOfService
 
             // 걷기 흔들림
             Vector3 bob = Vector3.zero;
-            if (_controller != null && _controller.IsGrounded && _controller.State != MoveState.Idle && !_controller.IsMovementLocked)
+            if (_controller != null)
             {
-                float speed = _controller.State == MoveState.Sprint ? sprintBobSpeed
-                    : _controller.State == MoveState.Crouch ? crouchBobSpeed : walkBobSpeed;
-                float amount = _controller.State == MoveState.Sprint ? bobAmount * 1.8f : bobAmount;
-                // 발걸음 박자에 맞춤: 발이 닿는 순간 가장 낮고, 걸음 중간에 가장 높음. 좌우는 두 걸음에 한 번
-                float stepTime = Mathf.PI * (_controller.StepCount + _controller.StepPhase);
-                _bobTime = Mathf.Lerp(_bobTime, stepTime, 1f - Mathf.Exp(-20f * dt));
-                if (Mathf.Abs(_bobTime - stepTime) > 1f) _bobTime = stepTime;
-                speed = 0f;
-                // 달릴 때는 좌우 흔들림을 거의 없애고 위아래만 (팔은 ArmMotion 이 앞뒤로 흔듦)
-                float lateral = _controller.State == MoveState.Sprint ? 0.1f : 1f;
-                bob = new Vector3(Mathf.Cos(_bobTime) * amount * lateral, Mathf.Abs(Mathf.Sin(_bobTime)) * amount, 0f);
-            }
-            else if (_controller != null)
-            {
-                _bobTime = Mathf.PI * _controller.StepCount; // 멈추면 그 박자에서 쉼
+                bool walking = _controller.IsGrounded && _controller.State != MoveState.Idle && !_controller.IsMovementLocked;
+                bool sprint = _controller.State == MoveState.Sprint;
+                // 달릴 때는 크게, 좌우 흔들림은 거의 없애고 위아래만 (팔은 ArmMotion 이 앞뒤로 흔듦)
+                float amountTarget = sprint ? bobAmount * 1.8f : bobAmount;
+                float lateralTarget = sprint ? 0.1f : 1f;
+                if (walking)
+                {
+                    // 발걸음 박자에 맞춤: 발이 닿는 순간 가장 낮고, 걸음 중간에 가장 높음. 좌우는 두 걸음에 한 번
+                    float stepTime = Mathf.PI * (_controller.StepCount + _controller.StepPhase);
+                    if (_bobWeight < 0.01f || Mathf.Abs(_bobTime - stepTime) > 4f)
+                    {
+                        // 흔들림이 아직 안 보일 때(막 출발)나 박자가 한 걸음 넘게 어긋났을 때만 바로 맞춤
+                        _bobTime = stepTime;
+                        if (_bobWeight < 0.01f) { _bobAmount = amountTarget; _bobLateral = lateralTarget; }
+                    }
+                    else _bobTime = Mathf.Lerp(_bobTime, stepTime, 1f - Mathf.Exp(-20f * dt));
+                    // 걷기 ↔ 달리기: 크기가 한 번에 바뀌지 않게
+                    float k = 1f - Mathf.Exp(-10f * dt);
+                    _bobAmount = Mathf.Lerp(_bobAmount, amountTarget, k);
+                    _bobLateral = Mathf.Lerp(_bobLateral, lateralTarget, k);
+                }
+                // 출발·정지: 흔들림을 서서히 키우고 줄임. 멈추면 박자(_bobTime)는 그 자리에 두고 크기만 줄여 손이 툭 끊기지 않음
+                _bobWeight = Mathf.MoveTowards(_bobWeight, walking ? 1f : 0f, dt / 0.2f);
+                float w = _bobWeight * _bobWeight * (3f - 2f * _bobWeight);
+                bob = new Vector3(Mathf.Cos(_bobTime) * _bobAmount * _bobLateral, Mathf.Abs(Mathf.Sin(_bobTime)) * _bobAmount, 0f) * w;
             }
 
             // 시점 흔들림 (마우스 반대 방향으로 살짝 끌림)

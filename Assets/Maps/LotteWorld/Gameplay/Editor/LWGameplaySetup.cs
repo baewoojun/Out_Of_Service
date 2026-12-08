@@ -147,6 +147,7 @@ namespace LotteWorld.Gameplay.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, FusePrefab);
             Object.DestroyImmediate(root);
             Debug.Log("[LW Gameplay] 퓨즈 프리팹: " + FusePrefab);
+            LWFusePrefabUpgrade.Upgrade();   // 마트와 같은 카트리지 퓨즈 모양으로
         }
 
         // ------------------------------------------------------------------ 2

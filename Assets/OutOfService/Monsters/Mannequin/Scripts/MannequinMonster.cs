@@ -52,6 +52,8 @@ namespace OutOfService
         [Header("놓쳤을 때")]
         [Tooltip("숨는 것을 이 거리 안에서 봤으면 끌어낸다 (m)")] public float catchHideDistance = 3.5f;
         [Tooltip("마지막으로 본 자리 근처를 옮겨 다니는 시간 (초)")] public float searchSeconds = 10f;
+        // 플레이어가 안 들키고 숨었을 때 찾는 시간 (초). 끝나면 제자리로 돌아간다. 코드 값만 씀
+        [System.NonSerialized] public float hiddenSearchSeconds = 5f;
         [Tooltip("옮겨 다니는 반경 (m)")] public float searchRadius = 4.5f;
         [Tooltip("제자리로 돌아가는 속도 (m/s)")] public float returnSpeed = 3.4f;
         [Tooltip("돌아간 뒤 다시 깨어날 수 있기까지 (초)")] public float rewakeDelay = 5f;
@@ -251,6 +253,7 @@ namespace OutOfService
                     if (concealed || distance > giveUpDistance || (!sensed && Time.time - lastLosTime > loseSightSeconds))
                     {
                         BeginSearch(lastKnown);
+                        if (concealed) searchUntil = Time.time + hiddenSearchSeconds;   // 숨었으면 잠깐만 찾고 떠난다
                         break;
                     }
                     if (!free || Time.time < wakeAt) break;

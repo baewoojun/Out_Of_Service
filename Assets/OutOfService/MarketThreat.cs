@@ -38,7 +38,8 @@ namespace OutOfService
         [Tooltip("자체 순찰 반경(m)")] public float patrolRoamRadius = 18f;
 
         [Header("숨으면 잠깐 뒤지다가 떠난다")]
-        [Tooltip("들키지 않고 숨었을 때 놓친 자리 주변을 뒤지는 시간(초)")] public float hiddenSearchSeconds = 8f;
+        // 들키지 않고 숨었을 때 놓친 자리 주변을 뒤지는 시간(초). 코드 값만 씀 (씬·프리팹에 저장된 예전 값으로 덮이지 않게)
+        [System.NonSerialized] public float hiddenSearchSeconds = 5f;
         [Tooltip("수색 중에도 은신처에서 이 거리(m) 안에는 서 있지 않는다")] public float hiddenStandOffDistance = 3f;
         [Tooltip("떠날 때 은신처에서 최소 이만큼(m) 멀어진다")] public float hiddenLeaveDistance = 14f;
         [Tooltip("떠난 뒤 이 시간(초) 동안 그 은신처 근처의 힌트·소음을 무시한다")] public float hiddenIgnoreSeconds = 30f;
