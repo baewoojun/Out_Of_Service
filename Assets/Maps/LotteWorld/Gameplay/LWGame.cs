@@ -63,7 +63,8 @@ namespace LotteWorld.Gameplay
         // 퀴즈를 뺌: 미션과 퀴즈 게시판을 치우고 퓨즈 안내도만 남김. 퓨즈를 다 모으면 기구·탈출로가 바로 열림
         void RemoveQuiz()
         {
-            foreach (var m in FindObjectsByType<LWRideMission>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(m);
+            foreach (var m in FindObjectsByType<LWRideMission>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { m.enabled = false; Destroy(m); }   // 끄고 지움: 지워지기 전에 Start 가 돌아 셔터 문구를 바꾸지 않게
+            if (escapeGate) escapeGate.lockedMessage = "지하 통로 셔터가 내려져 있다. 전원 퓨즈 {0}/{1}";   // 미션이 먼저 돌아 "놀이기구 n/m" 을 붙였을 수 있음
             foreach (var b in FindObjectsByType<LWQuizBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None)) b.gameObject.SetActive(false);
             foreach (var b in FindObjectsByType<LWFuseBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None)) b.memo = noQuizBoardMemo;
             mission = null;
