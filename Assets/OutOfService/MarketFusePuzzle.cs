@@ -16,6 +16,10 @@ namespace OutOfService
         // 원본 코드는 프로젝트의 ClueBackup 폴더에 있다.
         internal static readonly bool CluesEnabled = false;
 
+        // 퓨즈 보관함(받침대 + 철제 상자)을 보이지 않게 한다. 퓨즈는 보관함이 있던 자리의 바닥에 놓인다.
+        // true 로 바꾸면 보관함이 다시 보이고 퓨즈도 상자 위로 돌아간다. 씬 파일은 그대로다.
+        internal static readonly bool StorageBoxesVisible = false;
+
         internal enum Method { Records, Seals, ShelfTags }
 
         static readonly Method[][] Orders =
@@ -86,15 +90,33 @@ namespace OutOfService
             if (!CluesEnabled) state.opened = (1 << Floors) - 1;   // 단서가 없으면 퓨즈를 처음부터 꺼내 놓는다
             if (panelStatus) panelStatus.enabled = state.installed;
             foreach (var storage in sites) if (storage.lid) storage.lid.localRotation = Quaternion.identity;
+            if (!StorageBoxesVisible) foreach (var storage in sites) HideStorage(storage);
             for (int floor = 0; floor < fuses.Length; floor++)
             {
                 var site = Chosen(floor);
-                fuses[floor].transform.SetPositionAndRotation(site.pickupAnchor.position, site.pickupAnchor.rotation);
+                if (StorageBoxesVisible || site.pickupAnchor.parent == null)
+                    fuses[floor].transform.SetPositionAndRotation(site.pickupAnchor.position, site.pickupAnchor.rotation);
+                else
+                {
+                    // 보관함이 없으므로 그 자리 바닥에 내려놓는다 (보관함 루트 = 바닥 높이)
+                    Transform station = site.pickupAnchor.parent;
+                    float half = fuses[floor].transform.lossyScale.y * 0.5f;
+                    fuses[floor].transform.SetPositionAndRotation(station.position + Vector3.up * (half + 0.01f), station.rotation);
+                }
                 bool opened = (state.opened & (1 << floor)) != 0;
                 fuses[floor].gameObject.SetActive(opened);
                 if (opened) OpenLid(site);
                 ShowEvidence(floor, site);
             }
+        }
+
+        // 보관함의 겉모습과 충돌을 끈다 (받침대, 상자, 뚜껑, 걸쇠, 이름표, 봉인·번호표). 오브젝트 자체는 남겨서 위치 기준으로 쓴다.
+        static void HideStorage(Site storage)
+        {
+            Transform station = storage.pickupAnchor ? storage.pickupAnchor.parent : null;
+            if (station == null) return;
+            foreach (var r in station.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            foreach (var c in station.GetComponentsInChildren<Collider>(true)) c.enabled = false;
         }
 
         void ShowEvidence(int floor, Site chosen)
