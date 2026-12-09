@@ -14,6 +14,9 @@ namespace OutOfService
     //   1.10 비명으로 벌린 입 쪽으로 시야가 끌려 들어감 (괴물도 덮쳐 옴, 시야각이 넓어짐)
     //   1.74 (시야가 입 안에 들어간 뒤) 이빨이 위아래에서 맞물리며 닫힘 → 1.95 완전히 닫힘 (씹는 소리, 암전)
     //   2.25 삼키는 소리 → 3.25 onFinished
+    // 시식 아줌마는 입 앞까지 끌려가 입안을 들여다보다가, 물어뜯긴 뒤 시야가 바닥으로 툭 떨어진다:
+    //   1.10 일어선 아줌마의 벌린 입으로 끌려 올라감 → 1.95 물림 (붉은 플래시) → 2.05 툭 떨어짐 → 2.43 바닥에 부딪혀 구름
+    //   3.00 암전 → 3.60 onFinished
     // 괴물 모델은 Resources/OutOfServiceCutscene/CaughtMonster 프리팹을 쓰고, 없으면 잡은 괴물(attacker)을 그대로 쓴다.
     // 메뉴 Out Of Service ▸ Cutscene ▸ Build Caught Monster 로 프리팹을 만든다.
     public sealed class CaughtCutscene : MonoBehaviour
@@ -29,6 +32,9 @@ namespace OutOfService
         public const float LungeTime = 0.5f;
         public const float SwallowFovKick = 12f;
         const float GulpAt = 2.25f;
+        // 물어뜯긴 뒤 시야가 떨어지는 연출 (MouthRig.drop)
+        public const float DropAt = 2.05f, DropLand = DropAt + 0.38f;
+        const float DropFadeStart = 3.0f, DropFadeEnd = 3.4f, DropDoneAt = 3.6f;
         const float ScreamClipLength = 2f;
         const float AttackAt = 1.35f;
         const float HitAt = AttackAt + 0.5f;
@@ -55,7 +61,9 @@ namespace OutOfService
         bool swallow;
         MouthRig rig;
         float baseFov, baseNear;
-        bool gulped;
+        bool gulped, dropped, landed;
+        Vector3 dropFrom, dropDir;
+        Quaternion dropRot;
         AudioClip gulp;
         Vector3 monsterStart, monsterLunge;
         Light faceLight;
@@ -165,6 +173,7 @@ namespace OutOfService
             hit = MakeHit();
             if (swallow) gulp = MakeGulp();
             audioSource.PlayOneShot(heartbeat, 0.9f);
+            dropDir = -dir;                 // 떨어질 때는 괴물 반대쪽(서 있던 쪽)으로 조금 밀려난다
         }
 
         void SetupMonster(Transform attacker, Vector3 dir)
@@ -264,7 +273,12 @@ namespace OutOfService
             if (!screamed && t >= ScreamAt)
             {
                 screamed = true;
-                if (monsterAnim) monsterAnim.SetTrigger(ScreamId);
+                if (monsterAnim)
+                {
+                    // 비명 상태 이름이 따로 있는 괴물은 지금 어떤 상태에 있든 그 상태로 바로 넘긴다
+                    if (swallow && rig.state != null) monsterAnim.CrossFadeInFixedTime(rig.state, 0.1f);
+                    else monsterAnim.SetTrigger(ScreamId);
+                }
                 audioSource.PlayOneShot(scream, 1f);
                 shake = 0.35f;
             }
@@ -283,18 +297,27 @@ namespace OutOfService
                     floorRot = Quaternion.LookRotation((head - floorPos).normalized, Vector3.up) * Quaternion.Euler(0f, 0f, 72f);
                     redFlash = 1f;
                 }
+                if (swallow && rig.drop) redFlash = 1f;         // 물어뜯김
                 audioSource.PlayOneShot(hit, 1f);
                 shake = 1f;
+            }
+            if (swallow && rig.drop && !landed && t >= DropLand)
+            {
+                // 바닥에 툭
+                landed = true;
+                audioSource.PlayOneShot(hit, 0.55f);
+                audioSource.PlayOneShot(heartbeat, 0.5f);
+                shake = 0.7f;
             }
             if (swallow && !frozen && rig.freezeAt >= 0f && t >= ScreamAt + rig.freezeAt && monsterAnim)
             {
                 // 입 위치를 잰 자세에서 멈춘다. 이때 시야는 아직 입 앞까지 오지 않았다.
                 frozen = true;
-                monsterAnim.Play(ScreamId, 0, rig.freezeAt / ScreamClipLength);
+                monsterAnim.Play(rig.state != null ? Animator.StringToHash(rig.state) : ScreamId, 0, rig.freezeAt / ScreamClipLength);
                 monsterAnim.Update(0f);
                 monsterAnim.speed = 0f;
             }
-            if (swallow && !gulped && t >= GulpAt)
+            if (swallow && !rig.drop && !gulped && t >= GulpAt)
             {
                 gulped = true;
                 audioSource.PlayOneShot(gulp, 1f);
@@ -307,11 +330,13 @@ namespace OutOfService
 
             shake = Mathf.MoveTowards(shake, struck ? 0.15f : 0.12f, Time.deltaTime * 1.4f);
             redFlash = Mathf.MoveTowards(redFlash, 0f, Time.deltaTime * 1.6f);
-            black = swallow
+            black = swallow && rig.drop
+                ? Mathf.Clamp01(Mathf.InverseLerp(DropFadeStart, DropFadeEnd, t))
+                : swallow
                 ? Mathf.Clamp01(Mathf.InverseLerp(JawEnd - 0.05f, JawEnd + 0.06f, t))
                 : Mathf.Clamp01(Mathf.InverseLerp(FadeStart, FadeEnd, t));
 
-            if (!done && t >= DoneAt)
+            if (!done && t >= (swallow && rig.drop ? DropDoneAt : DoneAt))
             {
                 done = true;
                 doneAt = t;
@@ -335,7 +360,33 @@ namespace OutOfService
         {
             Vector3 pos;
             Quaternion rot;
-            if (swallow && t >= SwallowStart)
+            if (swallow && rig.drop && t >= DropAt)
+            {
+                // 입에서 놓여나 바닥으로 떨어진다: 중력으로 떨어지며 옆으로 돌고, 바닥에서 한 번 튄 뒤 구르다 멈춘다.
+                if (!dropped)
+                {
+                    dropped = true;
+                    dropFrom = camT.position;
+                    dropRot = camT.rotation;
+                    cam.fieldOfView = baseFov;
+                }
+                float k = Mathf.InverseLerp(DropAt, DropLand, t);
+                Vector3 land = new Vector3(dropFrom.x, floorPos.y - 0.08f, dropFrom.z) + dropDir * 0.45f;
+                pos = Vector3.Lerp(dropFrom, land, k);
+                pos.y = Mathf.Lerp(dropFrom.y, land.y, k * k);
+                // 떨어지는 동안 반 바퀴쯤 돌아서, 바닥에 옆으로 누운 채 괴물 쪽을 올려다본다
+                Vector3 toMonster = monster ? HeadPoint(camT.forward) - land : -dropDir;
+                Quaternion lying = Quaternion.LookRotation(toMonster.normalized, Vector3.up) * Quaternion.Euler(0f, 0f, 84f);
+                rot = Quaternion.Slerp(dropRot, lying, Mathf.Clamp01(k * 1.15f));
+                if (k >= 1f)
+                {
+                    float after = t - DropLand;
+                    pos += Vector3.up * (Mathf.Abs(Mathf.Sin(after * 9f)) * 0.07f * Mathf.Exp(-after * 6f));   // 툭, 툭
+                    pos += dropDir * (0.12f * (1f - Mathf.Exp(-after * 3f)));                                    // 조금 굴러간다
+                    rot = rot * Quaternion.Euler(0f, 0f, 14f * (1f - Mathf.Exp(-after * 3f)));
+                }
+            }
+            else if (swallow && t >= SwallowStart)
             {
                 // 입속으로 끌려 들어간다. 머리 뼈를 따라가므로 괴물이 움직여도 입 안으로 들어간다.
                 float u = Mathf.InverseLerp(SwallowStart, SwallowEnd, t);
@@ -378,6 +429,18 @@ namespace OutOfService
         {
             bool flicker = Mathf.PerlinNoise(t * 22f, 0.5f) > (struck ? 0.75f : 0.38f);
             if (flashlight && flashlightWasOn) flashlight.enabled = t < (swallow ? JawEnd : FallEnd + 0.2f) && flicker;
+            if (swallow && rig.drop && t >= DropAt)
+            {
+                // 떨어진 뒤: 입 안의 빛은 꺼지고, 얼굴 빛만 희미하게 남아 내려다보는 괴물이 보인다
+                if (mouthLight) mouthLight.intensity = 0f;
+                if (faceLight)
+                {
+                    faceLight.intensity = 1.6f * (flicker ? 1f : 0.3f);
+                    if (monster) faceLight.transform.rotation = Quaternion.LookRotation(HeadPoint(camT.forward) - faceLight.transform.position);
+                }
+                return;
+            }
+
 
             if (faceLight)
             {
@@ -410,7 +473,7 @@ namespace OutOfService
                 GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             }
 
-            if (swallow && !done && Event.current.type == EventType.Repaint)
+            if (swallow && !rig.drop && !done && Event.current.type == EventType.Repaint)
                 DrawJaws(w, h, JawClose(t), Mathf.Clamp01(Mathf.InverseLerp(SwallowStart + 0.25f, JawEnd, t)) * 0.35f);
 
             float a = black;
@@ -453,15 +516,18 @@ namespace OutOfService
             public readonly Vector3 center, outward, up;
             public readonly float approach, depth, freezeAt;
             public readonly bool rootSpace;
+            // drop: 이빨이 닫히며 암전되는 대신, 물린 뒤 시야가 바닥으로 떨어진다.  state: 비명 상태 이름이 "Scream" 이 아닐 때.
+            public readonly bool drop;
+            public readonly string state;
             public MouthRig(Vector3 center, Vector3 outward, float approach, float depth)
             {
                 this.center = center; this.outward = outward.normalized; this.approach = approach; this.depth = depth;
-                up = Vector3.zero; freezeAt = -1f; rootSpace = false;
+                up = Vector3.zero; freezeAt = -1f; rootSpace = false; drop = false; state = null;
             }
-            public MouthRig(Vector3 center, Vector3 outward, Vector3 up, float approach, float depth, float freezeAt)
+            public MouthRig(Vector3 center, Vector3 outward, Vector3 up, float approach, float depth, float freezeAt, bool drop = false, string state = null)
             {
                 this.center = center; this.outward = outward.normalized; this.up = up.normalized; this.approach = approach; this.depth = depth;
-                this.freezeAt = freezeAt; rootSpace = true;
+                this.freezeAt = freezeAt; rootSpace = true; this.drop = drop; this.state = state;
             }
         }
 
@@ -469,11 +535,15 @@ namespace OutOfService
         static readonly MouthRig BunnyMouth = new MouthRig(new Vector3(0.010f, 0.055f, 0.230f), new Vector3(0.055f, -0.318f, 0.946f), 0.55f, 0.10f);
         // 거북이는 비명을 지르며 머리를 좌우로 크게 흔들어서, 비명 1.0초 자세에서 루트 기준으로 재고 그 자세로 멈춘다.
         static readonly MouthRig TurtleMouth = new MouthRig(new Vector3(0.065f, 1.824f, 0.25f), new Vector3(0f, 0.2f, 0.98f), new Vector3(0.21f, 0.98f, 0f), 0.6f, -0.15f, 1.0f);
+        // 시식 아줌마(괴물 모습)는 비명을 지르며 몸을 일으켜 입을 위로 쳐든다. 비명 0.3초 자세(M_Scream 10프레임, 고개가 정면)에서 루트 기준으로 쟀다.
+        // 입이 작아서(폭 7cm) 안으로 들어가지 않고 이빨 9cm 앞에서 멈춘다: 벌린 입이 화면을 가득 채운다.
+        static readonly MouthRig AjummaMouth = new MouthRig(new Vector3(0.016f, 1.502f, 0.261f), new Vector3(-0.061f, 0.743f, 0.667f), new Vector3(0.005f, 0.668f, -0.744f), 0.6f, -0.09f, 0.3f, true, "M_Scream");
         public const string TurtleResource = "OutOfServiceCutscene/CaughtTurtle";
 
         static string Kind(Transform root)
         {
             if (!root) return null;
+            if (root.GetComponent<BunnyMonsterKit.AjummaSampler>() != null) return "Ajumma";     // 시식 아줌마 (괴물 모습으로 잡는다)
             foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (smr.name.IndexOf("Turtle", StringComparison.OrdinalIgnoreCase) >= 0) return "Turtle";
@@ -490,6 +560,7 @@ namespace OutOfService
             {
                 case "Bunny": mouth = BunnyMouth; return true;
                 case "Turtle": mouth = TurtleMouth; return true;
+                case "Ajumma": mouth = AjummaMouth; return true;
                 default: mouth = default; return false;
             }
         }
