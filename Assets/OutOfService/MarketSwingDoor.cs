@@ -8,6 +8,13 @@ namespace OutOfService
         public float speed = 180f;
         public bool isOpen;
         public bool holdForPlayer;
+        [Tooltip("켜면 플레이어 반대쪽으로 열린다 (앞에서 열면 뒤로, 뒤에서 열면 앞으로). openAngle 의 크기만 쓴다")]
+        public bool awayFromPlayer;
+        [Tooltip("켜면 피벗의 로컬 Y 대신 세상 위쪽을 경첩 축으로 쓴다. 블렌더 FBX 처럼 피벗이 X 로 90° 누워 있으면 로컬 Y 가 수평이라 문짝이 제자리에서 옆으로 굴러가듯 돈다")]
+        public bool worldUpHinge;
+        [Tooltip("비워 두면 합성 '철컥 끼이익'. 넣으면 열 때 이 소리")] public AudioClip openClip;
+        [Tooltip("비워 두면 합성 '철컥 끼이익'. 넣으면 닫을 때 이 소리")] public AudioClip closeClip;
+        float openSign = 1f;
         Quaternion closedRotation;
         Quaternion targetRotation;
         bool previousOpen, moving;
@@ -20,7 +27,7 @@ namespace OutOfService
         {
             closedRotation = transform.localRotation;
             previousOpen = isOpen;
-            targetRotation = closedRotation * Quaternion.Euler(0f, isOpen ? openAngle : 0f, 0f);
+            targetRotation = closedRotation * Swing(isOpen ? openAngle * openSign : 0f);
             moving = Quaternion.Angle(closedRotation, targetRotation) > .001f;
             if (holdForPlayer) movingBoxes = GetComponentsInChildren<BoxCollider>();
         }
@@ -33,7 +40,7 @@ namespace OutOfService
             if (previousOpen != isOpen)
             {
                 previousOpen = isOpen;
-                targetRotation = closedRotation * Quaternion.Euler(0f, isOpen ? openAngle : 0f, 0f);
+                targetRotation = closedRotation * Swing(isOpen ? openAngle * openSign : 0f);
                 moving = true;
                 clearanceShown = false;
             }
@@ -60,6 +67,33 @@ namespace OutOfService
             }
             moving = Quaternion.Angle(rotation, targetRotation) > .001f;
             transform.localRotation = moving ? rotation : targetRotation;
+        }
+
+        // 닫힌 자세 기준 로컬 회전: 경첩 축(로컬 Y, 또는 세상 위쪽을 로컬로 옮긴 것)으로 a 도
+        Quaternion Swing(float a)
+        {
+            if (!worldUpHinge) return Quaternion.Euler(0f, a, 0f);
+            var parentRot = transform.parent ? transform.parent.rotation : Quaternion.identity;
+            return Quaternion.AngleAxis(a, Quaternion.Inverse(parentRot * closedRotation) * Vector3.up);
+        }
+
+        // 두 방향으로 돌려 봐서 문짝 가운데가 플레이어에게서 더 멀어지는 쪽을 고른다 (경첩 방향·좌우 대칭 문 모두 맞음)
+        float SignAwayFromPlayer()
+        {
+            var player = MarketPlayer.Instance;
+            if (!player) return 1f;
+            var rends = GetComponentsInChildren<Renderer>();
+            if (rends.Length == 0) return 1f;
+            var b = rends[0].bounds; foreach (var r in rends) b.Encapsulate(r.bounds);
+            var parentRot = transform.parent ? transform.parent.rotation : Quaternion.identity;
+            var closedWorld = parentRot * closedRotation;
+            // 지금(닫힌) 자세 기준 문짝 가운데를 경첩에서 본 벡터
+            var leaf = Quaternion.Inverse(transform.rotation) * (b.center - transform.position);
+            Vector3 p = player.transform.position;
+            Vector3 plus = transform.position + closedWorld * (Swing(Mathf.Abs(openAngle)) * leaf);
+            Vector3 minus = transform.position + closedWorld * (Swing(-Mathf.Abs(openAngle)) * leaf);
+            float s = (plus - p).sqrMagnitude >= (minus - p).sqrMagnitude ? 1f : -1f;
+            return openAngle < 0f ? -s : s;   // openAngle * openSign 이 고른 방향이 되게
         }
 
         bool PlayerNearDoor()
@@ -101,11 +135,26 @@ namespace OutOfService
             return false;
         }
 
+        /// <summary>다른 스크립트가 문짝을 직접 돌려 연 뒤 부른다 (롯데월드 스폰 성문 연출). 지금 자세를 "열림"으로 받아서 [E] 한 번이면 닫힌다.</summary>
+        public void MarkOpened()
+        {
+            var now = transform.localRotation;
+            float plus = Quaternion.Angle(closedRotation * Swing(openAngle), now);
+            float minus = Quaternion.Angle(closedRotation * Swing(-openAngle), now);
+            openSign = plus <= minus ? 1f : -1f;
+            isOpen = previousOpen = true;
+            targetRotation = now;
+            moving = false;
+        }
+
         public void Toggle()
         {
+            if (!isOpen && awayFromPlayer) openSign = SignAwayFromPlayer();
             isOpen = !isOpen;
             NoiseEvents.Emit(transform.position, 8f, gameObject);
-            MarketDoorSound.Play(transform.position, false);
+            var clip = isOpen ? openClip : closeClip;
+            if (clip) MarketDoorSound.Play(transform.position, clip);
+            else MarketDoorSound.Play(transform.position, false);
         }
     }
 }

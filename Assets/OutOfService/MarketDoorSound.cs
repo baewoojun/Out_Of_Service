@@ -1,6 +1,6 @@
 // MarketDoorSound.cs — 문을 여닫을 때 나는 소리 (녹음 파일 없이 코드로 합성).
 //   여닫이문: 손잡이 "철컥" + 경첩 "끼이익".   미닫이문: 레일을 구르는 "드르륵" + 끝에서 "쿵".
-// MarketSwingDoor · MarketSlidingDoor 의 Toggle() 이 부른다 (마트 문, 롯데월드 건물 문 공통).
+// MarketSwingDoor · MarketSlidingDoor 의 Toggle() 이 부른다 (마트 문, 롯데월드 건물 문 공통). 롯데월드 건물 문은 녹음 클립(openClip/closeClip)을 쓴다.
 using UnityEngine;
 
 namespace OutOfService
@@ -19,12 +19,20 @@ namespace OutOfService
         {
             if (Volume <= 0f) return;
             if (swing == null) { swing = MakeSwing(); slide = MakeSlide(); }
+            Play(position, sliding ? slide : swing, Random.Range(0.92f, 1.08f));
+        }
+
+        /// <summary>녹음 파일 같은 지정 클립을 문 소리와 같은 거리감으로 튼다 (롯데월드 건물 문)</summary>
+        public static void Play(Vector3 position, AudioClip clip) { if (Volume > 0f && clip) Play(position, clip, Random.Range(0.97f, 1.03f)); }
+
+        static void Play(Vector3 position, AudioClip clip, float pitch)
+        {
             var go = new GameObject("Door sound");
             go.transform.position = position + Vector3.up * 1.1f;
             var source = go.AddComponent<AudioSource>();
-            source.clip = sliding ? slide : swing;
+            source.clip = clip;
             source.volume = Volume;
-            source.pitch = Random.Range(0.92f, 1.08f);
+            source.pitch = pitch;
             source.spatialBlend = 1f;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.minDistance = 2.5f;

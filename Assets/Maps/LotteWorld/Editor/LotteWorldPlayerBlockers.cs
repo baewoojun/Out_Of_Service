@@ -29,6 +29,8 @@ public static class LotteWorldPlayerBlockers
     static readonly string[] RaiseMeshNames =
     {
         // 실내
+        // 아이스링크 구멍 둘레 실제 난간 (1.16 m: 점프로 넘어 링크로 떨어지던 것. VoidRailing 은 블록아웃 시절 자리라 4 m 안쪽)
+        "Rink_Railing",
         // 해적선·바구니 돌담(Static_StoneWall)은 넣지 않음: 탑승 데크·계단이 같은 메시라 높이면 타는 곳이 막힘
         // 야외 매직아일랜드: 호수·섬 둘레 난간, 놀이기구 울타리
         "Rail_Island", "Rail_Lakeside",
@@ -359,10 +361,19 @@ public static class LotteWorldPlayerBlockers
             Vector3 a = w[kv.Key.Item1], b = w[kv.Key.Item2];
             if (new Vector2(a.x - b.x, a.z - b.z).sqrMagnitude < 1e-4f) continue; // 수직 모서리
             if (keep.Any(k => SegDist(k, new Vector2(a.x, a.z), new Vector2(b.x, b.z)) < KeepClearOfExit)) continue;
-            int s = verts.Count;
-            verts.Add(a + Vector3.down * 0.4f); verts.Add(b + Vector3.down * 0.4f);
-            verts.Add(b + Vector3.up * WallHeight); verts.Add(a + Vector3.up * WallHeight);
-            idx.AddRange(new[] { s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2 }); // 양면
+            // 1 m 이하 조각으로 나눠, 물 위에 다리·통로·승강장 바닥이 있으면 그 아래까지만 세움
+            // (예전엔 무조건 3.5 m 라서 물길을 건너는 다리·통로를 벽이 뚫고 올라와 막았음)
+            int pieces = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 1f));
+            for (int pc = 0; pc < pieces; pc++)
+            {
+                Vector3 pa = Vector3.Lerp(a, b, (float)pc / pieces), pb = Vector3.Lerp(a, b, (float)(pc + 1) / pieces);
+                float top = Mathf.Min(CeilingAbove(pa), CeilingAbove(Vector3.Lerp(pa, pb, 0.5f)), CeilingAbove(pb));
+                if (top < 0.5f) continue;   // 바로 위가 막혀 있으면 벽이 필요 없음
+                int s = verts.Count;
+                verts.Add(pa + Vector3.down * 0.4f); verts.Add(pb + Vector3.down * 0.4f);
+                verts.Add(pb + Vector3.up * top); verts.Add(pa + Vector3.up * top);
+                idx.AddRange(new[] { s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2 }); // 양면
+            }
         }
         var m = new Mesh { name = "WaterEdge_" + Safe(key), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         m.SetVertices(verts); m.SetTriangles(idx, 0); m.RecalculateBounds();
@@ -370,6 +381,19 @@ public static class LotteWorldPlayerBlockers
     }
 
     const float KeepClearOfExit = 1.8f;
+
+    // 물가 한 점 위로 WallHeight 안에 다른 바닥(다리·통로)이 있으면 그 밑면까지의 높이 (PlayerBlockers 자신은 무시)
+    static float CeilingAbove(Vector3 p)
+    {
+        float top = WallHeight;
+        foreach (var h in Physics.RaycastAll(p + Vector3.up * 0.1f, Vector3.up, WallHeight, ~0, QueryTriggerInteraction.Ignore))
+        {
+            var r = h.transform; while (r.parent != null) r = r.parent;
+            if (r.name == RootName) continue;
+            top = Mathf.Min(top, h.distance + 0.1f - 0.15f);
+        }
+        return top;
+    }
     static float SegDist(Vector2 p, Vector2 a, Vector2 b)
     {
         var ab = b - a; float l = ab.sqrMagnitude;

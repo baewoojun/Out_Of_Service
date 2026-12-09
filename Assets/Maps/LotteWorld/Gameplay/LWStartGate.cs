@@ -15,7 +15,7 @@ namespace LotteWorld.Gameplay
         [Tooltip("시작하고 문이 움직이기까지 (초)")] public float delay = 1.5f;
         [Tooltip("다 열리는 데 걸리는 시간 (초)")] public float openSeconds = 5f;
         [Tooltip("문짝이 열리는 각도")] public float openAngle = 100f;
-        [Tooltip("문 열리는 소리 (없으면 조용히 열림)")] public AudioClip openClip;
+        [Tooltip("문 열리는 소리. 비워 두면 Resources/LotteWorldSfx/lw_door_open 을 씀 (그것도 없으면 조용히 열림)")] public AudioClip openClip;
         [Range(0f, 1f)] public float volume = 0.9f;
 
         public bool IsOpen { get; private set; }
@@ -49,6 +49,8 @@ namespace LotteWorld.Gameplay
                 signs[i] = Vector3.Dot(Quaternion.AngleAxis(90f, Vector3.up) * arm, outward) >= 0f ? 1f : -1f;
             }
 
+            if (!openClip) openClip = Resources.Load<AudioClip>("LotteWorldSfx/lw_door_open");
+
             yield return new WaitForSeconds(delay);
 
             if (openClip)
@@ -67,6 +69,12 @@ namespace LotteWorld.Gameplay
                     if (leaves[i]) leaves[i].RotateAround(leaves[i].position, Vector3.up, (now - done) * signs[i]);
                 done = now;
                 yield return null;
+            }
+            // 문짝에 붙은 여닫이문(LWBuildingDoors 가 붙임)에 "열린 상태"를 알려서 [E] 로 닫고 다시 열 수 있게
+            for (int i = 0; i < leaves.Length; i++)
+            {
+                var door = leaves[i] ? leaves[i].GetComponent<OutOfService.MarketSwingDoor>() : null;
+                if (door) door.MarkOpened();
             }
             IsOpen = true;
         }

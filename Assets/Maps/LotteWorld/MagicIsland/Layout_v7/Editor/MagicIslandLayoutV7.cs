@@ -436,8 +436,21 @@ namespace LotteWorld.MagicIsland
             var m = new Mesh { name = "MIv7_" + w.name };
             m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.vertices = v.ToArray(); m.uv = uv.ToArray(); m.triangles = t.ToArray();
-            m.RecalculateNormals(); m.RecalculateBounds();
+            Unweld(m);
             return m;
+        }
+        // 양면 메시는 앞·뒷면이 꼭짓점을 같이 쓰면 RecalculateNormals 에서 법선이 서로 지워져 0 이 됨 →
+        // 셰이더에서 NaN → 블룸이 번져 화면이 하얗게 탐 (12/9). 삼각형마다 꼭짓점을 따로 줘서 면 법선을 씀.
+        public static void Unweld(Mesh m)
+        {
+            var src = m.vertices; var srcUv = m.uv; var tris = m.triangles;
+            bool hasUv = srcUv != null && srcUv.Length == src.Length;
+            var v = new Vector3[tris.Length]; var uv = hasUv ? new Vector2[tris.Length] : null; var t = new int[tris.Length];
+            for (int i = 0; i < tris.Length; i++) { v[i] = src[tris[i]]; if (hasUv) uv[i] = srcUv[tris[i]]; t[i] = i; }
+            m.Clear();
+            m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.vertices = v; if (hasUv) m.uv = uv; m.triangles = t;
+            m.RecalculateNormals(); m.RecalculateBounds();
         }
         // 닫힌 선을 따라 기둥(2.4 m 간격) + 위 손잡이 + 가운데 가로대. gaps(x,z,r) 안은 비움
         static Mesh RailMesh(RailData r)
@@ -485,7 +498,7 @@ namespace LotteWorld.MagicIsland
             var m = new Mesh { name = "MIv7_" + r.name };
             m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.vertices = v.ToArray(); m.triangles = t.ToArray();
-            m.RecalculateNormals(); m.RecalculateBounds();
+            Unweld(m);
             return m;
         }
         static void Box(List<Vector3> v, List<int> t, Vector3[] c)

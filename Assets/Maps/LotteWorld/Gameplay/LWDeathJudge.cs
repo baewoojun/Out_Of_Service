@@ -20,12 +20,14 @@ namespace LotteWorld.Gameplay
         public string drownMessage = "물에 빠졌다.";
         [Header("추락")]
         public float fallDeathHeight = 7f;
+        [Tooltip("떨어지는 속도가 이보다 빨랐을 때만 추락사 (m/s). 긴 계단·비탈을 걸어 내려가며 살짝살짝 뜨는 건 이보다 훨씬 느려서 안 걸림 (자유낙하 7 m ≈ 11.7 m/s)")]
+        public float fallDeathSpeed = 9f;
         public string fallMessage = "높은 곳에서 떨어졌다.";
         [Header("맵 밖")]
         public float killY = -60f;
 
         CharacterController cc; MarketPlayer player;
-        bool airborne; float peakY, underwater, lastWater = -99f;
+        bool airborne; float peakY, fallSpeed, underwater, lastWater = -99f;
         Vector3 lastPos;
 
         void Awake() { cc = GetComponent<CharacterController>(); player = GetComponent<MarketPlayer>(); lastPos = transform.position; }
@@ -40,6 +42,7 @@ namespace LotteWorld.Gameplay
         {
             var game = MarketGame.Instance;
             Vector3 pos = transform.position;
+            float vy = Time.deltaTime > 0f ? (pos.y - lastPos.y) / Time.deltaTime : 0f;
             bool teleported = (pos - lastPos).sqrMagnitude > 25f;   // 한 프레임에 5 m 넘게 = 순간이동(내리기·리스폰) → 추락으로 안 침
             lastPos = pos;
             if (game == null || game.failed || game.finished) return;
@@ -52,13 +55,16 @@ namespace LotteWorld.Gameplay
             bool grounded = cc ? cc.isGrounded : true;
             if (!grounded)
             {
-                if (!airborne) { airborne = true; peakY = pos.y; }
+                if (!airborne) { airborne = true; peakY = pos.y; fallSpeed = 0f; }
                 peakY = Mathf.Max(peakY, pos.y);
+                fallSpeed = Mathf.Max(fallSpeed, -vy);
             }
             else if (airborne)
             {
                 airborne = false;
-                if (peakY - pos.y > fallDeathHeight) { Die(fallMessage); return; }
+                fallSpeed = Mathf.Max(fallSpeed, -vy);
+                // 높이만 보면 긴 계단을 내려갈 때(계단마다 살짝 떠서 내려옴) 쌓인 높이로 죽었음 → 실제로 빠르게 떨어졌을 때만
+                if (peakY - pos.y > fallDeathHeight && fallSpeed > fallDeathSpeed) { Die(fallMessage); return; }
             }
 
             // 물: 머리까지 잠기면(headDepth) 바로, 허리 넘게(drownDepth) 잠긴 채 drownSeconds 지나면 사망
