@@ -179,7 +179,16 @@ namespace OutOfService
         void SetupMonster(Transform attacker, Vector3 dir)
         {
             // 잡은 괴물이 ICaughtCutsceneActor 이면 공용 프리팹을 쓰지 않고 본인이 직접 덮친다.
-            bool selfActor = attacker && attacker.GetComponent<ICaughtCutsceneActor>() != null;
+            // 마트를 돌아다니는 아줌마(MarketThreat + MarketAjummaVisual)도 본인이 나온다.
+            MarketAjummaVisual roaming = attacker ? attacker.GetComponent<MarketAjummaVisual>() : null;
+            bool selfActor = attacker && (attacker.GetComponent<ICaughtCutsceneActor>() != null || roaming != null);
+            if (roaming != null)
+            {
+                // 컷신이 몸을 옮기는 것을 "걷는 중"으로 보고 걷기 동작을 틀지 않도록 끈다 (게임은 여기서 끝난다).
+                roaming.enabled = false;
+                var threat = attacker.GetComponent<MarketThreat>();
+                if (threat) threat.enabled = false;
+            }
             GameObject prefab = null;
             if (!selfActor)
             {
@@ -235,7 +244,8 @@ namespace OutOfService
         }
 
         Transform headBone;
-        Transform MouthSpace => rig.rootSpace ? monster : headBone;
+        // 비명 상태 이름이 따로 있는 괴물(아줌마)은 모델이 루트의 자식으로 높이를 맞춰 붙어 있을 수 있어서 애니메이터가 붙은 곳을 기준으로 한다.
+        Transform MouthSpace => !rig.rootSpace ? headBone : rig.state != null && monsterAnim ? monsterAnim.transform : monster;
         bool frozen;
 
         Transform FindHeadBone()
@@ -543,7 +553,8 @@ namespace OutOfService
         static string Kind(Transform root)
         {
             if (!root) return null;
-            if (root.GetComponent<BunnyMonsterKit.AjummaSampler>() != null) return "Ajumma";     // 시식 아줌마 (괴물 모습으로 잡는다)
+            // 시식 아줌마와 마트를 돌아다니는 아줌마: 같은 뼈대 · 같은 M_Scream 동작
+            if (root.GetComponent<BunnyMonsterKit.AjummaSampler>() != null || root.GetComponent<MarketAjummaVisual>() != null) return "Ajumma";
             foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (smr.name.IndexOf("Turtle", StringComparison.OrdinalIgnoreCase) >= 0) return "Turtle";
