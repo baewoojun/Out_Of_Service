@@ -78,6 +78,7 @@ namespace OutOfService
 
         AudioSource audioSource;
         AudioClip heartbeat, scream, hit;
+        bool screamSynth;   // 합성한 비명일 때만 지운다 (Resources 에서 불러온 파일은 지우면 안 됨)
 
         float t;
         bool screamed, attacked, struck, done;
@@ -173,7 +174,7 @@ namespace OutOfService
             heartbeat = MakeHeartbeat();
             // 잡힘 비명: Resources/CaughtScream (로봇 비명 효과음). 없으면 예전 합성음으로 대신한다.
             scream = Resources.Load<AudioClip>(ScreamResource);
-            if (!scream) scream = MakeScream();
+            if (!scream) { scream = MakeScream(); screamSynth = true; }
             hit = MakeHit();
             if (swallow) gulp = MakeGulp();
             audioSource.PlayOneShot(heartbeat, 0.9f);
@@ -515,7 +516,7 @@ namespace OutOfService
             if (hiddenAttackerRenderers != null)
                 foreach (var r in hiddenAttackerRenderers) if (r) r.enabled = true;
             if (heartbeat) Destroy(heartbeat);
-            if (scream) Destroy(scream);
+            if (scream && screamSynth) Destroy(scream);   // 파일 비명은 따로 재생 중이라 남겨 둔다
             if (hit) Destroy(hit);
         }
 
