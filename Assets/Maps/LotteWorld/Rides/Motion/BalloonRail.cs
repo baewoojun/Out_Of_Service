@@ -2,7 +2,7 @@
 // 레일 중심선 = BalloonRailPathData (rail.py v3 경로: 실제 씬 건물·기둥 피함, 블렌더 (x, y) = Unity 월드 (x, z), 높이 RailZ = 레일 아래 플랜지 밑면).
 // 열기구 하나 = Car_NN (경로 위 위치·방향) / 그 아래 FBX 인스턴스 / Static(대차) + Swing(팔·풍선·바구니, 힌지 피벗).
 // 레일 메시 = BalloonRail_Track.fbx (설정 메뉴가 루트 밑 Track 으로 놓음, 월드 좌표 그대로).
-// 기본: RideDirector.ActivateAll() (탈출 열쇠 다 모음) 뒤에 출발 (RideDirector 에 등록 → 다른 놀이기구처럼 출발 시차·Shift+F8 되돌리기).
+// 기본: RideDirector.ActivateAll() (탈출 열쇠 다 모음) 뒤에 출발 (RideDirector 에 등록 → 다른 놀이기구처럼 출발 시차·Shift+F7 되돌리기).
 //       alwaysMove 켜면 시작부터 돎.
 // 가속·감속 때 풍선이 힌지에서 앞뒤로 흔들림(진자), 달리는 동안 살짝 흔들림.
 // 11/20 v3: 집컴의 옛 생성기 버전(Balloon Rail (Ceiling))을 대체. RideDirector.Register/Unregister 사용.
@@ -136,7 +136,7 @@ namespace LotteWorld.Rides
         /// <summary>RideDirector.ActivateAll() 이 부름 (여러 번 불러도 한 번)</summary>
         public void Activate() { if (activatedAt < 0f) activatedAt = Time.time; }
 
-        /// <summary>RideDirector.ResetAll() (Shift+F8) 이 부름: 멈추고 처음 자리로</summary>
+        /// <summary>RideDirector.ResetAll() (Shift+F7) 이 부름: 멈추고 처음 자리로</summary>
         public void ResetMotor()
         {
             activatedAt = -1f; Power = 0f; vPrev = 0f; aSmooth = 0f; startDelay = baseDelay;

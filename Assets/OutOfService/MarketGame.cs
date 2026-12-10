@@ -34,6 +34,7 @@ namespace OutOfService
         void Update()
         {
             damageFlash = Mathf.MoveTowards(damageFlash, 0f, Time.deltaTime * 0.38f);
+            if (!GameFlow.IsLoading && MarketRenderPreparation.IsReady) ForwardMessage();   // 로딩 화면 뒤에서 문구가 지나가 버리지 않게
             if (failed && !CaughtCutscene.Playing && MarketControls.Pressed(MarketAction.Restart))
                 GameFlow.Restart();   // 빌드 목록에 없는 맵(롯데월드)도 다시 열리게 경로로 연다
         }
@@ -67,6 +68,7 @@ namespace OutOfService
 
         void RaiseLost()
         {
+            if (GameFlow.TryDemoSkipMartDeath()) return;   // 시연용: 마트에서 죽으면 바로 롯데월드 (GameFlow.DemoMartDeathGoesToLotteWorld)
             Lost?.Invoke();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -76,6 +78,20 @@ namespace OutOfService
         {
             message = text;
             messageUntil = Time.time + seconds;
+            // 옛 OnGUI HUD 는 꺼져 있다 (showHud = false). 그때는 새 HUD(GameHUD) 알림으로 띄운다.
+            // 바로 보내지 않고 Update 에서 보낸다: Awake 때는 GameHUD 가 아직 없고, 같은 프레임에 덮어쓴 문구(롯데월드 시작 안내 등)는 마지막 것만 띄우기 위해.
+            messageDirty = true;
+            messageSeconds = seconds;
+        }
+
+        bool messageDirty;
+        float messageSeconds;
+
+        void ForwardMessage()
+        {
+            if (!messageDirty || showHud) return;
+            messageDirty = false;
+            if (!string.IsNullOrEmpty(message)) HudMessage.Show(message, messageSeconds);   // 로딩이 길었어도 정해진 시간만큼 보여 줌
         }
 
         public void CollectFuse()

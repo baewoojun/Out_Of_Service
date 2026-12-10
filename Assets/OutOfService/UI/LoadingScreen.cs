@@ -154,7 +154,7 @@ namespace OutOfService
         }
 
         // 한글 글꼴은 이미 있는 메뉴 프리팹에서 빌려 온다 (프리팹은 Resources/OutOfServiceUI).
-        static TMP_FontAsset FindFont()
+        internal static TMP_FontAsset FindFont()
         {
             foreach (string name in new[] { "EndScreen", "PauseMenu", "TitleMenu" })
             {

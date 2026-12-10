@@ -27,6 +27,7 @@ namespace OutOfService
             float pulse = 0.5f + 0.5f * Mathf.Sin((Time.time + _phase) * pulseRate * 2f * Mathf.PI);
             if (glass != null)
             {
+                if (_block == null) _block = new MaterialPropertyBlock();
                 glass.GetPropertyBlock(_block);
                 _block.SetColor(EmissionId, glowColor * Mathf.Lerp(glowMin, glowMax, pulse));
                 glass.SetPropertyBlock(_block);

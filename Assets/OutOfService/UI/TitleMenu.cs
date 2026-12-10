@@ -31,6 +31,7 @@ namespace OutOfService
         AudioSource music;
 
         float flickerUntil, nextFlicker, broadcastClock, leaving = -1f;
+        bool continueLotteWorld;
         bool controlsOpen;
         Texture2D grainTexture;
         Color32[] grainPixels;
@@ -48,6 +49,14 @@ namespace OutOfService
                 MarketMenuActions.AddAfter(startButton, "Continue Market", "저장한 마트 이어하기", () =>
                 {
                     if (leaving < 0f && GameFlow.PrepareMarketContinue()) StartGame();
+                });
+            // 롯데월드까지 갔으면 거기서 이어하기 (주운 퓨즈 유지, 서쪽 성문부터)
+            if (LotteWorld.Gameplay.LWCheckpoint.CanContinue)
+                MarketMenuActions.AddAfter(startButton, "Continue LotteWorld", "롯데월드 이어하기", () =>
+                {
+                    if (leaving >= 0f) return;
+                    continueLotteWorld = true;
+                    StartGame();
                 });
             controlsButton.onClick.AddListener(() => SetControls(true));
             controlsCloseButton.onClick.AddListener(() => SetControls(false));
@@ -97,7 +106,8 @@ namespace OutOfService
             if (leaving >= 0f && now - leaving > 1.25f)
             {
                 leaving = float.MaxValue;
-                GameFlow.StartGame();
+                if (continueLotteWorld) GameFlow.ContinueLotteWorld();
+                else GameFlow.StartGame();
             }
 
             // 간판 깜빡임: 몇 초에 한 번, 짧게 두세 번 꺼졌다 켜진다.

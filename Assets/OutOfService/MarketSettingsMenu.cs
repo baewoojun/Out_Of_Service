@@ -24,6 +24,7 @@ namespace OutOfService
         int Choice(float y,string title,int selected,string[] choices)
         {
             GUI.Label(new Rect(670,y,330,42),title,label);
+            if(choices.Length==0)return selected;
             if(Button(new Rect(1058,y+2,44,38),"‹"))selected=(selected+choices.Length-1)%choices.Length;
             GUI.Label(new Rect(1108,y,360,42),choices[Mathf.Clamp(selected,0,choices.Length-1)],value);
             if(Button(new Rect(1474,y+2,44,38),"›"))selected=(selected+1)%choices.Length;
@@ -56,7 +57,7 @@ namespace OutOfService
             if(tab==0){
                 string[] sizes=new string[resolutions.Count];int selected=0;
                 for(int i=0;i<sizes.Length;i++){sizes[i]=resolutions[i].x+" × "+resolutions[i].y;if(resolutions[i].x==Draft.width&&resolutions[i].y==Draft.height)selected=i;}
-                int resolution=Choice(293,"해상도",selected,sizes);Draft.width=resolutions[resolution].x;Draft.height=resolutions[resolution].y;
+                int resolution=Choice(293,"해상도",selected,sizes);if(resolution>=0&&resolution<resolutions.Count){Draft.width=resolutions[resolution].x;Draft.height=resolutions[resolution].y;}
                 Draft.displayMode=Choice(345,"화면 모드",Draft.displayMode,new[]{"창 모드","테두리 없는 전체 화면","전체 화면"});
                 Draft.renderScale=Slider(397,"렌더링 해상도",Draft.renderScale*100,70,120," %",true)/100;
                 Draft.shadowQuality=Choice(449,"그림자 품질",Draft.shadowQuality,new[]{"낮음","보통","높음"});

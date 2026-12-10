@@ -8,7 +8,7 @@
 //      이걸 그대로 두면 등을 켜도 어둡다. 우선순위가 높은 볼륨을 하나 만들어 켜진 정도만큼 덮는다 (기존 볼륨·프로필은 안 건드림)
 // 가로등·전구가 더 밝아지는 것은 ParkLights 가 한다 (poweredIntensity / poweredRange).
 //
-// 놀이기구가 켜질 때(RideDirector.Active) 같이 시작하고, Shift+F8 로 되돌리면 다시 어두워진다.
+// 놀이기구가 켜질 때(RideDirector.Active) 같이 시작하고, Shift+F7 로 되돌리면 다시 어두워진다.
 // ParkLights 가 생길 때 같이 붙는다. 값을 바꾸고 싶으면 씬의 ParkLights 오브젝트에 이 컴포넌트를 직접 붙이고 고치면 된다.
 using System.Collections.Generic;
 using LotteWorld.Rides;

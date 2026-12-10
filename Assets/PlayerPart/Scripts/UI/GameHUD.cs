@@ -112,6 +112,8 @@ namespace OutOfService.UI
             public RectTransform rt;
             public CanvasGroup group;
             public float born;
+            public float life;   // 떠 있는 시간 (초)
+            public float height; // 줄바꿈한 높이
         }
 
         // ───────────────────────── 자동 생성 ─────────────────────────
@@ -161,8 +163,8 @@ namespace OutOfService.UI
             }
         }
 
-        private void OnEnable() { HudMessage.OnMessage += OnMessage; }
-        private void OnDisable() { HudMessage.OnMessage -= OnMessage; }
+        private void OnEnable() { HudMessage.OnTimedMessage += OnMessage; }
+        private void OnDisable() { HudMessage.OnTimedMessage -= OnMessage; }
 
         private void OnDestroy()
         {
@@ -375,15 +377,19 @@ namespace OutOfService.UI
 
         // ───────────────────────── 알림 ─────────────────────────
 
-        private void OnMessage(string msg)
+        private const float ToastDefaultLife = 3.5f;
+        private const float ToastMaxTextWidth = 760f; // 이보다 긴 문구는 줄바꿈
+
+        private void OnMessage(string msg, float seconds)
         {
             if (string.IsNullOrEmpty(msg) || _toastRoot == null) return;
+            float life = seconds > 0f ? seconds : ToastDefaultLife;
             // 같은 문구가 연달아 오면 새로 만들지 않고 시간만 늘림
             if (_toasts.Count > 0)
             {
                 Toast last = _toasts[_toasts.Count - 1];
                 Text lt = last.rt.GetComponentInChildren<Text>();
-                if (lt != null && lt.text == msg) { last.born = Time.unscaledTime; return; }
+                if (lt != null && lt.text == msg) { last.born = Time.unscaledTime; last.life = Mathf.Max(last.life, life); return; }
             }
             if (_toasts.Count >= 3) { Destroy(_toasts[0].rt.gameObject); _toasts.RemoveAt(0); }
 
@@ -392,26 +398,32 @@ namespace OutOfService.UI
             bg.sprite = _rounded; bg.type = Image.Type.Sliced; bg.color = panelColor; bg.raycastTarget = false;
             Text t = Label(rt, msg, 21, textColor, TextAnchor.MiddleCenter);
             Stretch((RectTransform)t.transform, 22f, 0f);
-            rt.sizeDelta = new Vector2(t.preferredWidth + 44f, 42f);
+            // 짧은 문구는 한 줄, 긴 문구(시작 안내 등)는 폭을 넘지 않게 줄바꿈
+            float textW = Mathf.Min(t.preferredWidth, ToastMaxTextWidth);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            float textH = t.cachedTextGeneratorForLayout.GetPreferredHeight(msg, t.GetGenerationSettings(new Vector2(textW, 0f))) / Mathf.Max(0.01f, t.pixelsPerUnit);
+            float h = Mathf.Max(42f, textH + 16f);
+            rt.sizeDelta = new Vector2(textW + 44f, h);
             var g = rt.gameObject.AddComponent<CanvasGroup>();
             g.alpha = 0f;
-            _toasts.Add(new Toast { rt = rt, group = g, born = Time.unscaledTime });
+            _toasts.Add(new Toast { rt = rt, group = g, born = Time.unscaledTime, life = life, height = h });
         }
 
         private void UpdateToasts()
         {
-            const float life = 3.5f;
             float y = 0f;
             for (int i = _toasts.Count - 1; i >= 0; i--) // 최신이 위
             {
                 Toast t = _toasts[i];
+                float life = t.life > 0f ? t.life : ToastDefaultLife;
                 float age = Time.unscaledTime - t.born;
                 if (age > life + 0.5f) { Destroy(t.rt.gameObject); _toasts.RemoveAt(i); continue; }
                 float a = age < 0.2f ? age / 0.2f : (age > life ? 1f - (age - life) / 0.5f : 1f);
                 t.group.alpha = a;
                 Vector2 target = new Vector2(0f, -y - (1f - Mathf.Clamp01(age / 0.2f)) * 8f);
                 t.rt.anchoredPosition = Vector2.Lerp(t.rt.anchoredPosition, target, 0.35f);
-                y += 50f;
+                y += Mathf.Max(42f, t.height) + 8f;
             }
         }
 

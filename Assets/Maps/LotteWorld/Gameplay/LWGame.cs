@@ -36,6 +36,7 @@ namespace LotteWorld.Gameplay
             game.allFusesMessage = mission ? mission.powerMessage : allFusesMessage;   // 퀴즈 미션이 있으면 퓨즈로는 기구 전원만 들어옴
             game.Show(startMessage, 8f);
             if (openStartGate && !FindAnyObjectByType<LWStartGate>()) gameObject.AddComponent<LWStartGate>();   // 서쪽 성문이 열리면서 시작
+            if (!GetComponent<LWCheckpoint>()) gameObject.AddComponent<LWCheckpoint>();   // 퓨즈 자동 저장 (죽어도·이어하기로 유지)
         }
 
         // 씬에 퀴즈 미션이 안 놓여 있으면 지금 만듦: 미션 + 스폰 옆 게시판 (LWRideMissionBuilder)
