@@ -36,6 +36,8 @@ namespace OutOfService
         public const float DropAt = 2.05f, DropLand = DropAt + 0.38f;
         const float DropFadeStart = 3.0f, DropFadeEnd = 3.4f, DropDoneAt = 3.6f;
         const float ScreamClipLength = 2f;
+        const string ScreamResource = "CaughtScream";
+        const float ScreamVolume = 1f;
         const float AttackAt = 1.35f;
         const float HitAt = AttackAt + 0.5f;
         const float FallEnd = HitAt + 0.55f;
@@ -169,7 +171,9 @@ namespace OutOfService
             audioSource.spatialBlend = 0f;
             audioSource.playOnAwake = false;
             heartbeat = MakeHeartbeat();
-            scream = MakeScream();
+            // 잡힘 비명: Resources/CaughtScream (로봇 비명 효과음). 없으면 예전 합성음으로 대신한다.
+            scream = Resources.Load<AudioClip>(ScreamResource);
+            if (!scream) scream = MakeScream();
             hit = MakeHit();
             if (swallow) gulp = MakeGulp();
             audioSource.PlayOneShot(heartbeat, 0.9f);
@@ -289,7 +293,7 @@ namespace OutOfService
                     if (swallow && rig.state != null) monsterAnim.CrossFadeInFixedTime(rig.state, 0.1f);
                     else monsterAnim.SetTrigger(ScreamId);
                 }
-                audioSource.PlayOneShot(scream, 1f);
+                PlayDetached(scream, ScreamVolume);   // 컷신이 끝나 이 오브젝트가 사라져도 끝까지 울리며 잦아든다
                 shake = 0.35f;
             }
             if (!attacked && t >= AttackAt)
@@ -787,6 +791,20 @@ namespace OutOfService
                 data[i] = (float)Math.Tanh(v * 1.5f) * 0.8f;
             }
             return Clip("CutsceneGulp", data);
+        }
+
+        // 컷신 오브젝트와 따로 재생한다. 컷신은 3초쯤에 사라지지만 비명은 사망 화면까지 이어지며 잦아든다.
+        static void PlayDetached(AudioClip clip, float volume)
+        {
+            if (!clip) return;
+            var go = new GameObject("CaughtScreamAudio");
+            var src = go.AddComponent<AudioSource>();
+            src.spatialBlend = 0f;
+            src.playOnAwake = false;
+            src.clip = clip;
+            src.volume = volume;
+            src.Play();
+            Destroy(go, clip.length + 0.1f);
         }
 
         static AudioClip Clip(string name, float[] data)
