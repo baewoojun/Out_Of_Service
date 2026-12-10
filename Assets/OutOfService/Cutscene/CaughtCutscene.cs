@@ -36,6 +36,8 @@ namespace OutOfService
         public const float DropAt = 2.05f, DropLand = DropAt + 0.38f;
         const float DropFadeStart = 3.0f, DropFadeEnd = 3.4f, DropDoneAt = 3.6f;
         const float ScreamClipLength = 2f;
+        const string ScreamResource = "CaughtScream";
+        const float ScreamVolume = 1f;
         const float AttackAt = 1.35f;
         const float HitAt = AttackAt + 0.5f;
         const float FallEnd = HitAt + 0.55f;
@@ -76,6 +78,7 @@ namespace OutOfService
 
         AudioSource audioSource;
         AudioClip heartbeat, scream, hit;
+        bool screamSynth;   // 합성한 비명일 때만 지운다 (Resources 에서 불러온 파일은 지우면 안 됨)
 
         float t;
         bool screamed, attacked, struck, done;
@@ -169,7 +172,20 @@ namespace OutOfService
             audioSource.spatialBlend = 0f;
             audioSource.playOnAwake = false;
             heartbeat = MakeHeartbeat();
-            scream = MakeScream();
+            // 잡힘 비명: Resources/CaughtScream (로봇 비명 효과음). 없으면 예전 합성음으로 대신한다.
+            scream = Resources.Load<AudioClip>(ScreamResource);
+            if (scream)
+            {
+                if (scream.loadState != AudioDataLoadState.Loaded) scream.LoadAudioData();
+                Debug.Log("[CaughtCutscene] 비명: " + scream.name + " (" + scream.length.ToString("0.0") + "초, " + scream.loadState + ")");
+            }
+            else
+            {
+                Debug.LogWarning("[CaughtCutscene] Resources/" + ScreamResource + " 을 불러오지 못해 예전 합성 비명을 씁니다. "
+                    + "Assets/OutOfService/Cutscene/Resources/CaughtScream.ogg 가 오디오로 임포트됐는지 확인하세요 (오른쪽 클릭 > Reimport).");
+                scream = MakeScream();
+                screamSynth = true;
+            }
             hit = MakeHit();
             if (swallow) gulp = MakeGulp();
             audioSource.PlayOneShot(heartbeat, 0.9f);
@@ -289,7 +305,7 @@ namespace OutOfService
                     if (swallow && rig.state != null) monsterAnim.CrossFadeInFixedTime(rig.state, 0.1f);
                     else monsterAnim.SetTrigger(ScreamId);
                 }
-                audioSource.PlayOneShot(scream, 1f);
+                PlayDetached(scream, ScreamVolume);   // 컷신이 끝나 이 오브젝트가 사라져도 끝까지 울리며 잦아든다
                 shake = 0.35f;
             }
             if (!attacked && t >= AttackAt)
@@ -511,7 +527,7 @@ namespace OutOfService
             if (hiddenAttackerRenderers != null)
                 foreach (var r in hiddenAttackerRenderers) if (r) r.enabled = true;
             if (heartbeat) Destroy(heartbeat);
-            if (scream) Destroy(scream);
+            if (scream && screamSynth) Destroy(scream);   // 파일 비명은 따로 재생 중이라 남겨 둔다
             if (hit) Destroy(hit);
         }
 
@@ -787,6 +803,20 @@ namespace OutOfService
                 data[i] = (float)Math.Tanh(v * 1.5f) * 0.8f;
             }
             return Clip("CutsceneGulp", data);
+        }
+
+        // 컷신 오브젝트와 따로 재생한다. 컷신은 3초쯤에 사라지지만 비명은 사망 화면까지 이어지며 잦아든다.
+        static void PlayDetached(AudioClip clip, float volume)
+        {
+            if (!clip) return;
+            var go = new GameObject("CaughtScreamAudio");
+            var src = go.AddComponent<AudioSource>();
+            src.spatialBlend = 0f;
+            src.playOnAwake = false;
+            src.clip = clip;
+            src.volume = volume;
+            src.Play();
+            Destroy(go, clip.length + 0.1f);
         }
 
         static AudioClip Clip(string name, float[] data)
