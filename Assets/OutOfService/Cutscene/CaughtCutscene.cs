@@ -174,7 +174,18 @@ namespace OutOfService
             heartbeat = MakeHeartbeat();
             // 잡힘 비명: Resources/CaughtScream (로봇 비명 효과음). 없으면 예전 합성음으로 대신한다.
             scream = Resources.Load<AudioClip>(ScreamResource);
-            if (!scream) { scream = MakeScream(); screamSynth = true; }
+            if (scream)
+            {
+                if (scream.loadState != AudioDataLoadState.Loaded) scream.LoadAudioData();
+                Debug.Log("[CaughtCutscene] 비명: " + scream.name + " (" + scream.length.ToString("0.0") + "초, " + scream.loadState + ")");
+            }
+            else
+            {
+                Debug.LogWarning("[CaughtCutscene] Resources/" + ScreamResource + " 을 불러오지 못해 예전 합성 비명을 씁니다. "
+                    + "Assets/OutOfService/Cutscene/Resources/CaughtScream.ogg 가 오디오로 임포트됐는지 확인하세요 (오른쪽 클릭 > Reimport).");
+                scream = MakeScream();
+                screamSynth = true;
+            }
             hit = MakeHit();
             if (swallow) gulp = MakeGulp();
             audioSource.PlayOneShot(heartbeat, 0.9f);
