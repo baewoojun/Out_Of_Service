@@ -9,14 +9,16 @@ namespace OutOfService
     {
         // 총량·달리기 시간은 코드 값만 씀 (씬/프리팹에 저장되지 않음 → 팀원이 씬을 저장해도 예전 값으로 덮이지 않음)
         [System.NonSerialized] public float staminaMax = 300f;   // 스태미나 총량 (원래 150 의 2배)
-        [System.NonSerialized] public float sprintSeconds = 14f; // 꽉 찬 상태에서 끝까지 달릴 수 있는 시간 (초, 원래 7 의 2배)
+        [System.NonSerialized] public float sprintSeconds = 10f; // 꽉 찬 상태에서 끝까지 달릴 수 있는 시간 (초)
         [HideInInspector] public float staminaTotal = 150f;         // 예전 값 (씬 호환용, 안 씀)
         [HideInInspector] public float sprintDrainPerSecond = 10f;  // 예전 값 (씬 호환용, 안 씀)
         [HideInInspector] public float maxStamina = 100f;     // 예전 값 (씬 호환용). 실행 때 staminaTotal 로 바뀜
         [HideInInspector] public float drainPerSecond = 20f;  // 예전 값 (씬 호환용). 실행 때 sprintDrainPerSecond 로 바뀜
-        [Tooltip("쉬는 동안 초당 회복량")] public float regenPerSecond = 15f;
+        [System.NonSerialized] public float regenSeconds = 10f;  // 0 에서 꽉 찰 때까지 회복 시간 (초)
+        [HideInInspector] public float regenPerSecond = 15f;        // 예전 값 (씬 호환용). 실행 때 staminaMax ÷ regenSeconds 로 바뀜
         [Tooltip("달리기를 멈춘 뒤 회복 시작까지 대기(초)")] public float regenDelay = 1f;
-        [Tooltip("탈진 후 다시 달리려면 필요한 양")] public float minToSprintAgain = 30f;
+        [System.NonSerialized] public float sprintAgainAt = 0.3f; // 다 써서 지친 뒤, 총량의 이 비율(30%)을 넘게 회복해야 다시 달릴 수 있음
+        [HideInInspector] public float minToSprintAgain = 30f;     // 예전 값 (씬 호환용). 실행 때 staminaMax × sprintAgainAt 으로 바뀜
 
         [Header("HUD 연동용 이벤트 (current, max)")]
         public UnityEvent<float, float> onStaminaChanged = new UnityEvent<float, float>();
@@ -31,6 +33,8 @@ namespace OutOfService
         {
             maxStamina = staminaMax;            // 다른 스크립트(아이템·디버그)가 읽는 값도 새 총량으로
             drainPerSecond = staminaMax / Mathf.Max(0.5f, sprintSeconds);
+            regenPerSecond = staminaMax / Mathf.Max(0.5f, regenSeconds);
+            minToSprintAgain = staminaMax * Mathf.Clamp01(sprintAgainAt);
             Model = new StaminaModel(maxStamina, drainPerSecond, regenPerSecond, regenDelay, minToSprintAgain);
             Model.Changed += (c, m) => onStaminaChanged.Invoke(c, m);
             Model.ExhaustedChanged += e => onExhaustedChanged.Invoke(e);

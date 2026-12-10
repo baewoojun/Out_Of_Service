@@ -152,8 +152,8 @@ namespace OutOfService
 
             // 오른손: 아이템을 들고 있을 때(또는 먹는 중·숨은 자세)만 화면에 보임.
             //  빈손이면 걷기·달리기 중에도 화면 밖으로 내려 둠 → 화면엔 '무엇을 들고 있는지'만 보임
-            bool rightHasItem = _held != null && _held.RightHolding;
-            float rTarget = (hidden || eating || rightHasItem) ? 1f : 0f;
+            // 오른손은 아예 쓰지 않음: 아이템을 골라도·먹어도·숨어도 항상 화면 밖 (원래: hidden || eating || rightHasItem)
+            float rTarget = 0f;
             float lTarget = (both || walkVisibleHand == WalkHand.Left) ? 1f : 0f;
             _rRaise = Mathf.MoveTowards(_rRaise, rTarget, raiseSpeed * dt);
             _lRaise = Mathf.MoveTowards(_lRaise, lTarget, raiseSpeed * dt);

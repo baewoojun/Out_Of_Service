@@ -28,10 +28,19 @@ namespace OutOfService
         [Header("빛 (밝기·범위·가시거리)")]
         [HideInInspector] public float beamIntensity = 6.5f; // 예전 값 (씬 호환용, 안 씀 → lightBrightness 사용)
         [HideInInspector] public float beamRange = 50f;      // 예전 값 (씬 호환용, 안 씀 → lightReach 사용)
-        [Tooltip("완충일 때 밝기 (URP 스폿라이트는 거리 제곱으로 약해지므로 큰 값이 필요)")] public float lightBrightness = 140f;
-        [Tooltip("빛이 닿는 최대 거리 (m)")] public float lightReach = 90f;
-        [Tooltip("빛이 퍼지는 원뿔 각도 (도)")] [Range(10f, 120f)] public float beamAngle = 70f;
-        [Tooltip("가운데 가장 밝은 부분의 각도 (도). 바깥쪽으로 갈수록 부드럽게 어두워짐")] [Range(1f, 120f)] public float beamInnerAngle = 38f;
+        [HideInInspector] public float lightBrightness = 140f; // 예전 값 (씬 호환용, 안 씀 → beamBrightness)
+        [HideInInspector] public float lightReach = 90f;       // 예전 값 (씬 호환용, 안 씀 → beamReach)
+        [HideInInspector] public float beamAngle = 70f;        // 예전 값 (씬 호환용, 안 씀 → beamSpread)
+        [HideInInspector] public float beamInnerAngle = 38f;   // 예전 값 (씬 호환용, 안 씀 → beamCore)
+        // 빛 모양은 코드 값만 씀 (씬에 저장되지 않음 → 팀원이 씬을 저장해도 예전 값으로 덮이지 않음)
+        // 쨍한 동그라미 대신 넓고 은은하게: 가운데가 좁고 바깥으로 길게 부드럽게 어두워짐 + 주변을 살짝 밝히는 보조광
+        [System.NonSerialized] public float beamBrightness = 55f; // 완충일 때 밝기 (예전 140 → 눈부심 줄임)
+        [System.NonSerialized] public float beamReach = 90f;      // 빛이 닿는 최대 거리 (m)
+        [System.NonSerialized] public float beamSpread = 95f;     // 빛이 퍼지는 원뿔 각도 (도)
+        [System.NonSerialized] public float beamCore = 18f;       // 가장 밝은 가운데 부분 각도 (도). 작을수록 가장자리가 부드럽게 번짐
+        [System.NonSerialized] public float fillAngle = 140f;     // 보조광(주변 은은한 빛) 각도 (도)
+        [System.NonSerialized] public float fillStrength = 0.22f; // 보조광 밝기 (본 빛 대비)
+        [System.NonSerialized] public float fillReach = 20f;      // 보조광이 닿는 거리 (m)
         [Tooltip("이 이하로 떨어지면 깜빡임 시작")] [Range(0f, 1f)] public float flickerThreshold = 0.15f;
 
         [Header("가까이 비출 때 (얼굴이 시커멓게·옷이 하얗게 타는 것 방지)")]
@@ -60,6 +69,7 @@ namespace OutOfService
         private PlayerInventory _inventory;
         private float _flickerTimer;
         private float _closeFactor = 1f;
+        private Light _fill;
         private Transform _playerRoot;
         private int _closeCastMask = ~0;
         private readonly RaycastHit[] _closeHits = new RaycastHit[8];
@@ -132,10 +142,30 @@ namespace OutOfService
         private void ApplyBeamShape()
         {
             if (spotLight == null) return;
-            spotLight.range = lightReach;
-            spotLight.spotAngle = beamAngle;
-            spotLight.innerSpotAngle = Mathf.Min(beamInnerAngle, beamAngle);
+            spotLight.range = beamReach;
+            spotLight.spotAngle = beamSpread;
+            spotLight.innerSpotAngle = Mathf.Min(beamCore, beamSpread);
             spotLight.shadowNearPlane = shadowNearPlane;
+
+            // 보조광: 본 빛 둘레를 넓고 약하게 밝혀서 빛 경계가 또렷한 동그라미로 보이지 않게 (그림자 없음)
+            if (_fill == null && fillStrength > 0f)
+            {
+                var go = new GameObject("Flashlight Soft Fill");
+                go.layer = spotLight.gameObject.layer;
+                go.transform.SetParent(spotLight.transform, false);
+                _fill = go.AddComponent<Light>();
+                _fill.type = LightType.Spot;
+                _fill.shadows = LightShadows.None;
+                _fill.color = spotLight.color;
+                _fill.cullingMask = spotLight.cullingMask;
+                _fill.renderMode = LightRenderMode.ForcePixel;
+            }
+            if (_fill != null)
+            {
+                _fill.range = fillReach;
+                _fill.spotAngle = fillAngle;
+                _fill.innerSpotAngle = 0f;
+            }
         }
 
         /// <summary>
@@ -166,9 +196,10 @@ namespace OutOfService
             if (spotLight == null) return;
             bool on = Battery.IsOn && HasFlashlight;
             spotLight.enabled = on;
+            if (_fill != null) _fill.enabled = on;
             if (!on) return;
 
-            float intensity = lightBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge) * CloseDimFactor() * SceneDim;
+            float intensity = beamBrightness * Mathf.Lerp(0.4f, 1f, Battery.Charge) * CloseDimFactor() * SceneDim;
             if (Battery.Charge < flickerThreshold)
             {
                 _flickerTimer -= Time.deltaTime;
@@ -179,6 +210,11 @@ namespace OutOfService
                 }
             }
             spotLight.intensity = intensity;
+            if (_fill != null)
+            {
+                _fill.enabled = spotLight.enabled; // 깜빡일 때 같이
+                _fill.intensity = intensity * fillStrength;
+            }
         }
     }
 }

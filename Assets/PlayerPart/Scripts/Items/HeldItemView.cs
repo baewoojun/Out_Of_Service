@@ -17,6 +17,8 @@ namespace OutOfService
     {
         [Header("손 위치 (팔 모델에 소켓이 없을 때)")]
         public Transform rightHandAnchor;
+        /// <summary>false = 아이템을 골라도 오른손에 모델을 들지 않음 (오른손 자체를 안 씀). 코드 값만 씀</summary>
+        [System.NonSerialized] public bool showRightHandItem = false;
         public Transform leftHandAnchor;
         public string rightSocketName = "RightHandSocket";
         public string leftSocketName = "LeftHandSocket";
@@ -136,7 +138,7 @@ namespace OutOfService
                 _currentRight = null;
                 _shown = selected;
 
-                if (selected != null && selected.heldPrefab != null)
+                if (showRightHandItem && selected != null && selected.heldPrefab != null)
                 {
                     GameObject go;
                     if (!_cache.TryGetValue(selected, out go) || go == null)
