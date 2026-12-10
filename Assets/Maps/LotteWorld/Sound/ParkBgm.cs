@@ -1,6 +1,6 @@
 // ParkBgm.cs - 퓨즈를 다 모아 놀이기구가 켜지면 나오는 퍼레이드 BGM (뒤틀린 회전목마 왈츠 + 악대). LotteWorldSfx.cs 가 롯데월드 씬에 자동으로 만듦.
 //
-// 흐름: 퓨즈를 필요한 수만큼 모으면(MarketGame.FuseCollected) 또는 놀이기구가 켜지면(RideDirector.Activated, 테스트 F8)
+// 흐름: 퓨즈를 필요한 수만큼 모으면(MarketGame.FuseCollected) 또는 놀이기구가 켜지면(RideDirector.Activated, 테스트 F7)
 //       startDelay 뒤에 시작해서 끊김 없이 반복. 그 전에는 조용하다. 다른 음악이 나오면 스스로 비켜 준다.
 //   - 괴물에게 쫓기는 동안 (MonsterMusic 의 추격 BGM) → chaseVolume 까지 줄어듦 (기본 0 = 완전히 비켜 줌)
 //   - 공원 스피커 테마송 (ParkTheme.PlayNow 로 직접 틀었을 때) → themeVolume 까지 줄어듦

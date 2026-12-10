@@ -3,8 +3,8 @@
 //   1 설정하기   : 회전목마·회전바구니·바이킹·성 풍차에 RideMotor, 후룸에 FlumePath, 씬에 RideDirector.
 //                  움직이는 부품은 Static 체크를 끔(정적 배칭되면 안 움직임). Undo 됨. 씬 저장은 직접.
 //   2 지우기     : 위에서 붙인 것 전부 떼기 (Static 은 다시 켬)
-//   3 지금 켜기  : 플레이 중에만. 열쇠 다 모은 것처럼 켬 (= 플레이 중 F8)
-//   4 되돌리기   : 플레이 중에만. 멈추고 처음 자세로 (= Shift+F8)
+//   3 지금 켜기  : 플레이 중에만. 열쇠 다 모은 것처럼 켬 (= 플레이 중 F7)
+//   4 되돌리기   : 플레이 중에만. 멈추고 처음 자세로 (= Shift+F7)
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Linq;
@@ -107,7 +107,7 @@ namespace LotteWorld.Rides.EditorTools
             foreach (var s in TouchedScenes(roots.Values, dir.gameObject)) EditorSceneManager.MarkSceneDirty(s);
             Debug.Log("[Rides] 설정 완료: " + string.Join(" / ", log.ToArray()) + string.Format(" | Static 끈 오브젝트 {0}개", unstatic)
                 + (missing.Count > 0 ? " | 못 찾음: " + string.Join(", ", missing.ToArray()) : "")
-                + "\n플레이 → F8 로 켜 보기 (Shift+F8 되돌리기). 씬 저장은 직접.");
+                + "\n플레이 → F7 로 켜 보기 (Shift+F7 되돌리기). 씬 저장은 직접.");
         }
 
         [MenuItem("Tools/LotteWorld/Rides (놀이기구 작동)/2 지우기")]

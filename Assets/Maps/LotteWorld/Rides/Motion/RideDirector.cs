@@ -7,7 +7,7 @@
 // ▶ 켜질 때 다른 걸 같이 하고 싶으면 (음악·조명 등)
 //       인스펙터의 onActivated 이벤트에 연결하거나, 코드에서 RideDirector.Activated += ...;
 //
-// ▶ 테스트: 에디터 플레이 중 F8 (testKey) = 켜기, Shift+F8 = 처음 상태로
+// ▶ 테스트: 에디터 플레이 중 F7 (testKey) = 켜기, Shift+F7 = 처음 상태로
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -34,7 +34,7 @@ namespace LotteWorld.Rides
 
         [Header("테스트 (에디터·개발 빌드만)")]
         public bool testKeyEnabled = true;
-        [Tooltip("켜기=F8, Shift+F8=되돌리기")] public bool activateOnStart = false;
+        [Tooltip("켜기=F7, Shift+F7=되돌리기")] public bool activateOnStart = false;
 
         [Header("켜질 때 같이 할 것")]
         public UnityEvent onActivated = new UnityEvent();
@@ -67,7 +67,7 @@ namespace LotteWorld.Rides
             RideCulling.ViewDistance = viewMoveDistance;
         }
 
-        // 플레이 시작 때 상태를 Console 에 알림 + 씬에 RideDirector 가 없으면 하나 만들어 F8 이 먹게 함
+        // 플레이 시작 때 상태를 Console 에 알림 + 씬에 RideDirector 가 없으면 하나 만들어 F7 이 먹게 함
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
         {
@@ -79,10 +79,10 @@ namespace LotteWorld.Rides
             }
             int rails = CountRails();
             if (motors.Count == 0 && flumes.Count == 0 && rails == 0)
-                Debug.LogWarning("[Rides] 씬에 놀이기구 동작이 하나도 안 붙어 있어 F8 을 눌러도 아무것도 안 움직임 → 플레이를 끄고 "
+                Debug.LogWarning("[Rides] 씬에 놀이기구 동작이 하나도 안 붙어 있어 F7 을 눌러도 아무것도 안 움직임 → 플레이를 끄고 "
                     + "Tools > LotteWorld > Rides (놀이기구 작동) > 1 설정하기 를 누른 뒤 씬 저장");
             else
-                Debug.Log(string.Format("[Rides] 준비됨: 부품 {0}개, 후룸 {1}개, 열기구 레일 {2}개 → Game 창을 한 번 클릭하고 F8 (안 되면 메뉴 3 지금 켜기)",
+                Debug.Log(string.Format("[Rides] 준비됨: 부품 {0}개, 후룸 {1}개, 열기구 레일 {2}개 → Game 창을 한 번 클릭하고 F7 (안 되면 메뉴 3 지금 켜기)",
                     motors.Count, flumes.Count, rails));
         }
         void Start() { if (activateOnStart) ActivateAll(); }
@@ -158,15 +158,15 @@ namespace LotteWorld.Rides
         {
             ApplyCulling();   // 플레이 중 인스펙터에서 바꿔 볼 수 있게
             if (!testKeyEnabled || !(Application.isEditor || Debug.isDebugBuild)) return;
-            bool f8 = false, shift = false;
+            bool f7 = false, shift = false;
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
-            if (kb != null) { f8 = kb.f8Key.wasPressedThisFrame; shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed; }
+            if (kb != null) { f7 = kb.f7Key.wasPressedThisFrame; shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed; }
 #elif ENABLE_LEGACY_INPUT_MANAGER
-            f8 = Input.GetKeyDown(KeyCode.F8); shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            f7 = Input.GetKeyDown(KeyCode.F7); shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 #endif
-            if (!f8) return;
-            Debug.Log(shift ? "[Rides] Shift+F8 → 되돌리기" : (Active ? "[Rides] F8 (이미 켜져 있음, 되돌리려면 Shift+F8)" : "[Rides] F8 → 켜기"));
+            if (!f7) return;
+            Debug.Log(shift ? "[Rides] Shift+F7 → 되돌리기" : (Active ? "[Rides] F7 (이미 켜져 있음, 되돌리려면 Shift+F7)" : "[Rides] F7 → 켜기"));
             if (shift) ResetAll(); else ActivateAll();
         }
     }

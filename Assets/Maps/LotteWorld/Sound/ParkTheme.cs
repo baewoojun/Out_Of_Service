@@ -1,6 +1,6 @@
 // ParkTheme.cs - 망가진 롯데월드 테마송을 공원 스피커로 트는 관리자. LotteWorldSfx.cs 가 롯데월드 씬에 자동으로 만듦.
 //
-// 흐름: 놀이기구가 켜지면(RideDirector.ActivateAll, 테스트 F8) firstDelay 뒤에 한 번 크게 틀고,
+// 흐름: 놀이기구가 켜지면(RideDirector.ActivateAll, 테스트 F7) firstDelay 뒤에 한 번 크게 틀고,
 //       그 뒤로는 끝날 때마다 gapMin~gapMax 초 쉬었다가 조금 작게 다시 틂.
 // 2026-12-06: 놀이기구가 켜질 때는 퍼레이드 BGM(ParkBgm)이 대신 나온다. 그래서 자동 재생은 꺼 둠 (autoPlay = false).
 //             예전처럼 자동으로 틀려면 인스펙터 autoPlay 를 켜거나 씬이 열리기 전에 ParkTheme.AutoPlayDefault = true.

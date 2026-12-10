@@ -130,7 +130,7 @@ namespace LotteWorld.Performance
         {
             bool ridesOn = RideDirector.Active;
             if (ridesOn && activatedAt < 0f) activatedAt = Time.time;
-            if (!ridesOn) activatedAt = -1f;   // Shift+F8 되돌리기: 다시 꺼짐
+            if (!ridesOn) activatedAt = -1f;   // Shift+F7 되돌리기: 다시 꺼짐
 
             if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
             bool hasCam = cam != null;
