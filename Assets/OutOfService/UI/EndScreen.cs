@@ -74,6 +74,8 @@ namespace OutOfService
             continueToNext = GameFlow.HasNextLevel;
             if (continueToNext)
                 Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터를 지나 어두운 통로를 걸었다… 롯데월드 어드벤처 서쪽 성문이 보인다.", "계속");
+            else if (GameFlow.IsFinalLevel)
+                FinalEnding.Play();   // 마지막 맵 탈출: 에필로그 → 크레딧 → 타이틀
             else
                 Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터가 올라가고, 반복되던 마감 방송이 멈췄다.", "처음부터 다시");
         }

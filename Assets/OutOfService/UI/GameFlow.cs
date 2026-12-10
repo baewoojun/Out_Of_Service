@@ -34,11 +34,42 @@ namespace OutOfService
 
         public static string NextLevelName => Next.TryGetValue(SceneManager.GetActiveScene().name, out var n) ? n : null;
         public static bool HasNextLevel => NextLevelName != null && CanLoad(NextLevelName);
+        /// <summary>지금 맵이 게임의 마지막 맵(롯데월드)인지. 여기서 탈출하면 최종 엔딩.</summary>
+        public static bool IsFinalLevel => SceneManager.GetActiveScene().name == LotteWorldScene;
 
-        public static void StartGame() => Load(FirstLevelScene);
+        // 시연용: 마트에서 죽으면 사망 화면 없이 바로 롯데월드로 넘어간다. 시연이 끝나면 false 로 되돌릴 것.
+        public static bool DemoMartDeathGoesToLotteWorld = true;
+        /// <summary>시연 모드에서 마트 사망이면 롯데월드를 열고 true</summary>
+        internal static bool TryDemoSkipMartDeath()
+        {
+            if (!DemoMartDeathGoesToLotteWorld || SceneManager.GetActiveScene().name != FirstLevelScene || !CanLoad(LotteWorldScene)) return false;
+            Debug.Log("[GameFlow] 시연 모드: 마트 사망 → 롯데월드로 이동");
+            Load(LotteWorldScene);
+            return true;
+        }
+
+        // 이번 판을 시작한 시각 (엔딩의 총 플레이 시간). 이어하기면 이어한 시각부터.
+        static float runStartedAt = -1f;
+        public static float RunSeconds => runStartedAt < 0f ? 0f : Time.unscaledTime - runStartedAt;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetRun() { runStartedAt = -1f; transition = null; }
+
+        public static void StartGame() { runStartedAt = Time.unscaledTime; Load(FirstLevelScene); }
         internal static bool PrepareMarketContinue() => MarketCheckpoint.ContinueFrom(MarketCheckpoint.SaveFile);
         public static void ToTitle() => Load(TitleScene);
-        public static void Restart() => Load(SceneManager.GetActiveScene().path);
+        public static void Restart()
+        {
+            // 롯데월드에서 죽으면 주운 퓨즈는 남긴 채 성문부터 다시 (LWCheckpoint)
+            if (SceneManager.GetActiveScene().name == LotteWorldScene) LotteWorld.Gameplay.LWCheckpoint.PrepareContinue();
+            Load(SceneManager.GetActiveScene().path);
+        }
+
+        public static void ContinueLotteWorld()
+        {
+            LotteWorld.Gameplay.LWCheckpoint.PrepareContinue();
+            runStartedAt = Time.unscaledTime;
+            Load(LotteWorldScene);
+        }
         public static void NextLevel() { if (HasNextLevel) Load(NextLevelName); }
 
         public static void Quit()
