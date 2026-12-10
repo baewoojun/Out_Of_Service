@@ -85,7 +85,6 @@ public static partial class MarketPrototypeBuilderV7
         PuzzlePiece(panel, "recessed breaker slot", new(0,1.18f,-.138f), new(.39f,.25f,.025f), dressing.Frame, false);
         for (int i = -1; i <= 1; i++)
             PuzzlePiece(panel, "ceramic fuse socket", new(i*.11f,1.18f,-.154f), new(.057f,.11f,.03f), dressing.Paper, false);
-        DressingLabel(panel, market, dressing, "정문 배전반", new(0,.91f,-.135f), .52f);
         foreach (var fuse in fuses) fuse.gameObject.SetActive(false);
         if (!game.TryGetComponent<MarketCheckpoint>(out var checkpoint))
             checkpoint = game.gameObject.AddComponent<MarketCheckpoint>();
