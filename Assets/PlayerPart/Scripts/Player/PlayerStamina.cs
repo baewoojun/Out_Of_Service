@@ -9,7 +9,7 @@ namespace OutOfService
     {
         // 총량·달리기 시간은 코드 값만 씀 (씬/프리팹에 저장되지 않음 → 팀원이 씬을 저장해도 예전 값으로 덮이지 않음)
         [System.NonSerialized] public float staminaMax = 300f;   // 스태미나 총량 (원래 150 의 2배)
-        [System.NonSerialized] public float sprintSeconds = 10f; // 꽉 찬 상태에서 끝까지 달릴 수 있는 시간 (초)
+        [System.NonSerialized] public float sprintSeconds = 14f; // 꽉 찬 상태에서 끝까지 달릴 수 있는 시간 (초)
         [HideInInspector] public float staminaTotal = 150f;         // 예전 값 (씬 호환용, 안 씀)
         [HideInInspector] public float sprintDrainPerSecond = 10f;  // 예전 값 (씬 호환용, 안 씀)
         [HideInInspector] public float maxStamina = 100f;     // 예전 값 (씬 호환용). 실행 때 staminaTotal 로 바뀜
