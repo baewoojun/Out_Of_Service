@@ -21052,6 +21052,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &11451135
 GameObject:
   m_ObjectHideFlags: 0
@@ -33065,6 +33069,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &17717397
 GameObject:
   m_ObjectHideFlags: 0
@@ -40027,7 +40035,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -56815,6 +56824,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &31651434
 GameObject:
   m_ObjectHideFlags: 0
@@ -59481,6 +59494,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &33763201
 Material:
   serializedVersion: 8
@@ -85225,6 +85242,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &48743341
 GameObject:
   m_ObjectHideFlags: 0
@@ -151948,7 +151969,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -155295,6 +155317,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &89093673
 GameObject:
   m_ObjectHideFlags: 0
@@ -166423,7 +166449,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -171425,7 +171452,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -178830,6 +178858,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &104082458
 GameObject:
   m_ObjectHideFlags: 0
@@ -184135,6 +184167,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &107035750
 GameObject:
   m_ObjectHideFlags: 0
@@ -202063,6 +202099,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 1
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &117508327
 GameObject:
   m_ObjectHideFlags: 0
@@ -228384,7 +228424,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -234420,7 +234461,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -248868,7 +248910,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -254667,6 +254710,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &150123905
 Material:
   serializedVersion: 8
@@ -311663,7 +311710,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -326214,6 +326262,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &189949987
 GameObject:
   m_ObjectHideFlags: 0
@@ -343188,7 +343240,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -345346,7 +345399,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -353986,7 +354040,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -397839,6 +397894,10 @@ MonoBehaviour:
   speed: 143
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &232636251
 GameObject:
   m_ObjectHideFlags: 0
@@ -436428,7 +436487,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -482944,7 +483004,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -560616,6 +560677,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &329071218
 GameObject:
   m_ObjectHideFlags: 0
@@ -646761,6 +646826,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &380237012
 Material:
   serializedVersion: 8
@@ -686010,6 +686079,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &405313816
 GameObject:
   m_ObjectHideFlags: 0
@@ -754783,6 +754856,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &444879929
 Material:
   serializedVersion: 8
@@ -771271,6 +771348,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &454245127
 GameObject:
   m_ObjectHideFlags: 0
@@ -805649,10 +805730,10 @@ MonoBehaviour:
   searchRadius: 3
   catchHideDistance: 3
   patrolRoamRadius: 18
-  hiddenSearchSeconds: 8
   hiddenStandOffDistance: 3
   hiddenLeaveDistance: 14
   hiddenIgnoreSeconds: 30
+  hidingAlwaysWorks: 1
 --- !u!114 &474782442
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -824603,6 +824684,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &486775830
 GameObject:
   m_ObjectHideFlags: 0
@@ -841644,6 +841729,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &495066527
 GameObject:
   m_ObjectHideFlags: 0
@@ -853257,7 +853346,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -865539,7 +865629,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -896238,6 +896329,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &529466176
 Material:
   serializedVersion: 8
@@ -902195,6 +902290,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &533281492
 GameObject:
   m_ObjectHideFlags: 0
@@ -906580,6 +906679,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &535837049
 GameObject:
   m_ObjectHideFlags: 0
@@ -929318,7 +929421,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1017181,6 +1017285,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &607087213
 GameObject:
   m_ObjectHideFlags: 0
@@ -1042698,7 +1042806,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1064535,6 +1064644,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &637336008
 GameObject:
   m_ObjectHideFlags: 0
@@ -1070892,6 +1071005,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &640883076
 GameObject:
   m_ObjectHideFlags: 0
@@ -1089165,6 +1089282,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &651191234
 GameObject:
   m_ObjectHideFlags: 0
@@ -1106596,7 +1106717,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1113607,6 +1113729,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &667920252
 Material:
   serializedVersion: 8
@@ -1117509,7 +1117635,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1152818,6 +1152945,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &689362147
 Material:
   serializedVersion: 8
@@ -1164185,6 +1164316,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &695768916
 GameObject:
   m_ObjectHideFlags: 0
@@ -1175706,6 +1175841,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &702063244
 GameObject:
   m_ObjectHideFlags: 0
@@ -1214080,6 +1214219,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &725564288
 GameObject:
   m_ObjectHideFlags: 0
@@ -1225458,6 +1225601,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &732390244
 GameObject:
   m_ObjectHideFlags: 0
@@ -1233578,6 +1233725,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &738389019
 GameObject:
   m_ObjectHideFlags: 0
@@ -1278831,6 +1278982,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &767376488
 GameObject:
   m_ObjectHideFlags: 0
@@ -1320511,6 +1320666,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &793172762
 GameObject:
   m_ObjectHideFlags: 0
@@ -1341790,7 +1341949,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1359243,6 +1359403,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &818165025
 GameObject:
   m_ObjectHideFlags: 0
@@ -1365517,6 +1365681,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &821604326
 GameObject:
   m_ObjectHideFlags: 0
@@ -1366717,6 +1366885,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &822237177
 GameObject:
   m_ObjectHideFlags: 0
@@ -1384248,6 +1384420,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &832180027
 GameObject:
   m_ObjectHideFlags: 0
@@ -1415560,6 +1415736,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &851507094
 GameObject:
   m_ObjectHideFlags: 0
@@ -1415906,6 +1416086,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &851692049
 GameObject:
   m_ObjectHideFlags: 0
@@ -1433810,6 +1433994,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 1
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &861395626
 GameObject:
   m_ObjectHideFlags: 0
@@ -1512710,6 +1512898,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &907561177
 GameObject:
   m_ObjectHideFlags: 0
@@ -1523652,7 +1523844,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1525038,7 +1525231,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1535126,7 +1535320,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1591321,7 +1591516,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1594581,6 +1594777,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &957017795
 Material:
   serializedVersion: 8
@@ -1606056,6 +1606256,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &963646445
 GameObject:
   m_ObjectHideFlags: 0
@@ -1625533,6 +1625737,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &974259914
 GameObject:
   m_ObjectHideFlags: 0
@@ -1657761,7 +1657969,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1661320,6 +1661529,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &996272184
 GameObject:
   m_ObjectHideFlags: 0
@@ -1715677,7 +1715890,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1755392,6 +1755606,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1056633088
 GameObject:
   m_ObjectHideFlags: 0
@@ -1756540,6 +1756758,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &1057269375
 Material:
   serializedVersion: 8
@@ -1774281,6 +1774503,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1067879688
 GameObject:
   m_ObjectHideFlags: 0
@@ -1787606,6 +1787832,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1077118821
 GameObject:
   m_ObjectHideFlags: 0
@@ -1815727,6 +1815957,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1094196305
 GameObject:
   m_ObjectHideFlags: 0
@@ -1834175,7 +1834409,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1868217,7 +1868452,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1870373,6 +1870609,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &1129397505
 Material:
   serializedVersion: 8
@@ -1871190,7 +1871430,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1874657,7 +1874898,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -1890585,6 +1890827,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1141559422
 GameObject:
   m_ObjectHideFlags: 0
@@ -1920565,6 +1920811,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1159052815
 GameObject:
   m_ObjectHideFlags: 0
@@ -1930444,6 +1930694,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1165997439
 GameObject:
   m_ObjectHideFlags: 0
@@ -1936103,6 +1936357,10 @@ MonoBehaviour:
   speed: 143
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1169701292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1946265,6 +1946523,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1176099090
 GameObject:
   m_ObjectHideFlags: 0
@@ -1995031,7 +1995293,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2020279,6 +2020542,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1219097909
 GameObject:
   m_ObjectHideFlags: 0
@@ -2048439,7 +2048706,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2056055,6 +2056323,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1240202290
 GameObject:
   m_ObjectHideFlags: 0
@@ -2065808,7 +2066080,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2069556,7 +2069829,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2122896,6 +2123170,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1281779980
 GameObject:
   m_ObjectHideFlags: 0
@@ -2141114,6 +2141392,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 1
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1293395577
 GameObject:
   m_ObjectHideFlags: 0
@@ -2164509,6 +2164791,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1306425477
 GameObject:
   m_ObjectHideFlags: 0
@@ -2166405,6 +2166691,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1307518580
 GameObject:
   m_ObjectHideFlags: 0
@@ -2174168,6 +2174458,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1313078557
 GameObject:
   m_ObjectHideFlags: 0
@@ -2175908,7 +2176202,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2203762,6 +2204057,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1330158144
 GameObject:
   m_ObjectHideFlags: 0
@@ -2215883,6 +2216182,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1337304822
 GameObject:
   m_ObjectHideFlags: 0
@@ -2246295,7 +2246598,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2255311,6 +2255615,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 1
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1361047192
 GameObject:
   m_ObjectHideFlags: 0
@@ -2270674,6 +2270982,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1370468603
 GameObject:
   m_ObjectHideFlags: 0
@@ -2315191,7 +2315503,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2389339,6 +2389652,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1442587014
 GameObject:
   m_ObjectHideFlags: 0
@@ -2422618,6 +2422935,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1462457205
 GameObject:
   m_ObjectHideFlags: 0
@@ -2502927,6 +2503248,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1511845224
 GameObject:
   m_ObjectHideFlags: 0
@@ -2503321,6 +2503646,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1512083264
 GameObject:
   m_ObjectHideFlags: 0
@@ -2506117,6 +2506446,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1513577866
 GameObject:
   m_ObjectHideFlags: 0
@@ -2513213,6 +2513546,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1518114322
 GameObject:
   m_ObjectHideFlags: 0
@@ -2520792,6 +2521129,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1522819989
 GameObject:
   m_ObjectHideFlags: 0
@@ -2524980,7 +2525321,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6114266252403634599, guid: e836c77757e6ca446bd99c73f84313ad, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 7.5
+      value: -16.75
       objectReference: {fileID: 0}
     - target: {fileID: 6114266252403634599, guid: e836c77757e6ca446bd99c73f84313ad, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2526425,6 +2526766,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1526483596
 GameObject:
   m_ObjectHideFlags: 0
@@ -2529375,6 +2529720,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1528661047
 GameObject:
   m_ObjectHideFlags: 0
@@ -2534578,6 +2534927,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1531139086
 GameObject:
   m_ObjectHideFlags: 0
@@ -2575847,7 +2576200,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2581290,6 +2581644,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1561139117
 GameObject:
   m_ObjectHideFlags: 0
@@ -2585413,7 +2585771,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2585806,7 +2586165,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2594873,7 +2595233,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2602264,6 +2602625,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &1575170642
 Material:
   serializedVersion: 8
@@ -2604147,7 +2604512,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2611120,6 +2611486,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1581052675
 GameObject:
   m_ObjectHideFlags: 0
@@ -2635701,7 +2636071,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2646107,7 +2646478,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2646230,7 +2646602,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2671459,7 +2671832,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2682331,6 +2682705,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1622617254
 GameObject:
   m_ObjectHideFlags: 0
@@ -2704358,6 +2704736,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1636138492
 GameObject:
   m_ObjectHideFlags: 0
@@ -2715310,7 +2715692,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2762240,7 +2762623,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2785430,7 +2785814,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2788928,6 +2789313,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1687416898
 GameObject:
   m_ObjectHideFlags: 0
@@ -2821871,7 +2822260,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2846058,6 +2846448,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1720494164
 GameObject:
   m_ObjectHideFlags: 0
@@ -2858522,6 +2858916,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1728324230
 GameObject:
   m_ObjectHideFlags: 0
@@ -2892695,7 +2893093,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2924539,6 +2924938,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1766435158
 GameObject:
   m_ObjectHideFlags: 0
@@ -2927533,7 +2927936,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2929142,7 +2929546,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2930946,6 +2931351,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1769500071
 GameObject:
   m_ObjectHideFlags: 0
@@ -2932028,6 +2932437,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1769911936
 GameObject:
   m_ObjectHideFlags: 0
@@ -2958054,7 +2958467,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2991156,7 +2991570,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -2995036,7 +2995451,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3000485,6 +3000901,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1810747150
 GameObject:
   m_ObjectHideFlags: 0
@@ -3000783,7 +3001203,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3052190,6 +3052611,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1842627105
 GameObject:
   m_ObjectHideFlags: 0
@@ -3063060,40 +3063485,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2061229956}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!21 &1849669188
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: painted store lettering
-  m_Shader: {fileID: 4800000, guid: 70707ec1c36b1d54bb70e0203ef20a96, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs:
-    - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 3c15d7f04c326b4498118f8b8a54a3e4, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    m_Ints: []
-    m_Floats:
-    - _MinimumIllumination: 0
-    m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
 --- !u!1 &1849878178
 GameObject:
   m_ObjectHideFlags: 0
@@ -3071604,7 +3071995,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3111170,7 +3111562,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3162349,7 +3162742,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3202859,6 +3203253,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1931440728
 GameObject:
   m_ObjectHideFlags: 0
@@ -3262417,6 +3262815,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1968769726
 GameObject:
   m_ObjectHideFlags: 0
@@ -3283596,6 +3283998,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1981016127
 GameObject:
   m_ObjectHideFlags: 0
@@ -3304320,6 +3304726,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 1
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1992807822
 GameObject:
   m_ObjectHideFlags: 0
@@ -3308785,6 +3309195,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1995327288
 GameObject:
   m_ObjectHideFlags: 0
@@ -3315335,6 +3315749,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!21 &1999674878
 Material:
   serializedVersion: 8
@@ -3328061,7 +3328479,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3375651,6 +3376070,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &2035739386
 GameObject:
   m_ObjectHideFlags: 0
@@ -3380859,6 +3381282,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &2039589365
 GameObject:
   m_ObjectHideFlags: 0
@@ -3416465,7 +3416892,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3487507,6 +3487935,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &2077053518
 GameObject:
   m_ObjectHideFlags: 0
@@ -3490967,6 +3491399,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 1
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &2078858484
 GameObject:
   m_ObjectHideFlags: 0
@@ -3567751,7 +3568187,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _MinimumIllumination: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
@@ -3595643,6 +3596080,10 @@ MonoBehaviour:
   speed: 180
   isOpen: 0
   holdForPlayer: 0
+  awayFromPlayer: 0
+  worldUpHinge: 0
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &2141028635
 GameObject:
   m_ObjectHideFlags: 0
