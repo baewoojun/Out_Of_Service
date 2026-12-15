@@ -8,5 +8,5 @@
 - 나머지 빈 보관함을 E 로 확인하면 소리가 난다 (괴물이 들을 수 있음).
 
 ## 되돌리는 법
-`Assets/OutOfService/MarketFusePuzzle.cs` 의 `CluesEnabled` 를 `true` 로 바꾸면 단서가 전부 다시 나온다.
+`Assets/OutOfService/Market/MarketFusePuzzle.cs` 의 `CluesEnabled` 를 `true` 로 바꾸면 단서가 전부 다시 나온다.
 씬의 단서 오브젝트는 지우지 않고 실행 중에만 숨기므로 씬은 건드릴 필요가 없다.
