@@ -13,7 +13,7 @@ namespace OutOfService
         static readonly string[] SitePrefixes = { "fac-", "cold-", "fit-" };
 
         // 단서(이동 기록·검수 인수표·봉인 띠·매대 표지·N 키 수첩)를 뺐다. true 로 바꾸면 전부 되돌아온다.
-        // 원본 코드는 프로젝트의 ClueBackup 폴더에 있다.
+        // 원본 코드는 프로젝트의 Docs/ClueBackup 폴더에 있다.
         internal static readonly bool CluesEnabled = false;
 
         // 퓨즈 보관함(받침대 + 철제 상자)을 보이지 않게 한다. 퓨즈는 보관함이 있던 자리의 바닥에 놓인다.
