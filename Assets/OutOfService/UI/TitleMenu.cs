@@ -10,7 +10,8 @@ namespace OutOfService
     // 아래 줄에서는 마감 방송이 한 글자씩 끝없이 반복된다.
     public sealed class TitleMenu : MonoBehaviour
     {
-        const string Broadcast = "고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…";
+        static string Broadcast => Loc.T(BroadcastKo);
+        const string BroadcastKo = "고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…";
         const string Glitch = "■□▒░▓#%&?";
 
         [SerializeField] CanvasGroup screen;
@@ -52,7 +53,7 @@ namespace OutOfService
                 });
             // 롯데월드까지 갔으면 거기서 이어하기 (주운 퓨즈 유지, 서쪽 성문부터)
             if (LotteWorld.Gameplay.LWCheckpoint.CanContinue)
-                MarketMenuActions.AddAfter(startButton, "Continue LotteWorld", "롯데월드 이어하기", () =>
+                MarketMenuActions.AddAfter(startButton, "Continue LotteWorld", GameNames.Park + " 이어하기", () =>
                 {
                     if (leaving >= 0f) return;
                     continueLotteWorld = true;
@@ -197,15 +198,16 @@ namespace OutOfService
             string path = Path.Combine(Application.persistentDataPath, "market-settings-v1.json");
             var data = MarketSettingsStore.Load(path, out _);
             data.Validate();
-            string[] names = { "앞으로", "뒤로", "왼쪽", "오른쪽", "달리기", "점프", "상호작용 · 집기", "손전등 켜기 / 끄기", "맨손", "손전등 들기", "물품 돌려보기 (누르고 유지)", "실패 후 다시 시작" };
+            string[] names = { "앞으로", "뒤로", "왼쪽", "오른쪽", "달리기", "점프", "상호작용 · 집기", "손전등 켜기 / 끄기", "맨손", "손전등 들기", "물품 돌려보기 (누르고 유지)", "실패 후 다시 시작", "앉기 (누르고 유지)", "아이템 사용" };
             var text = new StringBuilder();
-            text.Append("<color=#9DA39C>이동</color>    ")
-                .Append(data.bindings[0].Display).Append(' ').Append(data.bindings[2].Display).Append(' ')
-                .Append(data.bindings[1].Display).Append(' ').Append(data.bindings[3].Display).Append('\n');
+            for (int i = 0; i < names.Length; i++) names[i] = Loc.T(names[i]);
+            text.Append("<color=#9DA39C>").Append(Loc.T("이동")).Append("</color>    ")
+                .Append(Loc.T(data.bindings[0].Display)).Append(' ').Append(Loc.T(data.bindings[2].Display)).Append(' ')
+                .Append(Loc.T(data.bindings[1].Display)).Append(' ').Append(Loc.T(data.bindings[3].Display)).Append('\n');
             for (int i = 4; i < names.Length; i++)
-                text.Append("<color=#9DA39C>").Append(names[i]).Append("</color>    ").Append(data.bindings[i].Display).Append('\n');
-            text.Append("<color=#9DA39C>일시정지</color>    Esc\n\n");
-            text.Append("<size=80%><color=#7A807A>키는 게임 중 Esc → 설정에서 바꿀 수 있습니다.</color></size>");
+                text.Append("<color=#9DA39C>").Append(names[i]).Append("</color>    ").Append(Loc.T(data.bindings[i].Display)).Append('\n');
+            text.Append("<color=#9DA39C>").Append(Loc.T("일시정지")).Append("</color>    Esc\n\n");
+            text.Append("<size=80%><color=#7A807A>").Append(Loc.T("키는 게임 중 Esc → 설정에서 바꿀 수 있습니다.")).Append("</color></size>");
             return text.ToString();
         }
     }

@@ -37,8 +37,8 @@ namespace OutOfService
         /// <summary>지금 맵이 게임의 마지막 맵(롯데월드)인지. 여기서 탈출하면 최종 엔딩.</summary>
         public static bool IsFinalLevel => SceneManager.GetActiveScene().name == LotteWorldScene;
 
-        // 시연용: 마트에서 죽으면 사망 화면 없이 바로 롯데월드로 넘어간다. 시연이 끝나면 false 로 되돌릴 것.
-        public static bool DemoMartDeathGoesToLotteWorld = true;
+        // 시연용 스위치: true 면 마트에서 죽었을 때 사망 화면 없이 바로 롯데월드로 넘어간다. 시연이 끝나서 꺼 둠 (죽으면 사망 화면 → 다시 시작).
+        public static bool DemoMartDeathGoesToLotteWorld = false;
         /// <summary>시연 모드에서 마트 사망이면 롯데월드를 열고 true</summary>
         internal static bool TryDemoSkipMartDeath()
         {
@@ -121,7 +121,7 @@ namespace OutOfService
                 {
                     string scene = index == 0 ? main : companions[index - 1];
                     var mode = index == 0 ? LoadSceneMode.Single : LoadSceneMode.Additive;
-                    string status = scene == MagicIslandScene ? "매직아일랜드 불러오는 중" : "구역 불러오는 중";
+                    string status = scene == MagicIslandScene ? GameNames.Outdoor + " 불러오는 중" : "구역 불러오는 중";
                     var operation = LoadOne(scene, mode);
                     if (operation == null) yield break;
 

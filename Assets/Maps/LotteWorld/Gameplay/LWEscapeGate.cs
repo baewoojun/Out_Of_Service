@@ -61,8 +61,7 @@ namespace LotteWorld.Gameplay
             Vector3 p = player.transform.position;
             if (Inside(promptBox, p))
             {
-                var kb = Keyboard.current;
-                if (!IsOpen) { if (kb != null && kb.eKey.wasPressedThisFrame) game.Show(pressMessage, 2.5f); }   // 잠김: E 를 눌러야만 안내
+                if (!IsOpen) { if (MarketControls.Pressed(MarketAction.Interact)) game.Show(pressMessage, 2.5f); }   // 잠김: E 를 눌러야만 안내
                 else if (Time.time >= nextPrompt) { nextPrompt = Time.time + 4f; game.Show(openMessage, 3.5f); }
             }
             if (IsOpen && Inside(exitBox, p)) game.Finish();

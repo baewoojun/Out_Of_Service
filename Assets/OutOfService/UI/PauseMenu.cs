@@ -46,6 +46,8 @@ namespace OutOfService
 
         void Start()
         {
+            // 틈에 끼었을 때: 조금 전에 서 있던 곳으로 (StuckRescue). 모든 맵에서 쓴다.
+            MarketMenuActions.AddAfter(settingsButton, "Unstuck", "끼었을 때 빠져나오기", () => { Close(true); if (StuckRescue.Instance) StuckRescue.Instance.Rescue(); });
             if (!MarketCheckpoint.Instance) return;
             mapButton = MarketMenuActions.AddAfter(resumeButton, "Market map", "층별 지도", OpenMapFromPause);
             MarketMenuActions.AddAfter(mapButton, "Save market", "마트 진행 저장", SaveMarket);
@@ -84,15 +86,16 @@ namespace OutOfService
                 clue.Tick(keyboard, playing);
                 return;
             }
-            if (keyboard == null) return;
-            if (!open && playing && keyboard.nKey.wasPressedThisFrame && MarketFusePuzzle.CluesEnabled && MarketFusePuzzle.Instance &&
+            bool padStart = MarketControls.PadPressed(p => p.startButton);
+            if (keyboard == null && !padStart) return;
+            if (!open && playing && keyboard != null && keyboard.nKey.wasPressedThisFrame && MarketFusePuzzle.CluesEnabled && MarketFusePuzzle.Instance &&
                 MarketRenderPreparation.IsReady && !MarketSettings.InputBlocked)
             {
                 CreateClueReader();
                 clue?.OpenJournal();
                 return;
             }
-            bool escape = keyboard.escapeKey.wasPressedThisFrame;
+            bool escape = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || padStart;   // 게임패드 Start = 일시정지
             if (map?.IsOpen ?? false)
             {
                 if (escape) CloseMap();

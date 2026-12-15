@@ -372,7 +372,7 @@ namespace OutOfService.UI
             // 제목은 먼저, 안내는 조금 뒤에
             Color tc = _deathTitle.color; tc.a = Mathf.Clamp01((t - 0.6f) / 0.8f); _deathTitle.color = tc;
             Color sc = _deathSub.color; sc.a = Mathf.Clamp01((t - 1.8f) / 0.8f) * 0.7f; _deathSub.color = sc;
-            if (dead && t > 1.8f && (Keyboard.current != null && Keyboard.current[restartKey].wasPressedThisFrame)) GameFlow.Restart();
+            if (dead && t > 1.8f && ((Keyboard.current != null && Keyboard.current[restartKey].wasPressedThisFrame) || MarketControls.PadPressed(p => p.buttonSouth))) GameFlow.Restart();
         }
 
         // ───────────────────────── 알림 ─────────────────────────

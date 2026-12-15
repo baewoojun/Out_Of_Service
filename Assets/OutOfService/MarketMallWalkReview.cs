@@ -1,3 +1,5 @@
+// 자동 검사 도구: 정식 출시 빌드에는 넣지 않는다 (에디터·개발 빌드, 또는 OOS_REVIEW_TOOLS 정의 때만).
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || OOS_REVIEW_TOOLS
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -80,3 +82,5 @@ namespace OutOfService
         }
     }
 }
+
+#endif

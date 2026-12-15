@@ -255,7 +255,7 @@ namespace LotteWorld.Rides
         static bool Pressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current; return kb != null && kb.eKey.wasPressedThisFrame;
+            return OutOfService.MarketControls.Pressed(OutOfService.MarketAction.Interact);   // 설정에서 바꾼 키·게임패드 X 도 됨
 #elif ENABLE_LEGACY_INPUT_MANAGER
             return Input.GetKeyDown(KeyCode.E);
 #else
@@ -274,7 +274,7 @@ namespace LotteWorld.Rides
             else if (state == State.Arrived) msg = "E : 내리기";
             if (msg == null) return;
             var st = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height * 0.62f, 400, 40), msg, st);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height * 0.62f, 400, 40), OutOfService.Loc.T(msg), st);
         }
 
         /// <summary>디버그: 지금 상태</summary>
@@ -744,7 +744,7 @@ namespace LotteWorld.Rides
                 case "MI34":
                 {
                     var r = go.AddComponent<PendulumSpinRide>();
-                    r.rideName = "자이로스윙"; r.swingerName = "Swing_Arm"; r.spinnerName = "Gondola"; r.seatPattern = "GS_SeatPoint_";
+                    r.rideName = OutOfService.GameNames.GiantSwing; r.swingerName = "Swing_Arm"; r.spinnerName = "Gondola"; r.seatPattern = "GS_SeatPoint_";
                     r.deckNames = new[] { "Deck_Floor_N", "Deck_Floor_S" }; r.swingAcrossDecks = true;
                     r.maxAngle = 95f; r.period = 7.5f; r.spinRate = 35f; r.cycleSeconds = 52f; r.deckDrop = 2.2f;
                     return r;
@@ -752,7 +752,7 @@ namespace LotteWorld.Rides
                 case "MI39":
                 {
                     var r = go.AddComponent<PendulumSpinRide>();
-                    r.rideName = "자이로스핀"; r.swingerName = "Gyro_Bogie"; r.spinnerName = "Gyro_Disc"; r.seatPattern = "Gyro_SeatPoint_";
+                    r.rideName = OutOfService.GameNames.SpinDisc; r.swingerName = "Gyro_Bogie"; r.spinnerName = "Gyro_Disc"; r.seatPattern = "Gyro_SeatPoint_";
                     r.deckNames = new[] { "Deck_Drop_N", "Deck_Drop_S" }; r.swingAcrossDecks = false;   // 발판이 트랙 양옆 → 발판을 잇는 축으로 흔들림
                     r.pivotAbove = 16.43f;   // U자 트랙 원호 중심 (레일 메시로 맞춤: 반지름 약 16.1~16.4 m)
                     r.maxAngle = 68f; r.period = 8f; r.spinRate = 50f; r.cycleSeconds = 48f; r.deckDrop = 3.0f;
@@ -761,7 +761,7 @@ namespace LotteWorld.Rides
                 case "MI36":
                 {
                     var r = go.AddComponent<LiftSpinRide>();
-                    r.rideName = "자이로드롭"; r.moverName = "Gyro_Ring_Pivot"; r.seatPattern = "Gyro_SeatPoint_";
+                    r.rideName = OutOfService.GameNames.DropTower; r.moverName = "Gyro_Ring_Pivot"; r.seatPattern = "Gyro_SeatPoint_";
                     r.height = 62f; r.riseSeconds = 38f; r.holdSeconds = 5f; r.fallSeconds = 3.8f; r.freeFall = true; r.spinRate = 9f;
                     return r;
                 }
@@ -781,14 +781,14 @@ namespace LotteWorld.Rides
                 case "MI35":
                 {
                     var r = go.AddComponent<TrackTrainRide>();
-                    r.rideName = "쁘띠카"; r.pathName = "MI35"; r.carPattern = @"^PetitCar_\d+_\d+$"; r.seatPattern = @"^PetitCar_\d+_\d+_Seat_\d+$";
+                    r.rideName = OutOfService.GameNames.KidsCar; r.pathName = "MI35"; r.carPattern = @"^PetitCar_\d+_\d+$"; r.seatPattern = @"^PetitCar_\d+_\d+_Seat_\d+$";
                     r.cruiseSpeed = 2.4f;
                     return r;
                 }
                 case "MI37":
                 {
                     var r = go.AddComponent<TrackTrainRide>();
-                    r.rideName = "판타지드림"; r.pathName = "MI37"; r.carPattern = @"^FDCar_\d+_\d+$"; r.seatPattern = @"^FDCar_\d+_\d+_Seat_\d+$";
+                    r.rideName = OutOfService.GameNames.DreamTrain; r.pathName = "MI37"; r.carPattern = @"^FDCar_\d+_\d+$"; r.seatPattern = @"^FDCar_\d+_\d+_Seat_\d+$";
                     r.cruiseSpeed = 1.8f; r.brakeDistance = 8f;
                     r.musicClip = "carousel_music_loop"; r.musicVolume = 0.35f; r.musicPitch = 0.78f;   // 느리게 늘어진 오르골
                     return r;

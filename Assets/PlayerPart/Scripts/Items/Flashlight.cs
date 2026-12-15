@@ -88,7 +88,7 @@ namespace OutOfService
             if (ignoreRaycast >= 0) _closeCastMask &= ~(1 << ignoreRaycast);
             ApplyBeamShape();
 
-            Battery = new BatteryModel(batteryLifeSeconds, startCharge);
+            Battery = new BatteryModel(batteryLifeSeconds * Difficulty.BatteryLife, startCharge);   // 난이도에 따라 건전지가 오래/짧게 간다
             Battery.ChargeChanged += c => onChargeChanged.Invoke(c);
             Battery.PowerChanged += on =>
             {

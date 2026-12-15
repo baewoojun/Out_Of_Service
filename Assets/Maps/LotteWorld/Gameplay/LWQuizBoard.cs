@@ -74,7 +74,7 @@ namespace LotteWorld.Gameplay
             if (game == null || game.failed || game.finished) { StartCoroutine(Close()); return; }
             if (PauseMenu.IsOpen) return;
             var kb = Keyboard.current;
-            if (kb != null && kb.qKey.wasPressedThisFrame) StartCoroutine(Close());
+            if ((kb != null && kb.qKey.wasPressedThisFrame) || OutOfService.MarketControls.PadPressed(p => p.buttonEast)) StartCoroutine(Close());
         }
 
         // ------------------------------------------------------------------ 크게 보기

@@ -123,7 +123,8 @@ namespace LotteWorld.Sound
                 var cam = Camera.main;
                 if (cam && !cam.GetComponent<PlayerWaterSound>()) cam.gameObject.AddComponent<PlayerWaterSound>();
             }
-            if (rides > 0 && Object.FindAnyObjectByType<ParkTheme>() == null)
+            // 테마송 파일(실제 곡을 변조한 것)은 저작권 때문에 지웠다. 새 곡을 Resources/LotteWorldSfx/park_theme_creepy 로 넣으면 다시 만들어진다.
+            if (rides > 0 && Resources.Load<AudioClip>(Folder + "park_theme_creepy") != null && Object.FindAnyObjectByType<ParkTheme>() == null)
             {
                 var pt = new GameObject("~ParkTheme");
                 SceneManager.MoveGameObjectToScene(pt, scene);

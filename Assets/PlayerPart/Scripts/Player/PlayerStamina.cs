@@ -32,7 +32,7 @@ namespace OutOfService
         private void Awake()
         {
             maxStamina = staminaMax;            // 다른 스크립트(아이템·디버그)가 읽는 값도 새 총량으로
-            drainPerSecond = staminaMax / Mathf.Max(0.5f, sprintSeconds);
+            drainPerSecond = staminaMax / Mathf.Max(0.5f, sprintSeconds * Difficulty.SprintTime);   // 난이도에 따라 달릴 수 있는 시간이 달라진다
             regenPerSecond = staminaMax / Mathf.Max(0.5f, regenSeconds);
             minToSprintAgain = staminaMax * Mathf.Clamp01(sprintAgainAt);
             Model = new StaminaModel(maxStamina, drainPerSecond, regenPerSecond, regenDelay, minToSprintAgain);

@@ -61,7 +61,7 @@ namespace LotteWorld.Rides
         static bool InteractPressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current; return kb != null && kb.eKey.wasPressedThisFrame;
+            return OutOfService.MarketControls.Pressed(OutOfService.MarketAction.Interact);   // 설정에서 바꾼 키·게임패드 X 도 됨
 #elif ENABLE_LEGACY_INPUT_MANAGER
             return Input.GetKeyDown(KeyCode.E);
 #else
@@ -161,7 +161,7 @@ namespace LotteWorld.Rides
             else if (nearSeat >= 0) msg = "E : 탑승";
             if (msg == null) return;
             var st = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width / 2 - 150, Screen.height * 0.62f, 300, 40), msg, st);
+            GUI.Label(new Rect(Screen.width / 2 - 150, Screen.height * 0.62f, 300, 40), OutOfService.Loc.T(msg), st);
         }
 
         /// <summary>디버그: 앉은 좌석</summary>

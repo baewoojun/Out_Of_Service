@@ -12,7 +12,7 @@ namespace LotteWorld.Gameplay
     [DisallowMultipleComponent]
     public class LWGame : MonoBehaviour
     {
-        [TextArea] public string startMessage = "마트를 빠져나왔더니 롯데월드 어드벤처 서쪽 성문 안이다. 육중한 문이 저절로 열린다… 전원 퓨즈 3개를 찾아 지하 통로로 빠져나가라. 퓨즈 위치는 옆 게시판에 있다.";
+        [TextArea] public string startMessage = "마트를 빠져나왔더니 " + OutOfService.GameNames.Park + " " + OutOfService.GameNames.Indoor + " 서쪽 성문 안이다. 육중한 문이 저절로 열린다… 전원 퓨즈 3개를 찾아 지하 통로로 빠져나가라. 퓨즈 위치는 옆 게시판에 있다.";
         public string fuseMessage = "전원 퓨즈 {0}/{1} 확보.";
         [TextArea] public string allFusesMessage = "퓨즈 {0}/{1}. 놀이기구가 저절로 움직이기 시작했다… 지하 통로 셔터가 열린다!";
         public LWEscapeGate escapeGate;

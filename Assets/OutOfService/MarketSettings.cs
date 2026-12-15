@@ -138,7 +138,7 @@ namespace OutOfService
         {
             ApplyRuntime(candidate,false);
             if(!MarketSettingsStore.Save(StoragePath,candidate,out string error)){ApplyRuntime(Current,true);Status=error;return false;}
-            Current=candidate.Copy();Draft=Current.Copy();loadWarning="";Status="설정을 저장했습니다.";return true;
+            Current=candidate.Copy();Draft=Current.Copy();loadWarning="";Status="설정을 저장했습니다.";Loc.Refresh();return true;
         }
         public void ConfirmDisplay()
         {

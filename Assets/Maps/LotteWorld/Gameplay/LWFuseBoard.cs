@@ -21,7 +21,7 @@ namespace LotteWorld.Gameplay
         [Tooltip("게시판 면 크기 (m)")] public Vector2 faceSize = new Vector2(2.0f, 1.28f);
         [Tooltip("지도에 그릴 놀이기구 (루트 이름)")] public string[] rideKeys = { "PirateShip_A07", "Flume_A08", "Basket_A09", "Carousel_A13" };
         public string[] rideNames = { "해적선", "후룸라이드", "바구니", "회전목마" };
-        public string title = "롯데월드 어드벤처 안내도  ·  비상 전원 퓨즈 위치";
+        public string title = OutOfService.GameNames.Park + " " + OutOfService.GameNames.Indoor + " 안내도  ·  비상 전원 퓨즈 위치";
         [TextArea] public string memo = "비상 전원 퓨즈 3개를 모두 모으면 놀이기구에 전원이 들어온다.\n\n놀이기구는 옆 퀴즈 게시판의 순서대로, 기구 앞에서 R 을 눌러 켠다.\n\n전부 켜지면 지하 통로 셔터가 열린다.";
 
         struct Mark { public string label; public Bounds box; }
@@ -182,7 +182,7 @@ namespace LotteWorld.Gameplay
             if (player && playerDot) { playerDot.anchoredPosition = MapPoint(player.transform.position); playerDot.SetAsLastSibling(); }
             if (PauseMenu.IsOpen) return;
             var kb = Keyboard.current;
-            if (kb != null && kb.qKey.wasPressedThisFrame) StartCoroutine(Close());
+            if ((kb != null && kb.qKey.wasPressedThisFrame) || OutOfService.MarketControls.PadPressed(p => p.buttonEast)) StartCoroutine(Close());
         }
     }
 }

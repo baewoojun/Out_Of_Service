@@ -75,7 +75,7 @@ namespace OutOfService
         void Update()
         {
             var game = MarketGame.Instance;
-            if (PauseMenu.IsOpen || PauseMenu.IsReading || MarketSettings.InputBlocked || Keyboard.current == null || (game && (game.finished || game.failed)) || (death && death.IsDead))
+            if (PauseMenu.IsOpen || PauseMenu.IsReading || MarketSettings.InputBlocked || (Keyboard.current == null && Gamepad.current == null) || (game && (game.finished || game.failed)) || (death && death.IsDead))
             {
                 SetInspectLock(false);
                 return;
@@ -85,6 +85,11 @@ namespace OutOfService
             bool inspecting = heldProduct && MarketControls.Held(MarketAction.Inspect);
             if (heldProduct) heldProduct.SetInspecting(viewCamera, inspecting);
             SetInspectLock(inspecting);
+            if (inspecting && Gamepad.current != null)
+            {
+                Vector2 stick = MarketControls.PadLook * (220f * Time.unscaledDeltaTime);   // 게임패드: 오른쪽 스틱으로 상품 돌리기
+                if (stick.sqrMagnitude > 0f) heldProduct.RotateHeld(stick.x * MarketControls.Sensitivity, -stick.y * MarketControls.Sensitivity * MarketControls.VerticalSign);
+            }
             if (inspecting && Mouse.current != null)
             {
                 Vector2 mouse = Mouse.current.delta.ReadValue();
@@ -93,8 +98,8 @@ namespace OutOfService
 
 #if UNITY_EDITOR
             // 에디터 전용: K = 맞기(즉사), J = 잡힘 컷신 바로 보기
-            if (Keyboard.current.kKey.wasPressedThisFrame) TakeDamage(25f, FindAnyObjectByType<MarketThreat>()?.transform);
-            if (Keyboard.current.jKey.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame) TakeDamage(25f, FindAnyObjectByType<MarketThreat>()?.transform);
+            if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame)
                 game?.LoseCaught(FindAnyObjectByType<MarketThreat>()?.transform);
 #endif
             if (Seated || input == null || !input.InteractPressed) return;

@@ -30,7 +30,7 @@ namespace OutOfService
             "",
             "<size=80%>맵</size>",
             "홈웨이 마트",
-            "롯따세계 어드벤처 · 매직아일랜드",
+            GameNames.Park + " " + GameNames.Indoor + " · " + GameNames.Outdoor,
             "",
             "<size=80%>괴물</size>",
             "시식 코너 아줌마 · 토끼 · 거북이 · 마네킹",
@@ -106,6 +106,7 @@ namespace OutOfService
             if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) skip = true;
             var mouse = Mouse.current;
             if (mouse != null && mouse.leftButton.wasPressedThisFrame) skip = true;
+            if (MarketControls.PadPressed(p => p.buttonSouth) || MarketControls.PadPressed(p => p.startButton)) skip = true;
         }
 
         IEnumerator Run()

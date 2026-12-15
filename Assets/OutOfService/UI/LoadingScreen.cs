@@ -18,7 +18,7 @@ namespace OutOfService
         {
             { "MarketPrototype_v7", ("홈웨이","고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…") },
             { "MarketOnly", ("홈웨이","고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…") },
-            { "Map3_LotteWorld", ("롯따세계","잠시 후 서쪽 성문이 열립니다. 일행의 손을 놓지 마시고, 뒤를 돌아보지 마십시오…") },
+            { "Map3_LotteWorld", (GameNames.Park,"잠시 후 서쪽 성문이 열립니다. 일행의 손을 놓지 마시고, 뒤를 돌아보지 마십시오…") },
         };
 
         static readonly Color Ink = new Color(0.94f, 0.93f, 0.88f);
@@ -48,7 +48,7 @@ namespace OutOfService
         internal void SetProgress(float value, string message)
         {
             progress = Mathf.Clamp01(value);
-            if (line.Length == 0 && speaker && !string.IsNullOrEmpty(message)) speaker.text = "●  " + message;
+            if (line.Length == 0 && speaker && !string.IsNullOrEmpty(message)) speaker.text = "●  " + Loc.T(message);
         }
 
         // 다 열렸으면 100% 를 보여 주고 걷는다. 없애는 것은 부른 쪽이 한다.
@@ -101,7 +101,7 @@ namespace OutOfService
         void Build(string sceneName)
         {
             Places.TryGetValue(sceneName, out var info);
-            line = info.line ?? "";
+            line = Loc.T(info.line ?? "");   // 한 글자씩 찍히므로 미리 번역해 둔다
             var font = FindFont();
 
             gameObject.layer = LayerMask.NameToLayer("UI");

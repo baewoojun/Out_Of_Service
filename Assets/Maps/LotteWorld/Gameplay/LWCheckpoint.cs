@@ -80,7 +80,7 @@ namespace LotteWorld.Gameplay
                 }
             }
             finally { ignoreEvents = false; }
-            if (collected.Count > 0) game.Show($"저장된 롯데월드 진행을 불러왔습니다. 퓨즈 {game.fuses}/{game.fusesNeeded}", 5f);
+            if (collected.Count > 0) game.Show($"저장된 {OutOfService.GameNames.Park} 진행을 불러왔습니다. 퓨즈 {game.fuses}/{game.fusesNeeded}", 5f);
         }
 
         bool ignoreEvents;
