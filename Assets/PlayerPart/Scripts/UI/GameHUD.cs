@@ -196,6 +196,8 @@ namespace OutOfService.UI
         private void UpdateCrosshairAndPrompt(float dt)
         {
             string prompt = _interactor != null ? _interactor.CurrentPrompt : null;
+            if (string.IsNullOrEmpty(prompt)) prompt = LotteWorld.Rides.RideInput.Prompt; // 놀이기구 타기·내리기
+            prompt = Loc.T(prompt);
             bool hasPrompt = !string.IsNullOrEmpty(prompt);
             bool busy = (_itemUser != null && _itemUser.IsUsing) || (_outfit != null && _outfit.IsChanging);
 
@@ -383,6 +385,7 @@ namespace OutOfService.UI
         private void OnMessage(string msg, float seconds)
         {
             if (string.IsNullOrEmpty(msg) || _toastRoot == null) return;
+            msg = Loc.T(msg); // 폭을 재기 전에 번역해야 알림 크기가 맞고, 한국어가 잠깐 비치지 않음
             float life = seconds > 0f ? seconds : ToastDefaultLife;
             // 같은 문구가 연달아 오면 새로 만들지 않고 시간만 늘림
             if (_toasts.Count > 0)

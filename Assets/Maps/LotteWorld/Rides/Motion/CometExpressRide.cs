@@ -64,7 +64,6 @@ namespace LotteWorld.Rides
         // ── 플레이어 ──
         Transform player, oldParent; CharacterController cc; Rigidbody rb; bool rbWasKinematic;
         readonly List<Behaviour> autoOff = new List<Behaviour>();
-        string hint; float hintUntil;
 
         // ───────────────────────── 자동으로 붙이기 ─────────────────────────
 
@@ -271,7 +270,7 @@ namespace LotteWorld.Rides
                     if (nearCar >= 0 && !RideInput.CanBoard(transform)) { nearCar = -1; nearSeat = null; }   // 조준한 물건·문이 있으면 E 는 그쪽
                     if (nearCar >= 0 && RideInput.Pressed)
                     {
-                        if (!RideDirector.Active) Hint("전원이 들어오지 않았다. " + OutOfService.GameNames.CometRide + "가 움직이지 않는다.");
+                        if (!RideDirector.Active) Hint("전원이 들어오지 않았다. " + RideInput.IGa(OutOfService.GameNames.CometRide) + " 움직이지 않는다.");
                         else Board(p, cars[nearCar], nearSeat);
                     }
                     break;
@@ -299,6 +298,7 @@ namespace LotteWorld.Rides
                     if (lapBarT >= 1f && RideInput.Pressed) Leave(p);
                     break;
             }
+            ShowPrompt();
             if (dt > 0f) sfx.Tick(dt);
         }
 
@@ -348,7 +348,7 @@ namespace LotteWorld.Rides
                 s = end; v = 0f; state = State.Arrived;
                 RideAudio.Shot("ride_lapbar_lock", riding.root.position, 0.6f, 0.85f, 20f);   // 안전바 풀림
                 if (riding.turntable) riding.turntable.localRotation = riding.turntable0;
-                Hint(OutOfService.GameNames.CometRide + "가 승강장에 멈췄다. 안전바가 올라간다.");
+                Hint(RideInput.IGa(OutOfService.GameNames.CometRide) + " 승강장에 멈췄다. 안전바가 올라간다.");
             }
             Place(riding, s);
         }
@@ -450,11 +450,7 @@ namespace LotteWorld.Rides
             return null;
         }
 
-        void Hint(string text)
-        {
-            hint = text; hintUntil = Time.time + 3f;
-            OutOfService.HudMessage.Show(text);
-        }
+        static void Hint(string text) { OutOfService.HudMessage.Show(text); }
 
         static Transform FindDeep(Transform t, string name)
         {
@@ -463,16 +459,13 @@ namespace LotteWorld.Rides
             return null;
         }
 
-        void OnGUI()
+        // 안내는 게임 HUD 가 그린다 (GameHUD)
+        void ShowPrompt()
         {
-            if (!showPrompt || !ready) return;
-            string msg = null;
-            if (state == State.Parked && nearCar >= 0) msg = RideDirector.Active ? "E : " + OutOfService.GameNames.CometRide + " 탑승" : "E : " + OutOfService.GameNames.CometRide + " (전원 꺼짐)";
-            else if (state == State.Boarding) msg = "E : 내리기 (출발 전)";
-            else if (state == State.Arrived && lapBarT >= 1f) msg = "E : 내리기";
-            if (msg == null) return;
-            var st = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width / 2 - 170, Screen.height * 0.62f, 340, 40), OutOfService.Loc.T(msg), st);
+            if (!showPrompt) return;
+            if (state == State.Parked && nearCar >= 0) RideInput.ShowPrompt("[E] " + OutOfService.GameNames.CometRide + (RideDirector.Active ? " 탑승" : " (전원 꺼짐)"));
+            else if (state == State.Boarding) RideInput.ShowPrompt("[E] 내리기 (출발 전)");
+            else if (state == State.Arrived && lapBarT >= 1f) RideInput.ShowPrompt("[E] 내리기");
         }
 
         void OnDrawGizmosSelected()

@@ -1,4 +1,5 @@
 // RideInput.cs - 놀이기구 탑승의 E 키를 한곳에서 판단 (MagicIslandRides · CometExpressRide · RideSeats 공용)
+//   탑승 안내 문구도 여기에 넘기면 게임 HUD(GameHUD)가 줍기·문 안내와 같은 모양([E] 키 + 글자)으로 그린다.
 //   일시정지·쪽지·안내도·로딩·사망 중에는 타거나 내리지 않고, 조준한 물건이나 문이 있으면 그쪽에 E 를 양보한다.
 using OutOfService;
 using UnityEngine;
@@ -48,6 +49,21 @@ namespace LotteWorld.Rides
                 return false;
 #endif
             }
+        }
+
+        static string prompt; static int promptFrame = -10;
+
+        /// <summary>이번 프레임에 띄울 안내 (한국어, "[E] ○○ 탑승" 꼴. 키가 없으면 흐리게 나옴). 매 프레임 부른다</summary>
+        public static void ShowPrompt(string text) { prompt = text; promptFrame = Time.frameCount; }
+
+        /// <summary>GameHUD 가 읽는 안내 (없으면 null)</summary>
+        public static string Prompt => Time.frameCount == promptFrame && !Blocked ? prompt : null;
+
+        /// <summary>이름 + 이/가 (받침에 맞춰)</summary>
+        public static string IGa(string name)
+        {
+            char c = string.IsNullOrEmpty(name) ? ' ' : name[name.Length - 1];
+            return name + (c >= '가' && c <= '힣' && (c - '가') % 28 != 0 ? "이" : "가");
         }
 
         /// <summary>ride 의 좌석 옆에서 E 를 탑승으로 써도 되는지</summary>

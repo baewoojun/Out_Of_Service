@@ -150,7 +150,7 @@ namespace LotteWorld.Rides
                     if (nearSeat && !RideInput.CanBoard(transform)) nearSeat = null;   // 조준한 물건·문이 있으면 E 는 그쪽
                     if (nearSeat && RideInput.Pressed)
                     {
-                        if (!RideDirector.Active) Hint($"전원이 들어오지 않았다. {RideName}이(가) 움직이지 않는다.");
+                        if (!RideDirector.Active) Hint($"전원이 들어오지 않았다. {RideInput.IGa(RideName)} 움직이지 않는다.");
                         else Board(p, nearSeat);
                     }
                     break;
@@ -176,13 +176,14 @@ namespace LotteWorld.Rides
                     if (end)
                     {
                         RideAudio.Shot("ride_brake_hiss", seat.position, 0.9f, 1f, 35f);
-                        ResetPose(); state = State.Arrived; RiderSpeed = 0f; Hint($"{RideName}이(가) 멈췄다.");
+                        ResetPose(); state = State.Arrived; RiderSpeed = 0f; Hint($"{RideInput.IGa(RideName)} 멈췄다.");
                     }
                     break;
                 case State.Arrived:
                     if (RideInput.Pressed) Leave(p);
                     break;
             }
+            ShowPrompt();
             if (dt > 0f) sfx.Tick(dt);   // 일시정지 중에는 소리도 그대로 멈춰 둔다
         }
 
@@ -253,16 +254,13 @@ namespace LotteWorld.Rides
 
         protected static void Hint(string text) { OutOfService.HudMessage.Show(text); }
 
-        void OnGUI()
+        // 안내는 게임 HUD 가 그린다 (GameHUD)
+        void ShowPrompt()
         {
-            if (!showPrompt || !ready) return;
-            string msg = null;
-            if (state == State.Idle && nearSeat) msg = RideDirector.Active ? $"E : {RideName} 탑승" : $"E : {RideName} (전원 꺼짐)";
-            else if (state == State.Boarding) msg = "E : 내리기 (출발 전)";
-            else if (state == State.Arrived) msg = "E : 내리기";
-            if (msg == null) return;
-            var st = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height * 0.62f, 400, 40), OutOfService.Loc.T(msg), st);
+            if (!showPrompt) return;
+            if (state == State.Idle && nearSeat) RideInput.ShowPrompt(RideDirector.Active ? $"[E] {RideName} 탑승" : $"[E] {RideName} (전원 꺼짐)");
+            else if (state == State.Boarding) RideInput.ShowPrompt("[E] 내리기 (출발 전)");
+            else if (state == State.Arrived) RideInput.ShowPrompt("[E] 내리기");
         }
 
         /// <summary>디버그: 지금 상태</summary>

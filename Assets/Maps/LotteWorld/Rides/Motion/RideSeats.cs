@@ -92,6 +92,7 @@ namespace LotteWorld.Rides
                 leaveExit = NearestExit(seats[seatedAt].position, leaveRadius * k);
                 if (leaveExit >= 0 && RideInput.Pressed) Stand(p, leaveExit);
             }
+            ShowPrompt();
         }
 
         void Sit(Transform p, int i)
@@ -141,15 +142,12 @@ namespace LotteWorld.Rides
             seatedAt = -1;
         }
 
-        void OnGUI()
+        // 안내는 게임 HUD 가 그린다 (GameHUD)
+        void ShowPrompt()
         {
-            if (!showPrompt || !boardable) return;
-            string msg = null;
-            if (seatedAt >= 0) msg = leaveExit >= 0 ? "E : 내리기" : "운행 중";
-            else if (nearSeat >= 0) msg = "E : 탑승";
-            if (msg == null) return;
-            var st = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width / 2 - 150, Screen.height * 0.62f, 300, 40), OutOfService.Loc.T(msg), st);
+            if (!showPrompt) return;
+            if (seatedAt >= 0) RideInput.ShowPrompt(leaveExit >= 0 ? "[E] 내리기" : "운행 중");
+            else if (nearSeat >= 0) RideInput.ShowPrompt("[E] 탑승");
         }
 
         /// <summary>디버그: 앉은 좌석</summary>

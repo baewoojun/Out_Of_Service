@@ -111,7 +111,7 @@ namespace OutOfService
             { "이 보관함의 퓨즈는 이미 확보했다.", "You already took the fuse from this locker." }, { "이미 개봉한 봉인이다.", "This seal has already been opened." },
 
             // ---- 탑승 ----
-            { "E : 탑승", "E : Board" }, { "E : 내리기", "E : Get off" }, { "E : 내리기 (출발 전)", "E : Get off (before departure)" },
+            { "탑승", "Board" }, { "내리기", "Get off" }, { "내리기 (출발 전)", "Get off (before departure)" },
 
             // ---- 엔딩 ----
             { "지하 통로 끝의 철문을 밀자, 차가운 새벽 공기가 들어왔다.", "At the end of the underground passage you pushed the steel door open, and cold dawn air rushed in." },
@@ -142,8 +142,8 @@ namespace OutOfService
             new Loc.Pattern(@"^(.+) 이어하기$", "Continue: $1"),
             new Loc.Pattern(@"^(.+) 불러오는 중$", "Loading $1"),
             new Loc.Pattern(@"^(.+) (.+) 안내도  ·  비상 전원 퓨즈 위치$", "$1 $2 Guide Map  ·  Emergency Power Fuse Locations"),
-            new Loc.Pattern(@"^E : (.+) 탑승$", "E : Board $1"),
-            new Loc.Pattern(@"^E : (.+) \(전원 꺼짐\)$", "E : $1 (no power)"),
+            new Loc.Pattern(@"^(.+) 탑승$", "Board $1"),
+            new Loc.Pattern(@"^(.+) \(전원 꺼짐\)$", "$1 (no power)"),
             new Loc.Pattern(@"^전원이 들어오지 않았다\. (.+?)(이\(가\)|이|가) 움직이지 않는다\.$", "No power. $1 will not move."),
             new Loc.Pattern(@"^(.+?)(이\(가\)|이|가) 멈췄다\.$", "$1 has stopped."),
             new Loc.Pattern(@"^(.+?)(이|가) 승강장에 멈췄다\. 안전바가 올라간다\.$", "$1 stops at the platform. The safety bar lifts."),
