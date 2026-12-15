@@ -109,6 +109,7 @@ def ride_bell():
     strikes = (np.sin(2 * np.pi * 22 * t) > 0.6).astype(float) * (t < 1.3)
     strikes = np.diff(strikes, prepend=0).clip(0)
     x = resonator(strikes, 1320, 140) * 1.0 + resonator(strikes, 1320 * 2.41, 200) * 0.4 + resonator(strikes, 1290, 150) * 0.8
+    x = x / np.abs(x).max()                                 # 벨을 먼저 맞추고 나서 험을 섞음 (안 그러면 험에 묻혀 안 들림)
     x += 0.04 * np.sin(2 * np.pi * 60 * t) * (t < 1.3)   # 전기 험
     return fade(normalize(x, 0.7), 0.002, 0.4)
 

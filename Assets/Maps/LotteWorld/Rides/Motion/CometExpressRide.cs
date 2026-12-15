@@ -18,8 +18,8 @@ namespace LotteWorld.Rides
         [Header("속도 (m/s)")]
         [Tooltip("평지 기본 속도")] public float cruiseSpeed = 6f;
         [Tooltip("오르막(체인 리프트) 속도")] public float liftSpeed = 2.2f;
-        [Tooltip("가장 낮은 곳 최고 속도")] public float maxSpeed = 14f;
-        [Tooltip("높이 1 m 내려갈 때마다 더해지는 속도")] public float speedPerMeterDrop = 1.6f;
+        [Tooltip("가장 낮은 곳 최고 속도")] public float maxSpeed = 12f;
+        [Tooltip("높이 1 m 내려갈 때마다 더해지는 속도")] public float speedPerMeterDrop = 1f;
         [Tooltip("가속·감속 (m/s²)")] public float accel = 3.5f;
         [Tooltip("승강장 들어올 때 속도")] public float stationSpeed = 1.4f;
         [Tooltip("이만큼 남으면 승강장 속도로 줄이기 시작 (m)")] public float brakeDistance = 28f;
@@ -27,13 +27,13 @@ namespace LotteWorld.Rides
         [Header("탑승")]
         [Tooltip("좌석까지 거리 (m)")] public float interactDistance = 1.8f;
         [Tooltip("앉고 나서 출발까지 (초): 안전바가 내려오는 시간 포함")] public float dispatchDelay = 2.5f;
-        [Tooltip("앉았을 때 플레이어 루트 위치 (좌석점 기준: x 옆, y 위, z 앞)")] public Vector3 seatedOffset = new Vector3(0f, -0.55f, 0.05f);
+        [Tooltip("앉았을 때 플레이어 루트 위치 (좌석점 기준: x 옆, y 위, z 앞)")] public Vector3 seatedOffset = new Vector3(0f, -0.80f, 0.08f);
         [Tooltip("안전바가 열릴 때 각도 (도)")] public float lapBarOpenAngle = 70f;
         public bool showPrompt = true;
 
         [Header("회전판 (스피닝 코스터)")]
         [Tooltip("굽은 곳에서 회전판이 도는 세기")] public float spinGain = 1.6f;
-        [Tooltip("회전판 최고 회전 속도 (도/초)")] public float maxSpinRate = 160f;
+        [Tooltip("회전판 최고 회전 속도 (도/초)")] public float maxSpinRate = 80f;
 
         [Tooltip("Scene 뷰에 트랙 선 그리기")] public bool drawGizmo = true;
 
@@ -193,7 +193,7 @@ namespace LotteWorld.Rides
                 sfxAt = new GameObject("~Sfx_Car").transform; sfxAt.SetParent(transform, false); sfxAt.position = cars[0].root.position;
                 rollLoop = sfx.Add(sfxAt, "ride_roll_loop", 0.95f, 3f, 70f);
                 chainLoop = sfx.Add(sfxAt, "ride_chain_loop", 0.9f, 3f, 50f);
-                windLoop = sfx.Add(sfxAt, "ride_wind_loop", 0.75f, 1f, 5f, false);
+                windLoop = sfx.Add(sfxAt, "ride_wind_loop", 0.5f, 1f, 5f, false);
             }
             catch (System.Exception e) { Debug.LogWarning("[CometExpress] 소리 준비 실패: " + e.Message); }
             float lowY = float.MaxValue, highY = float.MinValue;
@@ -283,7 +283,7 @@ namespace LotteWorld.Rides
                     if (timer >= dispatchDelay)
                     {
                         state = State.Running; s = riding.home; v = 0f; spin = 0f; spinRate = 0f; brakeSaid = false;
-                        RideAudio.Shot("ride_bell", riding.root.position + Vector3.up * 2.5f, 0.6f, 0.97f, 45f);
+                        RideAudio.Shot("ride_bell", riding.root.position + Vector3.up * 2.5f, 0.4f, 0.97f, 45f);
                         RideAudio.Shot("ride_start_clunk", riding.root.position, 0.8f, 1f, 45f);
                     }
                     break;

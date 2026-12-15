@@ -385,7 +385,9 @@ namespace OutOfService
         private void UpdateCrouchHeight(bool crouching, float dt)
         {
             // 일어서려는데 머리 위가 막혀 있으면 계속 앉아 있음
-            if (!crouching && _cc.height < standHeight - 0.01f && IsCeilingBlocked()) crouching = true;
+            // (놀이기구에 앉았을 때는 좌석·지붕이 걸려 시점이 낮은 채로 남지 않게 건너뜀)
+            bool seated = MarketPlayer.Instance != null && MarketPlayer.Instance.Seated;
+            if (!crouching && !seated && _cc.height < standHeight - 0.01f && IsCeilingBlocked()) crouching = true;
 
             float targetH = crouching ? crouchHeight : standHeight;
             float k = 1f - Mathf.Exp(-dt * 4.6f / Mathf.Max(0.02f, crouchTransitionTime)); // crouchTransitionTime 안에 99%

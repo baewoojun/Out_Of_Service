@@ -96,9 +96,10 @@ namespace LotteWorldLook
         }
 
         // 기구별: 좌석까지 거리, 발이 좌석보다 얼마나 아래까지 허용(해적선은 데크 위에서만), 내리는 곳까지 거리 (블렌더 m, 기구 크기 따라 자동으로 줄어듦)
-        static readonly (string name, float reach, float below, float leave)[] Seat =
+        // eye = 앉은 자리 (좌석점 기준 x 옆, y 위 = 눈높이 - 1.6, z 앞). 안전바·기둥에 묻히지 않게 기구마다 맞춤
+        static readonly (string name, float reach, float below, float leave, Vector3 eye)[] Seat =
         {
-            ("Carousel_A13", 2.0f, 2.1f, 6.5f), ("PirateShip_A07", 5.3f, 1.5f, 6.0f), ("Basket_A09", 2.0f, 2.1f, 6.0f), ("Flume_A08", 2.4f, 2.1f, 2.6f),
+            ("Carousel_A13", 2.0f, 2.1f, 6.5f, new Vector3(0.16f, -0.80f, -0.42f)), ("PirateShip_A07", 5.3f, 1.5f, 6.0f, new Vector3(0f, -0.40f, 0f)), ("Basket_A09", 2.0f, 2.1f, 6.0f, new Vector3(0f, -0.55f, -0.25f)), ("Flume_A08", 2.4f, 2.1f, 2.6f, new Vector3(0f, -0.70f, 0f)),
         };
 
         [MenuItem("Tools/LotteWorld/Look/놀이기구 고퀄 2. 탑승 붙이기")]
@@ -115,7 +116,7 @@ namespace LotteWorldLook
                     var rs = go.GetComponent<RideSeats>();
                     if (rs == null) rs = Undo.AddComponent<RideSeats>(go);
                     Undo.RecordObject(rs, "RideSeats");
-                    rs.interactDistance = cfg.reach; rs.maxBelowSeat = cfg.below; rs.leaveRadius = cfg.leave;
+                    rs.interactDistance = cfg.reach; rs.maxBelowSeat = cfg.below; rs.leaveRadius = cfg.leave; rs.seatedOffset = cfg.eye;
                     EditorUtility.SetDirty(rs);
                     int seats = 0, exits = 0, cols = 0;
                     foreach (var t in go.GetComponentsInChildren<Transform>(true))

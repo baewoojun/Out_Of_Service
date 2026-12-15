@@ -155,7 +155,7 @@ namespace LotteWorld.Sound
             for (var t = m.transform; t && t != root; t = t.parent) path += "/" + t.name;
 
             string loop; float vol, minD, maxD;
-            if (path.Contains("Carousel")) { loop = "carousel_music_loop"; vol = 0.8f; minD = 4f; maxD = 45f; }
+            if (path.Contains("Carousel")) { loop = "carousel_music_loop"; vol = 0.25f; minD = 4f; maxD = 45f; }
             else if (path.Contains("PirateShip")) { loop = "ride_creak_loop"; vol = 0.9f; minD = 4f; maxD = 40f; }
             else if (path.Contains("Castle")) { loop = "ride_creak_loop"; vol = 0.6f; minD = 3f; maxD = 30f; }
             else { loop = "ride_motor_loop"; vol = 0.7f; minD = 3f; maxD = 30f; }

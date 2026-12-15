@@ -79,7 +79,7 @@ namespace LotteWorld.Rides
         [Header("탑승")]
         [Tooltip("좌석까지 거리 (m)")] public float interactDistance = 1.7f;
         [Tooltip("앉고 나서 출발까지 (초)")] public float dispatchDelay = 2.5f;
-        [Tooltip("앉았을 때 플레이어 루트 위치 (좌석점 기준: x 옆, y 위, z 앞)")] public Vector3 seatedOffset = new Vector3(0f, -0.55f, 0.05f);
+        [Tooltip("앉았을 때 플레이어 루트 위치 (좌석점 기준: x 옆, y 위, z 앞)")] public Vector3 seatedOffset = new Vector3(0f, -0.80f, 0.05f);   // 눈 = 좌석점 위 (y + 서 있는 눈높이 1.6)
         public bool showPrompt = true;
 
         protected abstract string RideName { get; }
@@ -132,7 +132,7 @@ namespace LotteWorld.Rides
             try
             {
                 SetupSounds();
-                windLoop = sfx.Add(transform, "ride_wind_loop", 0.75f, 1f, 5f, false);
+                windLoop = sfx.Add(transform, "ride_wind_loop", 0.5f, 1f, 5f, false);
             }
             catch (Exception e) { Debug.LogWarning($"[MagicIslandRides] {RideName}: 소리 준비 실패 {e.Message}"); }
             Debug.Log($"[MagicIslandRides] {RideName} 준비: 좌석 {seats.Count}");
@@ -160,7 +160,7 @@ namespace LotteWorld.Rides
                     if (timer >= dispatchDelay)
                     {
                         state = State.Running; elapsed = 0f; RiderSpeed = 0f; lastSeatPos = seat.position;
-                        RideAudio.Shot("ride_bell", seat.position + Vector3.up * 2f, 0.55f, 0.97f, 40f);
+                        RideAudio.Shot("ride_bell", seat.position + Vector3.up * 2f, 0.35f, 0.97f, 40f);
                         RideAudio.Shot("ride_start_clunk", seat.position, 0.8f, 1f, 40f);
                     }
                     break;
@@ -369,7 +369,7 @@ namespace LotteWorld.Rides
             if (!deckDownSaid && decks.Count > 0) { deckDownSaid = true; foreach (var d in decks) RideAudio.Shot("ride_brake_hiss", BoundsCenter(d.t), 0.7f, 0.7f, 35f); }
             if (!deckUpSaid && t > 0.94f && decks.Count > 0) { deckUpSaid = true; foreach (var d in decks) RideAudio.Shot("ride_brake_hiss", BoundsCenter(d.t), 0.7f, 0.65f, 35f); }
             float swingSpeed = dt > 1e-5f ? Mathf.Abs(angle - lastAngle) / dt : 0f; lastAngle = angle;
-            sfx.Set(creakLoop, 0.25f + 0.75f * Mathf.Clamp01(swingSpeed / 60f) * env, 0.85f + 0.15f * env);
+            sfx.Set(creakLoop, 0.25f + 0.75f * Mathf.Clamp01(swingSpeed / 60f) * env, (0.85f + 0.15f * env) * 7.5f / Mathf.Max(1f, period));   // 소리 파일이 7.5초에 한 번 왕복이라 흔들리는 박자에 맞춤
             sfx.Set(motorLoop, env, 0.6f + 0.5f * env);
             if (t >= 1f) { deckDownSaid = deckUpSaid = false; lastAngle = 0f; }
             return t >= 1f;
@@ -394,7 +394,7 @@ namespace LotteWorld.Rides
         [Tooltip("올라가는 시간 (초)")] public float riseSeconds = 30f;
         [Tooltip("꼭대기에서 머무는 시간 (초)")] public float holdSeconds = 4f;
         [Tooltip("내려오는 시간 (초). 짧으면 뚝 떨어짐")] public float fallSeconds = 3f;
-        [Tooltip("true: 자유낙하처럼 점점 빨라지다 바닥 근처에서 급정거")] public bool freeFall = false;
+        [Tooltip("true: 중력대로 떨어지다 브레이크로 일정하게 멈춤. 최고 속도 = 2 × height ÷ fallSeconds")] public bool freeFall = false;
         [Tooltip("회전 속도 (도/초)")] public float spinRate = 15f;
 
         Rest mover; float spin;
@@ -425,8 +425,7 @@ namespace LotteWorld.Rides
             else if (elapsed < riseSeconds + holdSeconds + fallSeconds)
             {
                 float f = (elapsed - riseSeconds - holdSeconds) / fallSeconds;
-                h = freeFall ? 1f - Mathf.Min(1f, f * f * 1.12f) : 1f - Mathf.SmoothStep(0f, 1f, f);
-                if (freeFall && f > 0.85f) h = Mathf.Lerp(h, 0f, (f - 0.85f) / 0.15f);   // 바닥 브레이크
+                h = freeFall ? DropHeight(elapsed - riseSeconds - holdSeconds) : 1f - Mathf.SmoothStep(0f, 1f, f);
             }
             else h = 0f;
             h = Mathf.Max(0f, h);
@@ -442,9 +441,22 @@ namespace LotteWorld.Rides
             else if (!freeFall && elapsed < fallAt + fallSeconds) sfx.Set(winchLoop, 0.8f, 1.1f - 0.4f * (1f - h));
             sfx.Set(motorLoop, spinEnv, 0.7f + 0.3f * spinEnv);
             if (freeFall && !releaseSaid && elapsed >= fallAt) { releaseSaid = true; RideAudio.Shot("ride_drop_release", mover.t.position, 1f, 1f, 80f); }
-            if (freeFall && !brakeSaid && elapsed >= fallAt + fallSeconds * 0.8f) { brakeSaid = true; RideAudio.Shot("ride_brake_hiss", mover.pos, 1f, 0.8f, 70f); }
+            if (freeFall && !brakeSaid && elapsed >= fallAt + BrakeAt) { brakeSaid = true; RideAudio.Shot("ride_brake_hiss", mover.pos, 1f, 0.8f, 70f); }
             if (elapsed >= total) releaseSaid = brakeSaid = false;
             return elapsed >= total;
+        }
+
+        // 자유낙하: 중력으로 빨라지다가 BrakeAt 부터 같은 세기로 줄어 바닥에서 딱 0 (속도가 튀는 곳이 없음)
+        float DropTopSpeed => 2f * height / Mathf.Max(0.1f, fallSeconds);
+        float BrakeAt => Mathf.Min(DropTopSpeed / 9.81f, fallSeconds * 0.8f);
+
+        /// <summary>떨어지기 시작하고 t 초 뒤 높이 (1 = 꼭대기, 0 = 바닥)</summary>
+        float DropHeight(float t)
+        {
+            float b = BrakeAt, v = DropTopSpeed, rest = fallSeconds - b;
+            if (t < b) return 1f - 0.5f * v * t * t / b / height;
+            float left = Mathf.Max(0f, fallSeconds - t);
+            return 0.5f * v * left * left / rest / height;
         }
 
         protected override void ResetPose() { Restore(mover); spin = 0f; center = mover.pos; }
@@ -732,7 +744,8 @@ namespace LotteWorld.Rides
                     var r = go.AddComponent<PendulumSpinRide>();
                     r.rideName = OutOfService.GameNames.GiantSwing; r.swingerName = "Swing_Arm"; r.spinnerName = "Gondola"; r.seatPattern = "GS_SeatPoint_";
                     r.deckNames = new[] { "Deck_Floor_N", "Deck_Floor_S" }; r.swingAcrossDecks = true;
-                    r.maxAngle = 95f; r.period = 7.5f; r.spinRate = 35f; r.cycleSeconds = 52f; r.deckDrop = 2.2f;
+                    r.maxAngle = 95f; r.period = 10f; r.spinRate = 30f; r.cycleSeconds = 60f; r.deckDrop = 2.2f;   // 실제: 양쪽 합쳐 190도, 분당 5바퀴
+                    r.seatedOffset = new Vector3(0f, -0.75f, 0.15f);
                     return r;
                 }
                 case "MI39":
@@ -741,27 +754,31 @@ namespace LotteWorld.Rides
                     r.rideName = OutOfService.GameNames.SpinDisc; r.swingerName = "Gyro_Bogie"; r.spinnerName = "Gyro_Disc"; r.seatPattern = "Gyro_SeatPoint_";
                     r.deckNames = new[] { "Deck_Drop_N", "Deck_Drop_S" }; r.swingAcrossDecks = false;   // 발판이 트랙 양옆 → 발판을 잇는 축으로 흔들림
                     r.pivotAbove = 16.43f;   // U자 트랙 원호 중심 (레일 메시로 맞춤: 반지름 약 16.1~16.4 m)
-                    r.maxAngle = 68f; r.period = 8f; r.spinRate = 50f; r.cycleSeconds = 48f; r.deckDrop = 3.0f;
+                    r.maxAngle = 68f; r.period = 8.6f; r.spinRate = 40f; r.cycleSeconds = 52f; r.deckDrop = 3.0f;
+                    r.seatedOffset = new Vector3(0f, -0.82f, 0.05f);
                     return r;
                 }
                 case "MI36":
                 {
                     var r = go.AddComponent<LiftSpinRide>();
                     r.rideName = OutOfService.GameNames.DropTower; r.moverName = "Gyro_Ring_Pivot"; r.seatPattern = "Gyro_SeatPoint_";
-                    r.height = 62f; r.riseSeconds = 38f; r.holdSeconds = 5f; r.fallSeconds = 3.8f; r.freeFall = true; r.spinRate = 9f;
+                    r.height = 62f; r.riseSeconds = 38f; r.holdSeconds = 5f; r.fallSeconds = 4.75f; r.freeFall = true; r.spinRate = 9f;   // 최고 26 m/s (실제 시속 94 km)
+                    r.seatedOffset = new Vector3(0f, -0.78f, 0.12f);
                     return r;
                 }
                 case "MI42":
                 {
                     var r = go.AddComponent<LiftSpinRide>();
                     r.rideName = "에오스타워"; r.moverName = "Eos_Gondola"; r.seatPattern = "Eos_SeatPoint_";
-                    r.height = 8f; r.riseSeconds = 22f; r.holdSeconds = 6f; r.fallSeconds = 18f; r.freeFall = false; r.spinRate = 12f;
+                    r.height = 8f; r.riseSeconds = 12f; r.holdSeconds = 4f; r.fallSeconds = 10f; r.freeFall = false; r.spinRate = 12f;
+                    r.seatedOffset = new Vector3(0f, -0.75f, 0.12f);
                     return r;
                 }
                 case "MI41":
                 {
                     var r = go.AddComponent<OrbitRide>();
                     r.rideName = "아크"; r.seatPattern = @"^Arc_SeatPoint_\d+_[FR]$"; r.spinRate = 48f; r.wave = 0.5f; r.cycleSeconds = 40f;
+                    r.seatedOffset = new Vector3(0f, -0.80f, 0f);
                     return r;
                 }
                 case "MI35":
@@ -769,6 +786,7 @@ namespace LotteWorld.Rides
                     var r = go.AddComponent<TrackTrainRide>();
                     r.rideName = OutOfService.GameNames.KidsCar; r.pathName = "MI35"; r.carPattern = @"^PetitCar_\d+_\d+$"; r.seatPattern = @"^PetitCar_\d+_\d+_Seat_\d+$";
                     r.cruiseSpeed = 2.4f;
+                    r.seatedOffset = new Vector3(0f, -0.82f, 0.05f);
                     return r;
                 }
                 case "MI37":
@@ -776,7 +794,8 @@ namespace LotteWorld.Rides
                     var r = go.AddComponent<TrackTrainRide>();
                     r.rideName = OutOfService.GameNames.DreamTrain; r.pathName = "MI37"; r.carPattern = @"^FDCar_\d+_\d+$"; r.seatPattern = @"^FDCar_\d+_\d+_Seat_\d+$";
                     r.cruiseSpeed = 1.8f; r.brakeDistance = 8f;
-                    r.musicClip = "carousel_music_loop"; r.musicVolume = 0.35f; r.musicPitch = 0.78f;   // 느리게 늘어진 오르골
+                    r.seatedOffset = new Vector3(0f, -0.82f, 0.05f);
+                    r.musicClip = "carousel_music_loop"; r.musicVolume = 0.2f; r.musicPitch = 0.78f;   // 느리게 늘어진 오르골
                     return r;
                 }
                 case "MI40":
@@ -784,6 +803,7 @@ namespace LotteWorld.Rides
                     var r = go.AddComponent<TrackTrainRide>();
                     r.rideName = "스톤익스프레스"; r.pathName = "MI40"; r.carPattern = @"^Train_01_Car_\d+$"; r.seatPattern = @"^Seat_Car\d+_R\d+_[LR]$";
                     r.coaster = true; r.cruiseSpeed = 5f; r.liftSpeed = 2.2f; r.maxSpeed = 11f; r.speedPerMeterDrop = 1.3f; r.brakeDistance = 18f;
+                    r.seatedOffset = new Vector3(0f, -0.65f, 0f);   // 앞 차체가 높아 조금 더 높게
                     return r;
                 }
             }
