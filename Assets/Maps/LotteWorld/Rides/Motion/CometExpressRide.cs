@@ -9,9 +9,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace LotteWorld.Rides
 {
@@ -271,7 +268,8 @@ namespace LotteWorld.Rides
             {
                 case State.Parked:
                     FindNearSeat(p);
-                    if (nearCar >= 0 && InteractPressed())
+                    if (nearCar >= 0 && !RideInput.CanBoard(transform)) { nearCar = -1; nearSeat = null; }   // 조준한 물건·문이 있으면 E 는 그쪽
+                    if (nearCar >= 0 && RideInput.Pressed)
                     {
                         if (!RideDirector.Active) Hint("전원이 들어오지 않았다. " + OutOfService.GameNames.CometRide + "가 움직이지 않는다.");
                         else Board(p, cars[nearCar], nearSeat);
@@ -282,7 +280,7 @@ namespace LotteWorld.Rides
                     timer += dt;
                     lapBarT = Mathf.MoveTowards(lapBarT, 0f, dt / 1.2f);
                     SetLapBar(riding, Mathf.SmoothStep(0f, 1f, lapBarT));
-                    if (InteractPressed() && timer > 0.3f) { Leave(p); break; }   // 출발 전에는 내릴 수 있음
+                    if (RideInput.Pressed && timer > 0.3f) { Leave(p); break; }   // 출발 전에는 내릴 수 있음
                     if (timer >= dispatchDelay)
                     {
                         state = State.Running; s = riding.home; v = 0f; spin = 0f; spinRate = 0f; brakeSaid = false;
@@ -298,10 +296,10 @@ namespace LotteWorld.Rides
                 case State.Arrived:
                     lapBarT = Mathf.MoveTowards(lapBarT, 1f, dt / 1.0f);
                     SetLapBar(riding, Mathf.SmoothStep(0f, 1f, lapBarT));
-                    if (lapBarT >= 1f && InteractPressed()) Leave(p);
+                    if (lapBarT >= 1f && RideInput.Pressed) Leave(p);
                     break;
             }
-            sfx.Tick(dt);
+            if (dt > 0f) sfx.Tick(dt);
         }
 
         void Run(float dt)
@@ -393,6 +391,7 @@ namespace LotteWorld.Rides
             p.SetParent(seat, true);
             p.position = seat.position + rot * seatedOffset; p.rotation = rot;
             p.SendMessage("SetSeated", true, SendMessageOptions.DontRequireReceiver);
+            if (OutOfService.MarketPlayer.Instance) OutOfService.MarketPlayer.Instance.SetSeatExit(() => Leave(p));
             RideAudio.Shot("ride_lapbar_lock", seat.position, 0.8f, 1f, 20f);
             Hint("안전바가 내려온다…");
             Debug.Log("[CometExpress] 탑승: " + seat.name);
@@ -401,8 +400,10 @@ namespace LotteWorld.Rides
         void Leave(Transform p)
         {
             if (p == null || riding == null) { state = State.Parked; return; }
-            Vector3 pos = ExitPoint(riding);
             p.SetParent(oldParent, true);
+            // 차를 제자리로 (한 바퀴 돌았으면 이미 제자리. 운행 중에 잡혀서 내려지면 승강장에 내리도록 먼저 옮긴다)
+            riding.root.SetPositionAndRotation(riding.homePos, riding.homeRot);
+            Vector3 pos = ExitPoint(riding);
             Vector3 look = riding.root.position - pos; look.y = 0f;
             p.position = pos + Vector3.up * 0.05f;
             p.rotation = Quaternion.LookRotation(look.sqrMagnitude > 1e-4f ? -look.normalized : Vector3.forward, Vector3.up);
@@ -411,8 +412,6 @@ namespace LotteWorld.Rides
             foreach (var b in autoOff) if (b) b.enabled = true;
             autoOff.Clear();
             p.SendMessage("SetSeated", false, SendMessageOptions.DontRequireReceiver);
-            // 차는 제자리에 그대로 (한 바퀴 돌았으면 이미 제자리)
-            riding.root.SetPositionAndRotation(riding.homePos, riding.homeRot);
             if (riding.turntable) riding.turntable.localRotation = riding.turntable0;
             SetLapBar(riding, 1f);
             sfx.StopAll();
@@ -449,17 +448,6 @@ namespace LotteWorld.Rides
             if (go) return player = go.transform;
             if (Camera.main) return player = Camera.main.transform.root;
             return null;
-        }
-
-        static bool InteractPressed()
-        {
-#if ENABLE_INPUT_SYSTEM
-            return OutOfService.MarketControls.Pressed(OutOfService.MarketAction.Interact);   // 설정에서 바꾼 키·게임패드 X 도 됨
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.E);
-#else
-            return false;
-#endif
         }
 
         void Hint(string text)

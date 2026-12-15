@@ -22,9 +22,6 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using LotteWorld.Sound;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace LotteWorld.Rides
 {
@@ -150,7 +147,8 @@ namespace LotteWorld.Rides
             {
                 case State.Idle:
                     nearSeat = Near(p);
-                    if (nearSeat && Pressed())
+                    if (nearSeat && !RideInput.CanBoard(transform)) nearSeat = null;   // 조준한 물건·문이 있으면 E 는 그쪽
+                    if (nearSeat && RideInput.Pressed)
                     {
                         if (!RideDirector.Active) Hint($"전원이 들어오지 않았다. {RideName}이(가) 움직이지 않는다.");
                         else Board(p, nearSeat);
@@ -158,7 +156,7 @@ namespace LotteWorld.Rides
                     break;
                 case State.Boarding:
                     timer += dt;
-                    if (Pressed() && timer > 0.3f) { Leave(p); break; }
+                    if (RideInput.Pressed && timer > 0.3f) { Leave(p); break; }
                     if (timer >= dispatchDelay)
                     {
                         state = State.Running; elapsed = 0f; RiderSpeed = 0f; lastSeatPos = seat.position;
@@ -182,10 +180,10 @@ namespace LotteWorld.Rides
                     }
                     break;
                 case State.Arrived:
-                    if (Pressed()) Leave(p);
+                    if (RideInput.Pressed) Leave(p);
                     break;
             }
-            sfx.Tick(dt);
+            if (dt > 0f) sfx.Tick(dt);   // 일시정지 중에는 소리도 그대로 멈춰 둔다
         }
 
         Transform Near(Transform p)
@@ -220,6 +218,7 @@ namespace LotteWorld.Rides
             p.SetParent(s, true);
             p.position = s.position + rot * seatedOffset; p.rotation = rot;
             p.SendMessage("SetSeated", true, SendMessageOptions.DontRequireReceiver);
+            if (OutOfService.MarketPlayer.Instance) OutOfService.MarketPlayer.Instance.SetSeatExit(() => Leave(p));
             RideAudio.Shot("ride_lapbar_lock", s.position, 0.8f, UnityEngine.Random.Range(0.95f, 1.05f), 20f);
             Debug.Log($"[MagicIslandRides] {RideName} 탑승: {s.name}");
         }
@@ -250,17 +249,6 @@ namespace LotteWorld.Rides
             if (go) return player = go.transform;
             if (Camera.main) return player = Camera.main.transform.root;
             return null;
-        }
-
-        static bool Pressed()
-        {
-#if ENABLE_INPUT_SYSTEM
-            return OutOfService.MarketControls.Pressed(OutOfService.MarketAction.Interact);   // 설정에서 바꾼 키·게임패드 X 도 됨
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.E);
-#else
-            return false;
-#endif
         }
 
         protected static void Hint(string text) { OutOfService.HudMessage.Show(text); }

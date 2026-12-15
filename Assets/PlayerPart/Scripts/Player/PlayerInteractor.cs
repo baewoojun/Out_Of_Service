@@ -21,6 +21,8 @@ namespace OutOfService
 
         public IInteractable Current { get; private set; }
         public string CurrentPrompt { get; private set; }
+        /// <summary>마지막으로 E 상호작용을 한 프레임 (놀이기구 탑승과 겹치지 않게)</summary>
+        public int LastInteractFrame { get; private set; } = -10;
 
         private PlayerInputReader _input;
 
@@ -44,6 +46,14 @@ namespace OutOfService
                 return;
             }
 
+            // 놀이기구에 앉아 있거나 방금 타고 내렸으면 E 는 탑승·내리기에만 쓴다
+            if (MarketPlayer.Instance && MarketPlayer.Instance.SeatInputBusy)
+            {
+                Current = null;
+                CurrentPrompt = null;
+                return;
+            }
+
             // 숨어 있는 동안에는 숨은 장소와만 상호작용 (E 로 나오기)
             if (Hiding != null && Hiding.IsHidden)
             {
@@ -58,11 +68,13 @@ namespace OutOfService
 
             if (_input != null && _input.InteractPressed && Current != null && Current.CanInteract(this))
             {
+                LastInteractFrame = Time.frameCount;
                 Current.Interact(this);
             }
         }
 
-        private IInteractable FindTarget()
+        /// <summary>지금 조준한 상호작용 대상 (없으면 null)</summary>
+        public IInteractable FindTarget()
         {
             RaycastHit hit;
             if (Physics.Raycast(transform.position, transform.forward, out hit, interactDistance, interactMask, QueryTriggerInteraction.Collide))

@@ -8,9 +8,6 @@
 // 붙이는 건 메뉴 Tools > LotteWorld > Look > 놀이기구 고퀄 2. 탑승 붙이기 (기구별 거리 값도 그 메뉴가 넣음).
 using System.Collections.Generic;
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace LotteWorld.Rides
 {
@@ -58,17 +55,6 @@ namespace LotteWorld.Rides
             return null;
         }
 
-        static bool InteractPressed()
-        {
-#if ENABLE_INPUT_SYSTEM
-            return OutOfService.MarketControls.Pressed(OutOfService.MarketAction.Interact);   // 설정에서 바꾼 키·게임패드 X 도 됨
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.E);
-#else
-            return false;
-#endif
-        }
-
         Vector3 Forward(int i)
         {
             Vector3 f = fwds[i] ? fwds[i].position - seats[i].position : seats[i].forward;
@@ -98,12 +84,13 @@ namespace LotteWorld.Rides
                     float d = Mathf.Min((sp - p.position).sqrMagnitude, (sp - (p.position + Vector3.up * 1.0f)).sqrMagnitude);
                     if (d < best) { best = d; nearSeat = i; }
                 }
-                if (nearSeat >= 0 && InteractPressed()) Sit(p, nearSeat);
+                if (nearSeat >= 0 && !RideInput.CanBoard(transform)) nearSeat = -1;   // 조준한 물건·문이 있으면 E 는 그쪽
+                if (nearSeat >= 0 && RideInput.Pressed) Sit(p, nearSeat);
             }
             else
             {
                 leaveExit = NearestExit(seats[seatedAt].position, leaveRadius * k);
-                if (leaveExit >= 0 && InteractPressed()) Stand(p, leaveExit);
+                if (leaveExit >= 0 && RideInput.Pressed) Stand(p, leaveExit);
             }
         }
 
@@ -130,6 +117,7 @@ namespace LotteWorld.Rides
             p.SetParent(s, true);
             p.position = s.position + rot * seatedOffset; p.rotation = rot;
             p.SendMessage("SetSeated", true, SendMessageOptions.DontRequireReceiver);   // MarketPlayer: 시점만 남기고 이동·중력 멈춤
+            if (OutOfService.MarketPlayer.Instance) OutOfService.MarketPlayer.Instance.SetSeatExit(() => Stand(p, NearestExit(seats[seatedAt].position, 1e6f)));
             if (sitOneShot) sitOneShot.Play();
             Debug.Log("[RideSeats] " + name + " 탑승: " + s.name);
             if (seatingStartsRide && !RideDirector.Active) RideDirector.ActivateAll();
@@ -137,7 +125,7 @@ namespace LotteWorld.Rides
 
         void Stand(Transform p, int e)
         {
-            var x = exits[e]; Vector3 pos = x.position;
+            Vector3 pos = e >= 0 ? exits[e].position : p.position;   // 내리는 곳이 없는 기구에서 강제로 내려지면 그 자리
             p.SetParent(oldParent, true);
             if (Physics.Raycast(pos + Vector3.up * 1.0f, Vector3.down, out RaycastHit hit, 2.5f, ~0, QueryTriggerInteraction.Ignore)) pos = hit.point;
             Vector3 look = seats[seatedAt].position - pos; look.y = 0f;
@@ -149,7 +137,7 @@ namespace LotteWorld.Rides
             foreach (var b in autoOff) if (b) b.enabled = true;
             autoOff.Clear();
             p.SendMessage("SetSeated", false, SendMessageOptions.DontRequireReceiver);
-            Debug.Log("[RideSeats] " + name + " 내림: " + seats[seatedAt].name + " → " + x.name);
+            Debug.Log("[RideSeats] " + name + " 내림: " + seats[seatedAt].name + " → " + (e >= 0 ? exits[e].name : "-"));
             seatedAt = -1;
         }
 

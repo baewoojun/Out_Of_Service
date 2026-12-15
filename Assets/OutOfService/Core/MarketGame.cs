@@ -55,6 +55,7 @@ namespace OutOfService
         {
             if (failed) return;
             failed = true;
+            MarketPlayer.Instance?.LeaveSeatNow();
             RaiseLost();
         }
 
@@ -63,6 +64,7 @@ namespace OutOfService
         {
             if (failed) return;
             failed = true;
+            MarketPlayer.Instance?.LeaveSeatNow();   // 놀이기구에 앉은 채면 먼저 내린다: 컷신 카메라가 움직이는 좌석에 끌려가지 않게
             if (!CaughtCutscene.Play(MarketPlayer.Instance, caughtBy, RaiseLost)) RaiseLost();
         }
 

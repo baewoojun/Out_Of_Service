@@ -60,6 +60,14 @@ namespace LotteWorld.Rides
 
         void Awake() { instance = this; ApplyCulling(); }
 
+        // 맵을 나가면 전원도 처음 상태로. 정적 값이라 그대로 두면 새 게임에서 퓨즈 없이도 놀이기구에 탈 수 있다.
+        // 죽고 다시 시작할 때는 LWCheckpoint 가 주운 퓨즈를 되살리면서 다시 켠다.
+        void OnDestroy()
+        {
+            if (instance != this) return;
+            instance = null; Active = false;
+        }
+
         void ApplyCulling()
         {
             RideCulling.Enabled = sleepWhenFar;

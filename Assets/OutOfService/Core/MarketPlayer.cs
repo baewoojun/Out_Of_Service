@@ -23,6 +23,10 @@ namespace OutOfService
         public int SelectedSlot => inventory ? inventory.SelectedIndex : 0;
         // 놀이기구 좌석에 앉아 있는 동안 (RideSeats 가 SendMessage("SetSeated") 로 알려 줌): 시점만 돌리고 이동·중력·상호작용은 멈춘다.
         public bool Seated { get; private set; }
+        /// <summary>앉아 있거나 이번·지난 프레임에 타거나 내렸음. 그동안 줍기·문 열기를 막아 E 한 번에 두 가지가 되지 않게 한다 (입력이 한 프레임 늦게 들어올 수 있어 한 프레임 더 본다).</summary>
+        public bool SeatInputBusy => Seated || Time.frameCount - seatChangedFrame <= 1;
+        int seatChangedFrame = -10;
+        System.Action leaveSeat;   // 앉아 있는 놀이기구가 알려 준, 바로 내리게 하는 방법
 
         PlayerController controller;
         PlayerInputReader input;
@@ -102,13 +106,11 @@ namespace OutOfService
             if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame)
                 game?.LoseCaught(FindAnyObjectByType<MarketThreat>()?.transform);
 #endif
-            if (Seated || input == null || !input.InteractPressed) return;
+            if (SeatInputBusy || input == null || !input.InteractPressed) return;
             // 플레이어 파트의 상호작용 대상(아이템 줍기·숨기·열쇠문)이 있으면 그쪽이 E 를 처리한다.
             if (interactor != null && interactor.Current != null && interactor.Current.CanInteract(interactor)) return;
             if (heldProduct != null) { DropHeld(); return; }
-            if (!viewCamera) return;
-            if (!Physics.Raycast(viewCamera.transform.position, viewCamera.transform.forward, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return;
-            if (hit.collider.transform.IsChildOf(transform)) return;
+            if (!AimHit(out RaycastHit hit)) return;
             var door = hit.collider.GetComponentInParent<MarketSwingDoor>();
             var slidingDoor = hit.collider.GetComponentInParent<MarketSlidingDoor>();
             if (door != null) { door.Toggle(); return; }
@@ -117,6 +119,45 @@ namespace OutOfService
             if (product != null) { heldProduct = product; product.PickUp(viewCamera); return; }
             var target = hit.collider.GetComponentInParent<MarketInteractable>();
             if (target != null) target.Use();
+        }
+
+        bool AimHit(out RaycastHit hit)
+        {
+            hit = default;
+            return viewCamera
+                && Physics.Raycast(viewCamera.transform.position, viewCamera.transform.forward, out hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)
+                && !hit.collider.transform.IsChildOf(transform);
+        }
+
+        /// <summary>지금 E 로 놀이기구에 타도 되는지. 조준한 물건·문·숨는 곳이 있으면 그쪽이 먼저라 false.
+        /// ride = 타려는 놀이기구 (그 놀이기구에 달린 문은 무시하고 탑승을 먼저 한다).</summary>
+        public bool CanTakeSeat(Transform ride)
+        {
+            if (SeatInputBusy || (death && death.IsDead)) return false;
+            if (controller && controller.IsMovementLocked) return false;   // 숨기·갈아입기 등
+            if (interactor)
+            {
+                if (Time.frameCount - interactor.LastInteractFrame <= 1) return false;   // 방금 E 를 줍기에 썼음
+                var target = interactor.FindTarget();
+                if (target != null && target.CanInteract(interactor)) return false;
+            }
+            if (!AimHit(out RaycastHit hit)) return true;
+            var col = hit.collider;
+            if (col.GetComponentInParent<MarketProduct>()) return false;
+            var item = col.GetComponentInParent<MarketInteractable>();
+            if (item && item.CanInteract(interactor)) return false;
+            return (ride && col.transform.IsChildOf(ride)) || !(col.GetComponentInParent<MarketSwingDoor>() || col.GetComponentInParent<MarketSlidingDoor>());
+        }
+
+        /// <summary>놀이기구가 앉힌 직후 부른다: 게임이 끝날 때 바로 내리게 하는 방법.</summary>
+        public void SetSeatExit(System.Action leave) { leaveSeat = leave; }
+
+        /// <summary>운행 중이라도 바로 내린다 (잡힘 컷신·사망 직전. 움직이는 좌석에 붙은 채로 컷신이 나오지 않게).</summary>
+        public void LeaveSeatNow()
+        {
+            var leave = leaveSeat;
+            leaveSeat = null;
+            if (Seated) leave?.Invoke();
         }
 
         void SetInspectLock(bool on)
@@ -138,7 +179,8 @@ namespace OutOfService
         public void SetSeated(bool seated)
         {
             Seated = seated;
-            if (seated) DropHeld();
+            seatChangedFrame = Time.frameCount;
+            if (seated) DropHeld(); else leaveSeat = null;
             if (controller == null) return;
             if (seated)
             {
@@ -147,7 +189,12 @@ namespace OutOfService
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
-            else controller.UnlockMovement(this);
+            else
+            {
+                controller.UnlockMovement(this);
+                // 죽어서 내려진 경우: 좌석이 되살린 이동 스크립트를 다시 끈다 (켜 두면 사망 화면에서 커서가 잠긴다)
+                if (death && death.IsDead) controller.enabled = false;
+            }
         }
 
         public void SuspendInspection()
