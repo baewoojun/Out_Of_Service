@@ -19,6 +19,7 @@ namespace OutOfService
             { "MarketPrototype_v7", ("홈웨이","고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…") },
             { "MarketOnly", ("홈웨이","고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…") },
             { "Map3_LotteWorld", (GameNames.Park,"잠시 후 서쪽 성문이 열립니다. 일행의 손을 놓지 마시고, 뒤를 돌아보지 마십시오…") },
+            { "Map4_University", (GameNames.University,"") },   // 방송 문구가 없으면 아래 줄에 불러오는 상태가 보인다
         };
 
         static readonly Color Ink = new Color(0.94f, 0.93f, 0.88f);

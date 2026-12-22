@@ -20,6 +20,16 @@ namespace OutOfService
             "그 안에서 무엇이 아직 손님을 기다리고 있는지는 아무도 모른 채.",
         };
 
+        // 대학교(마지막 맵)에서 탈출했을 때. 대학교 씬이 없는 빌드에서는 위의 놀이공원 문장을 쓴다.
+        static readonly string[] EpilogueUniversity =
+        {
+            "정문 셔터 밑으로 빠져나오자, 차가운 새벽 공기가 들어왔다.",
+            "등 뒤에서 수업 종이 한 번 늘어지듯 울리고는 뚝 끊겼다.",
+            "돌아본 본관에는 불 켜진 창이 하나도 없었다.",
+            "아침이 되면 사람들은 이곳을 '서비스 종료'라고 부를 것이다.",
+            "그 안에서 무엇이 아직 다음 사람을 기다리고 있는지는 아무도 모른 채.",
+        };
+
         static readonly string[] Credits =
         {
             "<size=120%><b>OUT OF SERVICE</b></size>",
@@ -31,6 +41,7 @@ namespace OutOfService
             "<size=80%>맵</size>",
             "홈웨이 마트",
             GameNames.Park + " " + GameNames.Indoor + " · " + GameNames.Outdoor,
+            GameNames.University + " 본관",
             "",
             "<size=80%>괴물</size>",
             "시식 코너 아줌마 · 토끼 · 거북이 · 마네킹",
@@ -125,7 +136,7 @@ namespace OutOfService
             yield return Wait(0.8f);
 
             // 2) 에필로그: 한 줄씩 떠올랐다 사라진다
-            foreach (string text in Epilogue)
+            foreach (string text in UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameFlow.UniversityScene ? EpilogueUniversity : Epilogue)
             {
                 if (skip) break;
                 line.text = text;

@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace OutOfService
 {
-    // 타이틀 → 마트 → 롯데월드 → 재시작 / 타이틀 복귀 / 종료를 한곳에서 처리한다.
+    // 타이틀 → 마트 → 롯데월드 → 대학교 → 재시작 / 타이틀 복귀 / 종료를 한곳에서 처리한다.
     // 씬 이름을 바꾸면 여기 상수와 표만 고치면 된다.
     public static class GameFlow
     {
@@ -14,6 +14,7 @@ namespace OutOfService
         public const string FirstLevelScene = "MarketPrototype_v7";
         public const string LotteWorldScene = "Map3_LotteWorld";
         internal const string MagicIslandScene = "Map3_MagicIsland";
+        public const string UniversityScene = "Map4_University";
 
         static LoadingScreen transition;
         internal static bool IsLoading => transition;
@@ -22,6 +23,7 @@ namespace OutOfService
         static readonly Dictionary<string, string> Next = new Dictionary<string, string>
         {
             { FirstLevelScene, LotteWorldScene },
+            { LotteWorldScene, UniversityScene },
         };
 
         // 같이 여는 씬: 롯데월드 실내(어드벤처)는 야외(매직아일랜드) 씬과 한 판이라 함께 연다
@@ -34,8 +36,9 @@ namespace OutOfService
 
         public static string NextLevelName => Next.TryGetValue(SceneManager.GetActiveScene().name, out var n) ? n : null;
         public static bool HasNextLevel => NextLevelName != null && CanLoad(NextLevelName);
-        /// <summary>지금 맵이 게임의 마지막 맵(롯데월드)인지. 여기서 탈출하면 최종 엔딩.</summary>
-        public static bool IsFinalLevel => SceneManager.GetActiveScene().name == LotteWorldScene;
+        /// <summary>지금 맵이 게임의 마지막 맵인지 (대학교. 대학교 씬이 없는 빌드에서는 롯데월드). 여기서 탈출하면 최종 엔딩.</summary>
+        public static bool IsFinalLevel => SceneManager.GetActiveScene().name == UniversityScene
+            || (SceneManager.GetActiveScene().name == LotteWorldScene && !HasNextLevel);
 
         // 시연용 스위치: true 면 마트에서 죽었을 때 사망 화면 없이 바로 롯데월드로 넘어간다. 시연이 끝나서 꺼 둠 (죽으면 사망 화면 → 다시 시작).
         public static bool DemoMartDeathGoesToLotteWorld = false;
@@ -61,6 +64,8 @@ namespace OutOfService
         {
             // 롯데월드에서 죽으면 주운 퓨즈는 남긴 채 성문부터 다시 (LWCheckpoint)
             if (SceneManager.GetActiveScene().name == LotteWorldScene) LotteWorld.Gameplay.LWCheckpoint.PrepareContinue();
+            // 대학교에서 죽으면 주운 퓨즈는 남긴 채 마지막으로 주운 퓨즈 방 앞에서 다시 (UniCheckpoint)
+            else if (SceneManager.GetActiveScene().name == UniversityScene) Hanul.UniCheckpoint.PrepareContinue();
             Load(SceneManager.GetActiveScene().path);
         }
 
@@ -69,6 +74,12 @@ namespace OutOfService
             LotteWorld.Gameplay.LWCheckpoint.PrepareContinue();
             runStartedAt = Time.unscaledTime;
             Load(LotteWorldScene);
+        }
+        public static void ContinueUniversity()
+        {
+            Hanul.UniCheckpoint.PrepareContinue();
+            runStartedAt = Time.unscaledTime;
+            Load(UniversityScene);
         }
         public static void NextLevel() { if (HasNextLevel) Load(NextLevelName); }
 

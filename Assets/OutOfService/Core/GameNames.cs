@@ -13,6 +13,8 @@ namespace OutOfService
         public const string Indoor = "실내관";
         /// <summary>야외 구역 (Map3_MagicIsland 씬)</summary>
         public const string Outdoor = "매직월드";
+        /// <summary>대학교 이름 (Map4_University 씬)</summary>
+        public const string University = "한울대학교";
 
         // 놀이기구
         public const string CometRide = "유성열차";

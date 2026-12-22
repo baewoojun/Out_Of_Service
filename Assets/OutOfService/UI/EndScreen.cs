@@ -73,7 +73,9 @@ namespace OutOfService
             // 다음 맵이 있으면(마트 → 롯데월드) '계속' 으로 넘어가고, 가만히 있어도 autoContinueSeconds 뒤 넘어간다.
             continueToNext = GameFlow.HasNextLevel;
             if (continueToNext)
-                Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터를 지나 어두운 통로를 걸었다… " + GameNames.Park + " " + GameNames.Indoor + " 서쪽 성문이 보인다.", "계속");
+                Show(escapeBackdrop, escapeAccent, "탈출 성공", GameFlow.NextLevelName == GameFlow.UniversityScene
+                    ? "지하 통로는 끝없이 이어졌다… 계단을 올라 문을 밀자, 불 꺼진 " + GameNames.University + " 본관 로비다."
+                    : "셔터를 지나 어두운 통로를 걸었다… " + GameNames.Park + " " + GameNames.Indoor + " 서쪽 성문이 보인다.", "계속");
             else if (GameFlow.IsFinalLevel)
                 FinalEnding.Play();   // 마지막 맵 탈출: 에필로그 → 크레딧 → 타이틀
             else

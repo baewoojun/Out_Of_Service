@@ -93,7 +93,8 @@ namespace LotteWorld.Gameplay
             Write();
         }
 
-        void OnFinished() { Clear(); }
+        // 다음 맵(대학교)이 있으면 여기서 지우지 않는다: 대학교에 도착하면 UniCheckpoint 가 지운다 (탈출 화면에서 나가도 이어할 저장이 남게)
+        void OnFinished() { if (!GameFlow.HasNextLevel) Clear(); }
 
         // 퓨즈 이름 + 놓인 자리 (같은 이름이 여럿이어도 구분되고, 씬을 다시 열어도 같음)
         static string Key(MarketInteractable fuse)

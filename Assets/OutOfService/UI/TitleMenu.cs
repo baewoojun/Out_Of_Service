@@ -32,7 +32,7 @@ namespace OutOfService
         AudioSource music;
 
         float flickerUntil, nextFlicker, broadcastClock, leaving = -1f;
-        bool continueLotteWorld;
+        bool continueLotteWorld, continueUniversity;
         bool controlsOpen;
         Texture2D grainTexture;
         Color32[] grainPixels;
@@ -63,6 +63,14 @@ namespace OutOfService
                 {
                     if (leaving >= 0f) return;
                     continueLotteWorld = true;
+                    StartGame();
+                });
+            // 대학교까지 갔으면 거기서 이어하기 (주운 퓨즈 유지, 마지막으로 주운 퓨즈 방 앞부터)
+            if (Hanul.UniCheckpoint.CanContinue)
+                MarketMenuActions.AddAfter(startButton, "Continue University", GameNames.University + " 이어하기", () =>
+                {
+                    if (leaving >= 0f) return;
+                    continueUniversity = true;
                     StartGame();
                 });
             controlsButton.onClick.AddListener(() => SetControls(true));
@@ -113,7 +121,8 @@ namespace OutOfService
             if (leaving >= 0f && now - leaving > 1.25f)
             {
                 leaving = float.MaxValue;
-                if (continueLotteWorld) GameFlow.ContinueLotteWorld();
+                if (continueUniversity) GameFlow.ContinueUniversity();
+                else if (continueLotteWorld) GameFlow.ContinueLotteWorld();
                 else GameFlow.StartGame();
             }
 
