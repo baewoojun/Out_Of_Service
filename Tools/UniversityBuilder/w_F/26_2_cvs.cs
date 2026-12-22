@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// B101 학생매점: 폐업 정리를 하다 만 작은 편의점. 자동문은 반쯤 열린 채 멈췄다
+namespace HanulBuild
+{
+    public static partial class Uni
+    {
+        static Style Style_cvs(Room r) => new() { wall = "F_wcvs", lo = "dadoB", dado = .30f, floor = "vinyl", ceil = "ctile", H = 2.75f, winB = false };
+        // 선반 한 단에 물건 늘어놓기. t = 0 과자봉지 1 상자 2 컵라면 3 캔 4 페트 5 빵. full = 채운 비율
+        static void F_Stock(float x0, float x1, float y, float z, int t, float full, int seed, float dep = .30f)
+        {
+            var q = new System.Random(seed); float Q(float a, float b) => a + (float)q.NextDouble() * (b - a); float st = new[] { .165f, .125f, .135f, .075f, .08f, .17f }[t]; int n = Mathf.FloorToInt((x1 - x0) / st), kind = q.Next(8); for (int i = 0; i < n; i++)
+            {
+                if (i % 4 == 0 || q.NextDouble() < .2) kind = q.Next(8); if (q.NextDouble() > full) continue; float x = x0 + (i + .5f) * st; int rows = t >= 2 && t <= 4 ? (q.NextDouble() < .45 ? 2 : 1) : 1; for (int j = 0; j < rows; j++)
+                {
+                    float zz = z - dep + .06f + j * .10f + Q(0, .02f); switch (t)
+                    {
+                        case 0: F_Bag(V(x, y, zz + .02f), Q(-8, 8), kind % 4, Q(.94f, 1.0f), -8); break;
+                        case 1: F_BoxG(V(x, y, zz + .05f), Q(-4, 4), kind * 2 + seed % 2, .105f, Q(.15f, .19f), .14f); break;
+                        case 2: F_Ramen(V(x, y, zz + .03f), kind % 2); if (j == 0 && q.NextDouble() < .4) F_Ramen(V(x, y + .107f, zz + .03f), kind % 2); break;
+                        case 3: F_Can(V(x, y, zz), kind); break;
+                        case 4: F_Pet(V(x, y, zz), kind, 1.02f); break;
+                        default: At(V(x, y + .035f, zz + .06f), Q(-10, 10), () => F_Bag(V(0, 0, -.09f), 0, 4, .82f, 90)); break;
+                    }
+                }
+            }
+        }
+        // 양면 진열대 (가운데, 길이 x)
+        static void F_Gondola(Vector3 p, float yaw, float L, int kind) => I($"f_gond_{F1(L)}_{kind}", p, yaw, () =>
+        {
+            float h = 1.42f; float[] y = { .16f, .52f, .84f, 1.13f }, d = { .40f, .34f, .30f, .27f }; B("lgrey", -L / 2, L / 2, .0f, .14f, -.38f, .38f, .004f); k.Box("white", -L / 2, L / 2, .14f, h, -.014f, .014f, "110111"); foreach (int s in new[] { -1, 1 }) { B("lgrey", s * L / 2 - .018f, s * L / 2 + .018f, 0, h + .02f, -.035f, .035f, .004f); k.Box("white", Mathf.Min(s * L / 2, s * (L / 2 + .012f)), Mathf.Max(s * L / 2, s * (L / 2 + .012f)), .0f, .16f, -.40f, .40f); }
+            foreach (int s in new[] { 0, 1 }) At(Vector3.zero, s * 180, () =>
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    B("white", -L / 2 + .018f, L / 2 - .018f, y[i] - .022f, y[i], -d[i], -.014f, .003f); k.Box("lgrey", -L / 2 + .018f, L / 2 - .018f, y[i] - .034f, y[i] + .004f, -d[i] - .006f, -d[i] - .0005f, "001110"); for (int j = 0; j < 7; j++) if ((j * 5 + i + kind) % 4 != 0) k.Box(j % 5 == 2 ? "yellow" : "paper1", -L / 2 + .12f + j * .26f, -L / 2 + .18f + j * .26f, y[i] - .030f, y[i], -d[i] - .0068f, -d[i] - .0063f, "000010");
+                    int sd = kind * 41 + s * 17 + i * 7; int t = new[] { 1, 0, 2, 0, 1, 5, 3, 2 }[(sd + i) % 8]; float full = new[] { .85f, .10f, .55f, .0f, .70f, .30f }[(sd * 3 + i * 2) % 6]; if (full > 0) F_Stock(-L / 2 + .05f, L / 2 - .05f, y[i] + .001f, -.02f, t, full, sd, d[i] - .02f);
+                }
+            }); k.ColB(-L / 2, L / 2, 0, h, -.40f, .40f);
+        });
+        // 벽 진열대 (벽 앞)
+        static void F_WallRack(Vector3 p, float yaw, float L, int kind) => I($"f_wrack_{F1(L)}_{kind}", p, yaw, () =>
+        {
+            float h = 1.86f; float[] y = { .16f, .56f, .92f, 1.25f, 1.56f }; B("lgrey", -L / 2, L / 2, 0, .14f, -.36f, 0, .004f); k.Box("white", -L / 2, L / 2, .14f, h, -.022f, -.004f, "110110"); int n = Mathf.RoundToInt(L / .95f); for (int i = 0; i <= n; i++) { float x = -L / 2 + i * L / n; B("lgrey", x - .016f, x + .016f, 0, h + .02f, -.045f, -.005f, .003f); }
+            for (int i = 0; i < 5; i++) { float d = i == 0 ? .38f : .32f; B("white", -L / 2, L / 2, y[i] - .022f, y[i], -d, -.022f, .003f); k.Box("lgrey", -L / 2, L / 2, y[i] - .034f, y[i] + .004f, -d - .006f, -d - .0005f, "001110"); for (int j = 0; j < n; j++) { int sd = kind * 29 + i * 11 + j * 5; float full = new[] { .9f, 0, .4f, .12f, .6f, 0 }[sd % 6]; if (full > 0) F_Stock(-L / 2 + j * L / n + .05f, -L / 2 + (j + 1) * L / n - .05f, y[i] + .001f, -.03f, new[] { 0, 1, 3, 2, 5, 4 }[(sd / 2) % 6], full, sd, d - .03f); for (int c = 0; c < 3; c++) k.Box(c == 1 ? "yellow" : "paper1", -L / 2 + j * L / n + .14f + c * .28f, -L / 2 + j * L / n + .20f + c * .28f, y[i] - .030f, y[i], -d - .0068f, -d - .0063f, "000010"); } }
+            k.ColB(-L / 2, L / 2, 0, h, -.38f, 0);
+        });
+        // 벽 냉장 쇼케이스 한 칸(문 2짝). kind 0~2 물건 남음, 3 = 선반을 뺀 빈 칸(숨는 곳, 한쪽 문이 살짝 열림)
+        static void F_Show(Vector3 p, float yaw, int kind) => I("f_show_" + kind, p, yaw, () =>
+        {
+            float w = 1.2f, d = .72f, h = 2.08f, y0 = kind == 3 ? .10f : .20f, y1 = 1.80f; foreach (int s in new[] { -1, 1 }) B("lgrey", s > 0 ? w / 2 - .03f : -w / 2, s > 0 ? w / 2 : -w / 2 + .03f, 0, h, -d + .04f, 0, .003f); k.Box("F_pvcO", -w / 2 + .03f, w / 2 - .03f, y0, y1, -.035f, -.03f, "000010"); k.Box("F_pvcO", -w / 2 + .03f, w / 2 - .03f, y0 - .02f, y0, -d + .05f, -.03f, "000100"); k.Box("F_pvcO", -w / 2 + .03f, w / 2 - .03f, y1, y1 + .02f, -d + .05f, -.03f, "001000"); foreach (int s in new[] { -1, 1 }) k.Box("F_pvcO", s * (w / 2 - .0305f) - .0002f, s * (w / 2 - .0305f) + .0002f, y0, y1, -d + .05f, -.03f, "110000");
+            B("dgrey", -w / 2 + .005f, w / 2 - .005f, .01f, y0 - .01f, -d + .02f, -d + .05f, .003f); if (kind != 3) for (int i = 0; i < 4; i++) k.Box("gi", -w / 2 + .08f, w / 2 - .08f, .045f + i * .033f, .06f + i * .033f, -d + .0192f, -d + .0196f, "000010"); B("blue", -w / 2, w / 2, y1 + .02f, h, -d, 0, .006f); B("white", -w / 2 + .04f, w / 2 - .04f, y1 + .07f, h - .05f, -d - .004f, -d + .002f, .002f); k.Cyl2("lens", V(-w / 2 + .05f, y1 - .04f, -d + .09f), Vector3.right, .012f, w - .1f, 6);
+            foreach (int s in new[] { -1, 1 }) At(V(s * (w / 2 - .004f), 0, -d + .04f), kind == 3 && s > 0 ? -24 : 0, () => { float a = s > 0 ? -w / 2 + .006f : 0, e = s > 0 ? 0 : w / 2 - .006f; B("dark", a, a + .035f, y0 - .005f, y1 + .015f, -.035f, 0, .003f); B("dark", e - .035f, e, y0 - .005f, y1 + .015f, -.035f, 0, .003f); B("dark", a + .035f, e - .035f, y0 - .005f, y0 + .035f, -.035f, 0, .003f); B("dark", a + .035f, e - .035f, y1 - .02f, y1 + .015f, -.035f, 0, .003f); k.Box(kind == 3 ? "glassF" : "glass", a + .035f, e - .035f, y0 + .035f, y1 - .02f, -.020f, -.016f, "000011"); float hx = s > 0 ? a + .018f : e - .018f; k.Tube("F_chr", .009f, 6, 1, V(hx, .92f, -.035f), V(hx, .92f, -.065f), V(hx, 1.28f, -.065f), V(hx, 1.28f, -.035f)); });
+            if (kind != 3) for (int i = 0; i < 5; i++) { float y = .215f + i * .315f; k.Box("white", -w / 2 + .03f, w / 2 - .03f, y - .012f, y, -d + .12f, -.04f, "001110"); k.Box("paper1", -w / 2 + .03f, w / 2 - .03f, y - .028f, y + .006f, -d + .114f, -d + .118f, "000110"); float full = new[] { .75f, 0, .35f, .12f, .9f, .0f, .5f, .2f }[(i * 3 + kind * 2 + 1) % 8]; int t = new[] { 4, 3, 4, 3, 4 }[(i + kind) % 5]; if (full > 0) F_Stock(-w / 2 + .05f, w / 2 - .05f, y + .001f, -d + .46f, t, full, i * 13 + kind * 5 + 2, .34f); if (i == 4 && kind == 1) for (int j = 0; j < 5; j++) F_Milk(V(-.4f + j * .068f, y + .001f, -d + .20f), 0); }
+            if (kind != 3) k.ColB(-w / 2, w / 2, 0, h, -d, 0); else { foreach (int s in new[] { -1, 1 }) k.ColB(s * (w / 2 - .015f) - .02f, s * (w / 2 - .015f) + .02f, 0, h, -d, 0); k.ColB(-w / 2, w / 2, 0, h, -.04f, 0); k.ColB(-w / 2, w / 2, 0, h, -d, -d + .04f); }
+        });
+        // 아이스크림 냉동고 (벽 앞). 유리 미닫이 뚜껑
+        static void F_IceChest(Vector3 p, float yaw) => I("f_icechest", p, yaw, () =>
+        {
+            float w = 1.5f, d = .70f, h = .88f; B("white", -w / 2, w / 2, .08f, h - .10f, -d, 0, .02f); B("dgrey", -w / 2 + .03f, w / 2 - .03f, 0, .08f, -d + .04f, -.03f, .003f); F_Rim("lgrey", -w / 2 - .005f, w / 2 + .005f, -d - .005f, .0f, -w / 2 + .06f, w / 2 - .06f, -d + .06f, -.07f, h, .10f); F_Pit("F_pvcO", -w / 2 + .06f, w / 2 - .06f, .36f, h - .012f, -d + .06f, -.07f); k.Box("red", -w / 2 + .002f, w / 2 - .002f, .52f, .60f, -d - .0012f, -d - .0008f, "000010"); k.Box("cyan", -w / 2 + .002f, w / 2 - .002f, .44f, .52f, -d - .0012f, -d - .0008f, "000010"); for (int i = 0; i < 7; i++) k.Box("gi", w / 2 - .34f, w / 2 - .08f, .13f + i * .022f, .14f + i * .022f, -d - .0012f, -d - .0008f, "000010");
+            foreach (int s in new[] { -1, 1 }) At(V(s < 0 ? -.33f : .05f, h + (s < 0 ? .004f : .022f), -d / 2 - .005f), 0, () => { float a = .36f, b = d / 2 - .055f; k.Box("glassD", -a, a, 0, .005f, -b, b, "001100"); foreach (int q in new[] { -1, 1 }) { B("dgrey", q * a - .012f, q * a + .012f, -.004f, .012f, -b, b, .002f); B("dgrey", -a, a, -.004f, .012f, q * b - .010f, q * b + .010f, .002f); } B("blue", -.05f, .05f, .010f, .026f, -b + .02f, -b + .045f, .003f); });
+            for (int i = 0; i < 4; i++) k.Box("F_chr", -w / 2 + .06f + (i + .5f) * .345f, -w / 2 + .066f + (i + .5f) * .345f, .36f, .62f, -d + .06f, -.07f, "110100"); for (int i = 0; i < 6; i++) At(V(-.50f + i * .09f, .37f + i % 3 * .02f, -.30f - i % 2 * .12f), i * 40, () => k.RBox(new[] { "cyan", "red", "yellow" }[i % 3], V(0, .012f, 0), V(.07f, .024f, .16f), .009f)); k.ColB(-w / 2, w / 2, 0, h, -d, 0);
+        });
+        // 계산대. 손님 쪽 -z (원점 = 손님 쪽 앞면 가운데)
+        static void F_Checkout(Vector3 p, float yaw) => I("f_checkout", p, yaw, () =>
+        {
+            float w = 2.3f, d = .58f, h = .96f; B("plyW", -w / 2, w / 2, .08f, h - .03f, .16f, .185f, .003f); foreach (float x in new[] { -w / 2 + .012f, -.35f, w / 2 - .012f }) B("plyW", x - .012f, x + .012f, 0, h - .03f, .02f, d - .02f, .003f); B("dark", -w / 2, w / 2, 0, .08f, .17f, .185f, .002f); B("lgrey", -w / 2 - .01f, w / 2 + .01f, h - .03f, h, 0, d, .006f); B("cyan", -w / 2, w / 2, h - .08f, h - .03f, .004f, .02f, .002f);
+            for (int i = 0; i < 3; i++) { float y = .12f + i * .26f; B("white", -w / 2 + .024f, -.362f, y - .015f, y, .02f, .16f, .002f); B("white", -.338f, w / 2 - .024f, y - .015f, y, .02f, .16f, .002f); k.Box("lgrey", -w / 2 + .024f, w / 2 - .024f, y - .02f, y + .025f, .014f, .018f, "000110"); } for (int i = 0; i < 3; i++) F_Stock(-.32f + i * .05f, .20f + i * .32f, .121f + i * .26f, .165f, i == 1 ? 1 : 0, i == 1 ? .4f : .5f, 60 + i, .13f);
+            B("plyW", -w / 2 + .024f, w / 2 - .024f, .46f, .48f, .19f, d - .05f, .003f); B("card", -.9f, -.5f, .0f, .30f, .22f, d - .05f); B("blue", .2f, .62f, .0f, .22f, .22f, d - .06f); for (int i = 0; i < 3; i++) k.RBox("white", V(.1f + i * .06f, .56f, .38f), V(.05f, .16f, .24f), .012f); k.ColB(-w / 2, w / 2, 0, h, 0, d);
+        });
+        // 담배장 자리: 빈 칸 선반과 아래 서랍장
+        static void F_Smokes(Vector3 p, float yaw) => I("f_smokes", p, yaw, () =>
+        {
+            float w = 2.2f, d = .28f; B("plyW", -w / 2, w / 2, .05f, .84f, -d - .10f, 0, .004f); for (int i = 0; i < 4; i++) { float x = -w / 2 + (i + .5f) * w / 4; B("white", x - w / 8 + .006f, x + w / 8 - .006f, .08f, .82f, -d - .116f, -d - .098f, .003f); B("steel", x + (i % 2 == 0 ? 1 : -1) * (w / 8 - .05f) - .006f, x + (i % 2 == 0 ? 1 : -1) * (w / 8 - .05f) + .006f, .58f, .70f, -d - .134f, -d - .114f, .003f); } B("lgrey", -w / 2 - .005f, w / 2 + .005f, .84f, .87f, -d - .12f, 0, .004f);
+            k.Box("dgrey", -w / 2, w / 2, .95f, 2.08f, -.012f, -.002f, "000010"); foreach (int s in new[] { -1, 1 }) B("dark", s * w / 2 - .012f, s * w / 2 + .012f, .95f, 2.30f, -d, 0, .003f); B("cyan", -w / 2, w / 2, 2.08f, 2.30f, -d - .01f, 0, .005f); B("lens", -w / 2 + .05f, w / 2 - .05f, 2.115f, 2.265f, -d - .014f, -d - .008f, .002f); for (int i = 0; i < 8; i++) { float y = .95f + i * .155f; B("dark", -w / 2, w / 2, y, y + .008f, -d + .03f, 0, .002f); if (i < 7) { k.Box("lgrey", -w / 2 + .012f, w / 2 - .012f, y - .014f, y + .012f, -d + .024f, -d + .028f, "000010"); for (int j = 1; j < 12; j++) k.Box("glassD", -w / 2 + j * w / 12 - .001f, -w / 2 + j * w / 12 + .001f, y + .008f, y + .10f, -d + .03f, -.012f, "110000"); for (int j = 0; j < 12; j++) if ((i * 5 + j * 3) % 7 < 2) k.Box("paper1", -w / 2 + j * w / 12 + .05f, -w / 2 + j * w / 12 + .11f, y - .010f, y + .010f, -d + .0232f, -d + .0236f, "000010"); } } k.ColB(-w / 2, w / 2, 0, 2.3f, -d - .1f, 0);
+        });
+        static void F_Basket(Vector3 p, float yaw, int n) => I("f_basket_" + n, p, yaw, () => { for (int q = 0; q < n; q++) At(V(0, q * .055f, 0), q % 2 * 1.5f, () => { float h = .22f; foreach (int s in new[] { -1, 1 }) { k.Quad("red", V(s * .21f, h, s * .145f), V(s * .185f, 0, s * .12f), V(-s * .185f, 0, s * .12f), V(-s * .21f, h, s * .145f)); k.Quad("red", V(s * .21f, h, s * -.145f), V(s * .185f, 0, s * -.12f), V(s * .185f, 0, s * .12f), V(s * .21f, h, s * .145f)); k.Quad("red", V(-s * .205f, h, s * .140f), V(-s * .18f, 0.005f, s * .115f), V(s * .18f, .005f, s * .115f), V(s * .205f, h, s * .140f)); k.Quad("red", V(s * .205f, h, s * .140f), V(s * .18f, .005f, s * .115f), V(s * .18f, .005f, s * -.115f), V(s * .205f, h, s * -.140f)); B("red", -.22f, .22f, h - .015f, h + .006f, s * .148f - .008f, s * .148f + .008f, .003f); B("red", s * .214f - .008f, s * .214f + .008f, h - .015f, h + .006f, -.15f, .15f, .003f); } k.Box("red", -.185f, .185f, .004f, .010f, -.12f, .12f, "001100"); if (q == n - 1) foreach (int s in new[] { -1, 1 }) k.Tube("dark", .006f, 5, 2, V(-.17f, h, s * .145f), V(-.15f, h + .04f - .02f * s, s * .10f), V(.15f, h + .04f - .02f * s, s * .10f), V(.17f, h, s * .145f)); }); }, 0, 0, false);
+        // 열린 채 멈춘 자동문 유리 한 짝 (가운데 아래가 원점, 폭 w)
+        static void F_AutoLeaf(Vector3 p, float w, float h, int side) => I($"f_autoleaf_{F1(w)}_{side}", p, 0, () => { foreach (int s in new[] { -1, 1 }) B("steel", s * (w / 2 - .022f) - .022f, s * (w / 2 - .022f) + .022f, .01f, h, -.018f, .018f, .003f); B("steel", -w / 2 + .044f, w / 2 - .044f, .01f, .10f, -.018f, .018f, .003f); B("steel", -w / 2 + .044f, w / 2 - .044f, h - .06f, h, -.018f, .018f, .003f); k.Box("glass", -w / 2 + .044f, w / 2 - .044f, .10f, h - .06f, -.004f, .004f, "000011"); foreach (float z in new[] { -.0048f, .0044f }) k.Box("glassF", -w / 2 + .044f, w / 2 - .044f, 1.02f, 1.16f, z, z + .0004f, z < 0 ? "000010" : "000001"); k.ColB(-w / 2, w / 2, 0, h, -.02f, .02f); });
+        static void Kind_cvs(Room r)
+        {
+            float W = r.W, D = r.D, H = 2.75f, b = D - TK; var dr = r.doors[0]; float dx = r.ToLocal(dr.at, 0, 0).x, dw = dr.w, dh = dr.h;
+            // 자동문: 반쯤 열린 채 멈춤
+            foreach (int s in new[] { -1, 1 }) F_AutoLeaf(V(dx + s * (dw / 2 + dw / 4 - .20f), 0, TK + .048f), dw / 2 + .02f, dh - .02f, s); B("F_susD", dx - dw - .05f, dx + dw - .02f, dh + .09f, dh + .27f, TK, TK + .12f, .006f); k.Cyl2("off", V(dx, dh + .16f, TK + .12f), Vector3.forward, .03f, .012f, 10); k.Box("mat", dx - .9f, dx + .9f, .0008f, .008f, TK + .16f, TK + .98f, "110111");
+            // 진열대 세 줄과 왼쪽 벽
+            for (int i = 0; i < 3; i++) { float x = 1.98f + i * 1.90f; F_Gondola(V(x, 0, 2.18f), 90, 1.86f, i); } F_WallRack(V(TK + .001f, 0, 2.55f), 270, 2.85f, 1); F_Note(V(5.78f, 1.02f, 1.232f), 0, .30f, .30f, 256, 256, 256, 256, 2); F_Note(V(1.98f, 1.06f, 1.232f), 0, .26f, .26f, 256, 256, 256, 256, -3);
+            // 냉장 쇼케이스
+            int[] sk = { 0, 1, 2, 0, 1, 3 }; for (int i = 0; i < 6; i++) F_Show(V(.74f + i * 1.205f, 0, b - .002f), 0, sk[i]); Hide("빈 냉장 진열장", V(.74f + 5 * 1.205f, .10f, b - .36f), 180, V(.74f + 5 * 1.205f, 0, b - 1.3f), 1.68f); F_Note(V(.74f + 5 * 1.205f - .30f, 1.30f, b - .704f), 0, .34f, .34f, 0, 256, 256, 256, 1.5f);
+            // 아이스크림 냉동고, 전자레인지 자리
+            F_IceChest(V(8.28f, 0, b - .02f), 0); F_Note(V(8.0f, 1.75f, b - .001f), 0, .62f, .62f, 256, 256, 256, 256, 0); float mx = 10.02f; F_STable(V(mx, 0, b - .01f), 0, 1.6f, .55f, .90f, false, true); Microwave(V(mx - .48f, .90f, b - .06f), 0); Microwave(V(mx + .04f, .90f, b - .06f), 2); I("f_kettlepot", V(mx + .55f, .90f, b - .28f), 10, () => { k.Lathe("F_sus", Vector3.zero, 14, P(0, 0), P(.105f, 0), P(.11f, .02f), P(.11f, .27f), P(.10f, .30f), P(.04f, .32f), P(0, .32f)); k.Lathe("dark", V(0, .31f, 0), 8, P(.03f, 0), P(.03f, .03f), P(0, .032f)); B("dark", -.03f, .03f, .06f, .11f, -.145f, -.105f, .004f); k.Cyl2("red", V(0, .085f, -.145f), Vector3.back, .012f, .01f, 8); }, 0, 0, false); F_Ramen(V(mx + .25f, .90f, b - .42f), 0, true); k.Bar("maple", V(mx + .20f, 1.012f, b - .47f), V(mx + .34f, 1.008f, b - .36f), .006f, .005f, .001f); F_Ramen(V(mx - .2f, .90f, b - .48f), 1); F_Tub(V(mx - .35f, .225f, b - .28f), .20f, .20f, "blue"); F_Crate(V(mx + .35f, .225f, b - .28f), 0, "green", .20f); F_Bin(V(mx - 1.08f + .0f, 0, b - .33f), 0, "green", .62f);
+            // 계산대와 담배장 자리
+            float cz = 2.02f; F_Checkout(V(10.80f, 0, cz), 90); F_Smokes(V(W - TK - .002f, 0, cz), 90); float ct = .96f; F_Pos(V(11.08f, ct, cz - .45f), 270 + 5); I("f_gumrack", V(10.93f, ct, cz + .55f), 90, () => { for (int i = 0; i < 3; i++) { B("F_ctrY", -.17f, .17f, i * .085f, .012f + i * .085f, -.05f + i * .035f, .05f + i * .035f, .002f); for (int j = 0; j < 6; j++) if ((i * 4 + j * 3) % 5 != 0) k.RBox(new[] { "green", "blue", "red" }[(i + j / 2) % 3], V(-.135f + j * .054f, .036f + i * .085f, i * .035f), V(.044f, .048f, .07f), .004f); } foreach (int s in new[] { -1, 1 }) k.Box("F_ctrY", s * .172f - .003f, s * .172f + .003f, 0, .24f, -.05f, .13f); }, 0, 0, false); Cup(V(11.25f, ct, cz + .22f), "navy"); Binders(V(11.34f, ct, cz + .98f), 0, 2); Sheet(V(11.05f, ct, cz + .12f), 100, 1); Phone(V(11.15f, ct, cz + .78f), 265); F_Note(V(10.796f, .60f, cz - .82f), 90, .30f, .30f, 0, 256, 256, 256, -1.2f);
+            FoldChair(V(11.72f, 0, 2.95f), 215, "lRed"); At(V(11.72f, .80f, 2.95f), 215, () => { k.RBox("khaki", V(0, -.06f, .245f), V(.40f, .34f, .05f), .02f); k.RBox("khaki", V(0, .02f, .20f), V(.40f, .035f, .10f), .015f); });
+            // 싸다 만 짐: 컵라면 상자 더미, 접은 상자
+            float px = 7.75f; k.Box("plyW", px - .48f, px + .48f, .0f, .10f, 1.72f, 2.42f, "110111"); for (int i = 0; i < 4; i++) for (int j = 0; j < (i == 1 ? 1 : 2); j++) Carton(V(px - .23f + i % 2 * .47f, .10f + j * .262f, 1.90f + i / 2 * .34f), i % 2 == 0 ? Rf(-2, 2) : 180 + Rf(-2, 2), .45f, .26f, .32f); k.ColB(px - .48f, px + .48f, 0, .3f, 1.72f, 2.42f); F_Ramen(V(px + .16f, .362f, 1.86f), 0); F_Ramen(V(px + .30f, .362f, 1.92f), 0); F_Ramen(V(px + .22f, .469f, 1.88f), 1); At(V(px - .23f, .624f, 2.08f), 0, () => { k.RBox("dark", V(0, .01f, 0), V(.16f, .02f, .12f), .004f); k.Bar("dark", V(0, .01f, 0), V(0, .40f, .02f), .014f, .014f); F_Cell(V(0, .56f, -.004f), .34f, .34f, 256, 256, 256, 256); k.Box("card", -.17f, .17f, .39f, .73f, -.003f, .006f, "111101"); });
+            Carton(V(12.05f, 0, b - .42f), 4, .50f, .36f, .40f); Carton(V(12.04f, .361f, b - .43f), -7, .48f, .34f, .36f, true); Carton(V(11.42f, 0, b - .34f), 12, .48f, .34f, .36f); for (int i = 0; i < 4; i++) At(V(11.55f + i * .022f, .02f, b - .05f - i * .028f), 0, () => k.RBox("card", V(0, .46f, 0), V(.86f, .9f, .008f), .002f), -5); F_Basket(V(7.28f, 0, .50f), 92, 6); F_Basket(V(6.35f, .0f, 3.35f), 24, 1);
+            // 벽
+            for (int i = 0; i < 3; i++) Poster(V(1.6f + i * 1.25f, 1.55f, TK + .001f), 180, new[] { 4, 7, 2 }[i], .42f, .84f, i == 1 ? -2 : 1); F_Note(V(6.15f, 1.62f, TK + .001f), 180, .44f, .44f, 0, 256, 256, 256, 1); I("f_magrack", V(4.95f, 0, TK + .001f), 180, () => { for (int i = 0; i < 4; i++) { float y = .35f + i * .30f; B("F_chr", -.44f, .44f, y, y + .008f, -.13f, 0, .002f); k.Tube("F_chr", .004f, 5, 1, V(-.44f, y + .06f, -.13f), V(.44f, y + .06f, -.13f)); foreach (int s in new[] { -1, 1 }) B("F_chr", s * .44f - .006f, s * .44f + .006f, .05f, 1.55f, -.012f, 0, .002f); for (int j = 0; j < 3; j++) if ((i * 2 + j) % 4 != 0) At(V(-.28f + j * .28f, y + .012f, -.10f), 0, () => { k.Img("papers", V(0, .13f, -.004f), Vector3.right, Vector3.up, .19f, .26f, j % 2 * .5f, 0, j % 2 * .5f + .5f, .5f); k.Box(new[] { "navy", "maroon", "cream" }[j], -.095f, .095f, 0, .26f, -.003f, .003f, "111101"); }, 14); } k.ColB(-.45f, .45f, 0, 1.55f, -.14f, 0); }); Clock(V(W - TK - .001f, 2.2f, 4.2f), 90, 9.6f); F_Hook(V(W - TK - .001f, 1.6f, 4.2f));
+            // 바닥에 흩어진 것
+            for (int i = 0; i < 5; i++) { var q = V(new[] { 2.9f, 4.85f, 6.75f, 3.1f, 9.2f }[i], .0f, new[] { 2.6f, 1.7f, 2.9f, 3.65f, 2.6f }[i]); int kk = i; I("f_bagflat_" + i % 4, q + V(0, .030f, 0), Rf(0, 360), () => F_Bag(V(0, 0, -.11f), 0, kk % 4, 1, 90), 0, 0, false); } for (int i = 0; i < 3; i++) { int kk = i * 2; I("f_canlie_" + kk, V(new[] { 2.75f, 6.55f, 9.7f }[i], .031f, new[] { 1.1f, 3.8f, 3.2f }[i]), Rf(0, 360), () => F_Can(Vector3.zero, kk), 90, 0, false); } Papers(V(8.9f, 0, 2.2f), 6, 1.4f, 1.0f); Papers(V(4f, 0, 3.6f), 4, 2.5f, .3f);
+            F_Puddle(V(5.2f, .0016f, 3.72f), .62f, .26f, 5); F_Puddle(V(7.05f, .0016f, 3.62f), .34f, .24f, 9); FloorStain(V(9.2f, .0005f, 1.6f), 10, 1.8f, 1.3f, 2); FloorStain(V(2.9f, .0005f, 2.2f), 90, 1.6f, .9f, 3); WallStain(V(3.2f, 2.2f, TK + .001f), 180, 1.4f, 1.0f, 0); CeilStain(V(5.3f, H, 3.2f), 1.5f); CeilHole(V(6.9f, H, 2.1f), 2); Extinguisher(V(6.72f, 0, .28f));
+        }
+        // 벽 고리에 걸린 앞치마
+        static void F_Hook(Vector3 p) => At(p, 90, () => { B("orwood", -.22f, .22f, -.03f, .03f, -.018f, 0, .004f); foreach (int s in new[] { -1, 1 }) k.Bar("steel", V(s * .12f, 0, -.016f), V(s * .12f, .02f, -.055f), .010f, .008f, .002f); k.Curtain("green", V(-.20f, 0, -.04f), V(-.02f, 0, -.04f), -.74f, .0f, .07f, .02f); });
+    }
+}

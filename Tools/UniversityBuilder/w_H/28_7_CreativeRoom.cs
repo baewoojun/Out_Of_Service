@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+// 211 창의·융합공간: 야간 순찰 로봇 '한울이'를 만들던 메이커 스페이스. 발표는 못 하고 로봇만 충전대에 남았다
+namespace HanulBuild
+{
+    public static partial class Uni
+    {
+        static Style Style_creative(Room r) => new() { wall = "white", front = "wallP", floor = null, ceil = "ctile", baseb = "rubber", H = 3.2f, win = NightOf(r) };
+        // 벽 한 면 화이트보드 (6.5 x 2.1, 원점 = 벽면 가운데)
+        static void H_IdeaWall()
+        {
+            float w = 6.5f, h = 2.1f; k.Flat(() => k.Box("porc", -w / 2, w / 2, -h / 2, h / 2, -.012f, 0, "000010")); foreach (int s in new[] { -1, 1 }) { B("steel", s * w / 2 - .015f, s * w / 2 + .015f, -h / 2 - .015f, h / 2 + .015f, -.024f, 0, .003f); B("steel", -w / 2, w / 2, s * h / 2 - .015f, s * h / 2 + .015f, -.024f, 0, .003f); }
+            foreach (float x in new[] { -1.08f, 1.08f }) k.Box("lgrey", x - .002f, x + .002f, -h / 2, h / 2, -.0126f, -.0121f, "000010"); B("steel", -2.4f, 2.4f, -h / 2 - .035f, -h / 2 - .022f, -.09f, 0, .003f); for (int i = 0; i < 7; i++) if (i != 3) k.Cyl2(new[] { "dark", "red", "blue", "green" }[i % 4], V(-2.0f + i * .31f + i % 2 * .07f, -h / 2 - .013f, -.05f), V(1, 0, .12f * (i % 3 - 1)), .008f, .13f, 6); B("navy", 1.2f, 1.34f, -h / 2 - .022f, -h / 2 + .012f, -.075f, -.03f, .006f);
+            At(V(0, 0, -.0128f), 0, () =>
+            {   // 왼칸: 로봇 그림 / 가운데: 전지에 정리한 그림 / 오른칸: 할 일 세 줄
+                H_InkB("blue", .016f, -2.75f, -2.05f, .28f, .72f); H_InkO("blue", .014f, -2.55f, .52f, .07f, .08f, 10); H_InkO("blue", .014f, -2.25f, .52f, .07f, .08f, 10); H_Ink("blue", .014f, P(-2.4f, .72f), P(-2.4f, .88f)); H_InkO("blue", .012f, -2.4f, .91f, .03f, .03f, 8); H_Ink("blue", .014f, P(-2.52f, .37f), P(-2.4f, .33f), P(-2.28f, .37f)); H_InkB("blue", .016f, -2.85f, -1.95f, -.46f, .22f); H_InkB("dark", .010f, -2.62f, -2.18f, -.16f, .08f); H_InkO("blue", .016f, -2.70f, -.60f, .14f, .14f); H_InkO("blue", .016f, -2.10f, -.60f, .14f, .14f);
+                H_Ink("red", .010f, P(-1.98f, .52f), P(-1.62f, .70f)); H_Scrib("red", -1.60f, .74f, .36f, 2, .06f); H_Ink("dark", .010f, P(-1.90f, -.05f), P(-1.62f, .05f)); H_Scrib("dark", -1.60f, .08f, .38f, 3, .06f); H_Ink("green", .010f, P(-1.94f, -.60f), P(-1.66f, -.62f)); H_Scrib("green", -1.62f, -.58f, .40f, 2, .06f);
+                H_Ink("red", .014f, P(-.92f, -.62f), P(-.60f, -.62f), P(-.66f, -.57f)); H_Scrib("red", -.50f, -.56f, 1.1f, 2, .08f); H_Ink("dark", .010f, P(.2f, -.80f), P(.9f, -.82f)); H_InkO("red", .014f, .72f, -.78f, .22f, .10f);
+                for (int i = 0; i < 4; i++) H_Ink("dark", .012f, P(1.28f + i * .58f, .80f), P(1.28f + i * .58f, -.80f)); H_Ink("dark", .012f, P(1.2f, .62f), P(3.08f, .61f)); for (int i = 0; i < 3; i++) H_Scrib(new[] { "dark", "blue", "green" }[i], 1.42f + i * .58f, .70f, .28f, 1);
+                k.Img("stain", V(-.1f, -.35f, -.0002f), Vector3.right, Vector3.up, 2.0f, 1.1f, .5f, 0, 1, .5f); k.Img("stain", V(2.4f, -.4f, -.0002f), Vector3.right, Vector3.up, 1.3f, 1.0f, .5f, 0, 1, .5f);
+            });
+            At(V(0, .34f, -.0136f), 0, () => { H_Pic(Vector3.zero, 1.92f, .96f, 512, 0, 1024, 256); foreach (int s in new[] { -1, 1 }) foreach (int q in new[] { -1, 1 }) At(V(s * .95f, q * .47f, -.0005f), 0, () => k.Quad("yellow", V(-.05f, -.014f, 0), V(-.05f, .014f, 0), V(.05f, .014f, 0), V(.05f, -.014f, 0)), 0, s * q * -42); }, 0, .7f);
+            for (int c = 0; c < 3; c++) for (int i = 0; i < new[] { 7, 3, 5 }[c]; i++) H_Note(V(1.43f + c * .58f + i % 3 * .145f + Rf(-.012f, .012f), .50f - i / 3 * .16f + Rf(-.01f, .01f), -.0128f), 0, Ri(4), Rf(-7, 7), .12f);
+        }
+        // 탁자 섬: 탁자 둘을 맞붙이고 의자를 두른다. a = 탁자 위 물건(원점 = 윗면 가운데)
+        static void H_Isle(float x, float z, float yaw, int seats, float H, Action a)
+        {
+            string[] sc = { "H_pla", "teal", "lgrey", "yellow" }; At(V(x, 0, z), yaw, () =>
+            {
+                H_Flip(V(0, 0, -.378f), 0); H_Flip(V(0, 0, .378f), 180); At(V(0, .735f, 0), 0, a); for (int i = 0; i < 6; i++)
+                {
+                    if ((seats >> i & 1) == 0) continue; int s = i < 3 ? -1 : 1; bool end = i % 3 == 2; Vector3 c = end ? V(s * (1.06f + Rf(0, .12f)), 0, Rf(-.2f, .2f)) : V((i % 3 - .5f) * .74f, 0, s * (1.04f + Rf(0, .26f))); float f = end ? (s < 0 ? 270 : 90) : s < 0 ? 180 : 0; H_Shell(c, f + Rf(-22, 22), sc[Ri(4)]);
+                }
+            }); H_CReel(V(x, H, z), yaw + 90);
+        }
+        static void Kind_creative(Room r)
+        {
+            float W = r.W, D = r.D, H = 3.2f, R = W - TK, Z = D - TK, T = .735f;
+            // 바닥: 콘크리트 + 작업 자리 카펫 (한 장씩 이어 붙여 겹치지 않게)
+            void Fl(string m, float x0, float x1, float z0, float z1) => k.Flat(() => k.Quad(m, V(x0, 0, z0), V(x0, 0, z1), V(x1, 0, z1), V(x1, 0, z0))); float a0 = 1.9f, a1 = 10.05f, c0 = 2.75f, c1 = 10.4f, e0 = .07f; Fl("conc", TK, R, TK, c0); Fl("conc", TK, R, c1, Z); Fl("conc", TK, a0, c0, c1); Fl("conc", a1, R, c0, c1); Fl("H_ring", a0, a1, c0, c0 + e0); Fl("H_ring", a0, a1, c1 - e0, c1); Fl("H_ring", a0, a0 + e0, c0 + e0, c1 - e0); Fl("H_ring", a1 - e0, a1, c0 + e0, c1 - e0); Fl("H_rug", a0 + e0, a1 - e0, c0 + e0, c1 - e0);
+            // ── 문 왼쪽 벽: 화이트보드, 접어 겹친 탁자
+            At(V(5.75f, 1.52f, TK), 180, H_IdeaWall); for (int i = 0; i < 4; i++) H_Flip(V(1.22f + i * .056f, 0, .55f + i * .18f), 180, "plyW", true);
+            // ── 문 오른쪽: 납땜대 + 공구 벽, 레이저 커터, 판재
+            H_Bench(V(13.75f, 0, TK + .36f), 180, 2.6f, .70f, .78f, "plyW", "lgrey"); H_ToolWall(V(13.75f, 1.80f, TK), 180, 2.6f, 1); H_Bins(V(13.25f, .78f, TK + .012f), 180, 8, 2); At(V(13.75f, .78f, TK + .36f), 180, () => { H_Solder(V(-.70f, 0, -.06f), 4); H_Solder(V(.20f, 0, -.07f), -6); H_Scope(V(-1.05f, 0, .20f), 12); H_MagLamp(V(.72f, .0f, .30f), 20); H_Meter(V(.74f, 0, -.16f), -20); H_Spool(V(1.12f, .101f, .12f), 70, "red", .7f); H_Spool(V(1.14f, .101f, .02f), 80, "dark", 1); H_Tumbler(V(1.18f, 0, -.22f), "red"); });
+            At(V(13.75f, .16f, TK + .34f), 0, () => { H_Crate(V(-.7f, 0, 0), 4, "grey", 1); Carton(V(.1f, 0, 0), -5, .46f, .30f, .36f, true); H_Toolbox(V(.8f, 0, 0), 180); }); H_Stool(V(13.0f, 0, 1.18f), 10, "ply"); H_Stool(V(14.35f, 0, 1.32f), 50, "ply");
+            H_Laser(V(16.45f, 0, TK + .02f), 180, H); H_Sign(V(16.1f, 1.85f, TK), 180, 1, .70f); H_Shell(V(6.3f, 0, 1.75f), 196, "lgrey"); H_Shell(V(4.6f, 0, 1.6f), 165, "H_pla"); Extinguisher(V(15.35f, 0, TK + .2f)); I("H_goggles", V(15.95f, 1.032f, TK + .55f), 200, () => { k.Tube("dark", .006f, 5, 3, V(-.08f, .02f, .02f), V(-.07f, .02f, .10f), V(.07f, .02f, .10f), V(.08f, .02f, .02f)); foreach (int s in new[] { -1, 1 }) k.RBox("orange", V(s * .038f, .024f, 0), V(.068f, .045f, .02f), .008f); }, 0, 0, false); H_SheetRack(V(18.75f, 0, TK + .02f), 180); H_Done(V(18.75f, 1.95f, TK), 180, .5f, -2);
+            // 조립 작업대: 눈이 꺼진 머리 셋
+            H_Bench(V(16.4f, 0, 4.15f), 4, 1.9f, .85f, .80f, "H_dw", "iron"); At(V(16.4f, .80f, 4.15f), 4, () => { H_Head(V(-.62f, 0, .12f), 28); H_Head(V(-.14f, 0, .16f), -16); H_Head(V(.28f, .17f, -.12f), 130, 0, 88); H_Vise(V(.78f, 0, -.28f), 0); H_Drill(V(-.30f, 0, -.22f), 40, "H_pla"); H_PaperPile(V(-.68f, 0, -.22f), 12, 4); for (int i = 0; i < 4; i++) I("H_wheelp", V(.45f + i % 2 * .17f, i / 2 * .062f, .25f), 0, () => { k.Cyl("rubber", Vector3.zero, .08f, .06f, 14); k.Cyl("orange", V(0, .0005f, 0), .045f, .0615f, 10); }, 0, 0, false); }); At(V(16.4f, .16f, 4.15f), 4, () => { Carton(V(-.5f, 0, 0), 4, .5f, .34f, .38f, true); H_Crate(V(.3f, 0, 0), -5, "blue", 1); }); H_Stool(V(15.6f, 0, 5.05f), 0, "ply");
+            // ── 오른쪽 벽: 블록 벽, 관람석
+            H_BlockWall(V(R, .50f, 3.15f), 90); H_Crate(V(20.52f, 0, 2.2f), 86, "blue", 0); H_Crate(V(20.50f, 0, 3.05f), 94, "grey", 0); H_Blocks(V(20.52f, .07f, 2.2f), .11f, 20); H_Blocks(V(20.50f, .07f, 3.05f), .11f, 16); H_Blocks(V(19.9f, 0, 3.7f), .45f, 20); H_Blocks(V(19.7f, 0, 2.5f), .4f, 8);
+            H_Bleach(V(R, 0, 5.62f)); Hide("관람석 밑", V(20.46f, 0, 6.15f), 270, V(20.4f, 0, 5.0f), 1.2f); string[] bc = { "H_fire", "H_teal", "H_sun" }; foreach (var (x, y, z, a, c) in new[] { (18.85f, .42f, 6.6f, 8f, 0), (18.82f, .42f, 7.5f, -5f, 1), (19.7f, .84f, 8.2f, 4f, 2), (19.68f, .84f, 10.7f, -10f, 0), (20.5f, 1.26f, 11.6f, 3f, 1), (18.86f, .42f, 11.4f, 20f, 2), (18.88f, .486f, 11.42f, 44f, 0), (20.46f, .001f, 7.2f, 12f, 1) }) I("H_cush_" + c, V(x, y, z), a + 90, () => k.RBox(bc[c], V(0, .032f, 0), V(.44f, .062f, .44f), .025f, 2, V(0, .012f, 0)), 0, 0, false);
+            Cup(V(20.18f, .001f, 6.85f), "red"); H_Laptop(V(19.72f, .84f, 10.1f), 95, false); H_Bag(V(19.75f, .84f, 11.35f), 60, "navy"); Bottle(V(20.45f, 1.26f, 8.7f)); Sheet(V(18.8f, .42f, 10.4f), 80); BookPile(V(18.75f, .42f, 8.4f), 20, 3);
+            // ── 발표 자리: 깔개, 빈백, TV, 종이 모빌
+            k.Lathe("H_rug", V(15.75f, .0005f, 8.9f), 36, P(2.15f, 0), P(2.145f, .010f), P(.02f, .010f)); k.Lathe("H_ring", V(15.75f, .0115f, 8.9f), 36, P(1.90f, 0), P(1.74f, 0)); H_TvCart(V(13.15f, 0, 8.9f), 270); H_RollBoard(V(13.75f, 0, 6.15f), 222); foreach (var (x, z, a, m) in new[] { (15.15f, 7.75f, 62f, "H_fire"), (16.25f, 8.35f, 84f, "H_teal"), (15.45f, 9.35f, 100f, "H_sun"), (16.7f, 9.75f, 105f, "H_fire"), (15.35f, 10.55f, 150f, "H_teal") }) H_Bean(V(x, .011f, z), a, m);
+            H_Mobile(V(14.9f, H, 7.6f), 20, 0); H_Mobile(V(16.4f, H, 9.4f), 70, 1); H_Mobile(V(15.2f, H, 10.9f), -10, 2); H_Mobile(V(12.0f, H, 10.2f), 45, 1); H_Laptop(V(16.1f, .012f, 10.5f), 40, true, "dgrey"); Cup(V(14.6f, .011f, 9.2f), "cardW", true); H_Tumbler(V(16.2f, .011f, 7.5f), "teal");
+            // ── 탁자 섬 넷
+            H_Isle(3.5f, 4.55f, 8, 0b011011, H, () => { H_Arm(V(-.28f, 0, .10f), 0, .56f, "white", 12, 78, 170, 1); H_Laptop(V(.42f, 0, -.42f), 12, true, "lgrey"); H_Blocks(V(-.42f, 0, -.52f), .14f, 9); for (int i = 0; i < 4; i++) B(new[] { "blue", "yellow", "red", "green" }[i], .01f + i % 2 * .003f, .046f + i % 2 * .003f, i * .034f, i * .034f + .033f, -.318f, -.282f, .002f); H_Rover(V(.32f, 0, .38f), 150); k.Tube("rubber", .004f, 4, 4, V(-.24f, .02f, .20f), V(0, .005f, .32f), V(.15f, .005f, -.05f), V(.36f, .008f, -.30f)); Sheet(V(.62f, 0, .05f), 20); H_Pens(V(-.62f, 0, .5f)); });
+            H_Isle(4.5f, 8.65f, -6, 0b101101, H, () => { H_CampusModel(V(-.18f, 0, .22f), 5); k.Box("green", -.02f, .58f, 0, .003f, -.60f, -.18f, "110111"); At(V(.26f, .0045f, -.40f), 24, () => k.Box("steel", -.15f, .15f, 0, .0015f, -.015f, .015f, "110111")); for (int i = 0; i < 12; i++) At(V(Rf(-.6f, .6f), .0035f + i * .0005f, Rf(-.6f, -.15f)), Rf(0, 360), () => k.Box("cardW", -.03f - i % 3 * .02f, .03f, 0, .0015f, -.02f, .015f + i % 2 * .02f, "110111")); I("H_glue", V(.52f, 0, .10f), 20, () => { k.Lathe("white", Vector3.zero, 10, P(.028f, 0), P(.03f, .01f), P(.03f, .10f), P(.012f, .12f)); k.Cyl("orange", V(0, .12f, 0), .009f, .03f, 7); }, 0, 0, false); I("H_cutter", V(.12f, .010f, -.30f), 60, () => { B("yellow", -.07f, .06f, -.007f, .007f, -.011f, .011f, .004f); k.Box("steel", .06f, .10f, -.0006f, .0006f, -.006f, .006f); }, 0, 0, false); Cup(V(-.62f, 0, -.30f), "cardW"); H_Crane(V(-.45f, .032f, -.45f), 40, "H_pinkb", .9f); H_Crane(V(-.35f, .032f, -.55f), 110, "cyan", .9f); });
+            H_Isle(8.35f, 8.85f, 4, 0b011110, H, () => { H_Drone(V(-.36f, 0, .05f), 25); H_Rover(V(.18f, 0, -.28f), 200); H_Rover(V(.42f, 0, .30f), 80); H_Toolbox(V(-.36f, 0, .50f), 184, true); H_Meter(V(.50f, 0, -.48f), 10); for (int i = 0; i < 5; i++) I("H_batt", V(.10f + i * .02f, .008f, .06f + i * .028f), 20 + i * 14, () => { k.Cyl2("dark", V(-.025f, 0, 0), Vector3.right, .007f, .036f, 7); k.Cyl2("goldD", V(.011f, 0, 0), Vector3.right, .007f, .014f, 7); }, 0, 0, false); H_Laptop(V(-.30f, 0, -.48f), -14, true, "dgrey"); H_Tumbler(V(.64f, 0, -.05f), "maroon"); });
+            H_Isle(7.9f, 5.0f, -10, 0b110011, H, () => { At(V(-.02f, .002f, 0), 7, () => { float e = .001f; k.Img("H_atlas", Vector3.zero, Vector3.right, Vector3.forward, 1.16f, .58f, .5f + e, .75f + e, 1 - e, 1 - e); }); H_Pens(V(.64f, 0, .30f)); for (int i = 0; i < 4; i++) I("H_mk_" + i, V(-.2f + i * .16f, .009f, .36f + i % 2 * .05f), i * 50, () => k.Cyl2(new[] { "blue", "red", "dark", "green" }[i], V(-.065f, 0, 0), Vector3.right, .008f, .13f, 6), 0, 0, false); Cup(V(-.60f, 0, .22f)); Cup(V(-.52f, 0, .34f), "red"); Cup(V(.62f, 0, -.40f), "cardW"); H_PaperPile(V(.40f, 0, -.52f), 20, 5); H_Stand(V(-.60f, 0, -.48f), 220, "dark"); });
+            H_Shell(V(6.35f, .22f, 7.1f), 30, "teal", 0, 90); H_Bag(V(6.75f, 0, 9.9f), 200, "maroon"); H_Bag(V(2.25f, 0, 3.15f), 30, "khaki");
+            // ── 안쪽 왼 구석: 큰 로봇 팔 교구, 노란 테이프
+            B("dgrey", 1.35f, 1.95f, 0, .42f, 11.2f, 11.8f, .01f); k.ColB(1.3f, 2.0f, 0, 1.5f, 11.15f, 11.85f); H_Arm(V(1.65f, .42f, 11.5f), 315, 1.55f, "H_pla", -16, 62, 160, 1); foreach (int s in new[] { 0, 1 }) { k.Box("yellow", .30f, 3.20f, .0004f, .0012f, s == 0 ? 10.52f : 12.56f, s == 0 ? 10.58f : 12.62f, "000100"); float x = s == 0 ? .30f : 3.14f; k.Box("yellow", x, x + .06f, .0004f, .0012f, 10.58f, 12.56f, "000100"); }
+            B("lgrey", .40f, .95f, 0, 1.05f, 12.0f, 12.5f, .01f); k.ColB(.4f, .95f, 0, 1.05f, 12.0f, 12.5f); At(V(.68f, .80f, 12.0f), 0, () => { k.Box("off", -.16f, .16f, -.10f, .12f, -.0008f, -.0004f, "000010"); k.Cyl2("red", V(.20f, -.02f, 0), Vector3.back, .022f, .025f, 10); for (int i = 0; i < 3; i++) k.Cyl2(new[] { "green", "ivory", "ivory" }[i], V(-.12f + i * .08f, -.18f, 0), Vector3.back, .014f, .012f, 8); }); k.Tube("rubber", .012f, 6, 4, V(.95f, .10f, 12.2f), V(1.2f, .014f, 12.1f), V(1.4f, .014f, 12.0f), V(1.6f, .10f, 11.81f));
+            // ── 창 밑: 낮은 장, 이삿짐
+            H_Cubby(V(4.65f, 0, Z - .02f), 0, 0); H_Cubby(V(10.5f, 0, Z - .02f), 0, 1); H_Cubby(V(16.3f, 0, Z - .02f), 0, 2); H_Cubby(V(TK + .02f, 0, 4.95f), 270, 1); At(V(10.5f, .84f, Z - .23f), 0, () => { H_Parcel(V(-.6f, 0, 0), 8, 2); Plant(V(.7f, 0, 0), .55f); H_Drone(V(.15f, 0, 0), 60); }); At(V(16.3f, .84f, Z - .23f), 0, () => { for (int i = 0; i < 5; i++) At(V(-.8f + i * .34f, .001f, 0), i * 33, () => I("H_cmk" + i, Vector3.zero, 0, () => H_Made(new[] { 2, 4, 1, 3, 5 }[i], new[] { "H_pla", "cyan", "cardW", "yellow", "red" }[i]), 0, 0, false)); }); At(V(4.65f, .84f, Z - .23f), 0, () => { BookPile(V(-.7f, 0, 0), 12, 4); H_Helmet(V(.2f, 0, 0), 30, "white"); H_Stand(V(.75f, 0, .02f), 170, "white"); });
+            H_BoxStack(V(12.45f, 0, 11.75f), 4, 2, 1, 3, .3f); Carton(V(11.75f, 0, 11.15f), 24, .5f, .34f, .38f, true); H_Cart(V(18.75f, 0, 3.0f), 18, "blue"); for (int i = 0; i < 3; i++) Carton(V(18.75f, .204f + i * .342f, 2.95f), 18 + i * 6, .54f, .34f, .42f, i == 2); AcStand(V(TK + .02f, 0, 3.05f), 270); Bin(V(9.2f, 0, TK + .28f), 1); H_Vest(V(12.12f, 1.72f, TK), 180);
+            // ── 문에서 정면: 충전대의 로봇
+            H_Patrol(V(10.95f, 0, 7.1f), 4); Lit(V(10.93f, .80f, 6.72f), C(.35f, 1f, .5f), .12f, 1.6f);
+            Battery(V(8.35f, T + .012f, 5.35f)); Mess(V(10.2f, .001f, 6.6f), .9f, 3.5f, 8); Mess(V(6.2f, .001f, 2.3f), 3.5f, .6f, 7); H_Blocks(V(6.0f, 0, 6.8f), .6f, 7); for (int i = 0; i < 3; i++) { CeilStain(V(Rf(2, W - 3), H, Rf(2, D - 2)), Rf(1.1f, 1.8f)); FloorStain(V(Rf(2, W - 4), .0005f, Rf(2, D - 2)), Rf(0, 360), 1.4f, 1.2f, 2 + i % 2); } CeilHole(V(6.3f, H, 6.9f), 1); foreach (float x in new[] { 5.2f, 10.5f }) foreach (float z in new[] { 3.2f, 11.0f }) H_CeilSpk(V(x, H, z));
+        }
+    }
+}
