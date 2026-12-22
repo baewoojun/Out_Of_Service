@@ -54,10 +54,10 @@ namespace OutOfService
 
         void Start()
         {
-            var data = pending;
+            var data = HomewayRoom.Online ? null : pending;
             pending = null;
             var puzzle = MarketFusePuzzle.Instance;
-            if (puzzle) puzzle.Begin(data?.puzzle);
+            if (puzzle) puzzle.Begin(HomewayRoom.Online ? MarketFusePuzzle.SharedShift(HomewayRoom.Shift) : data?.puzzle);
             var player = MarketPlayer.Instance;
             if (!player) return;
             var controller = player.GetComponent<PlayerController>();
@@ -115,6 +115,7 @@ namespace OutOfService
 
         internal bool TrySaveAt(string path, out string message)
         {
+            if (HomewayRoom.Online) { message = "온라인 진행은 싱글 저장과 분리됩니다."; return false; }
             var game = MarketGame.Instance;
             var player = MarketPlayer.Instance;
             if (!game || game.finished || game.failed || !player || !MarketRenderPreparation.IsReady ||
@@ -194,7 +195,7 @@ namespace OutOfService
 
         static bool Finite(float value) => !float.IsInfinity(value) && !float.IsNaN(value);
 
-        static bool StandingSpot(MarketPlayer player, Vector3 p, out Vector3 feet)
+        internal static bool StandingSpot(MarketPlayer player, Vector3 p, out Vector3 feet)
         {
             feet = p;
             float floor = (MarketDirectory.Floor(p.y) - 1) * 5f;

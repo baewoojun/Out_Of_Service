@@ -102,7 +102,7 @@ namespace OutOfService
             open=true;previousTimeScale=Time.timeScale;previousAudioPause=AudioListener.pause;
             previousBackground=Application.runInBackground;Application.runInBackground=true;
             menuView.enabled=true;
-            Time.timeScale=0;AudioListener.pause=true;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            if(!HomewayRoom.Online){Time.timeScale=0;AudioListener.pause=true;}Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             Draft=Current.Copy();listening=-1;Status=string.IsNullOrEmpty(loadWarning)?"변경 후 적용을 누르면 저장됩니다.":loadWarning;
         }
         public void Close()

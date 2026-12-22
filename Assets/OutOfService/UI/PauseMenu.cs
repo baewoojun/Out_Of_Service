@@ -47,6 +47,12 @@ namespace OutOfService
 
         void Start()
         {
+            if (HomewayRoom.Online)
+            {
+                restartButton.gameObject.SetActive(false);
+                mapButton = MarketMenuActions.AddAfter(resumeButton, "Market map", "층별 지도", OpenMapFromPause);
+                return;
+            }
             // 틈에 끼었을 때: 조금 전에 서 있던 곳으로 (StuckRescue). 모든 맵에서 쓴다.
             MarketMenuActions.AddAfter(settingsButton, "Unstuck", "끼었을 때 빠져나오기", () => { Close(true); if (StuckRescue.Instance) StuckRescue.Instance.Rescue(); });
             if (!MarketCheckpoint.Instance) return;
@@ -102,7 +108,7 @@ namespace OutOfService
                 if (escape) CloseMap();
                 return;
             }
-            if (!escape) return;
+            if (!escape || (HomewayRoom.Online && !HomewayRoom.CanAct)) return;
             if (open) { Resume(); return; }
             if (MarketSettings.InputBlocked || !MarketRenderPreparation.IsReady) return;
             if (MarketGame.Instance && (MarketGame.Instance.failed || MarketGame.Instance.finished)) return;
@@ -123,8 +129,11 @@ namespace OutOfService
                 previousInput = input.InputEnabled;
                 input.InputEnabled = false;
             }
-            Time.timeScale = 0f;
-            AudioListener.pause = true;
+            if (!HomewayRoom.Online)
+            {
+                Time.timeScale = 0f;
+                AudioListener.pause = true;
+            }
             MarketPlayer.Instance?.SuspendInspection();
             ShowCursor();
 

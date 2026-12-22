@@ -56,7 +56,7 @@ namespace OutOfService
 
         public static void StartGame() { runStartedAt = Time.unscaledTime; Load(FirstLevelScene); }
         internal static bool PrepareMarketContinue() => MarketCheckpoint.ContinueFrom(MarketCheckpoint.SaveFile);
-        public static void ToTitle() => Load(TitleScene);
+        public static void ToTitle() { HomewayRoom.Shutdown(); Load(TitleScene); }
         public static void Restart()
         {
             // 롯데월드에서 죽으면 주운 퓨즈는 남긴 채 성문부터 다시 (LWCheckpoint)

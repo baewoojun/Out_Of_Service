@@ -22,18 +22,19 @@ namespace OutOfService
             if(IsAtTarget)return;
             Vector3 target=closedPosition+(isOpen?openOffset:Vector3.zero);
             Vector3 next=Vector3.MoveTowards(transform.localPosition,target,speed*Time.deltaTime);
-            if(!isOpen&&leaf){
+            if(!isOpen&&leaf&&HomewayRoom.AllowLocalDoorSafety){
                 Vector3 delta=transform.parent?transform.parent.TransformVector(next-transform.localPosition):next-transform.localPosition;
                 Vector3 center=leaf.transform.TransformPoint(leaf.center)+delta;
                 Vector3 half=Vector3.Scale(leaf.size,leaf.transform.lossyScale)*.5f+Vector3.one*.025f;
+                if(HomewayRoom.Occupied(center,half,leaf.transform.rotation)){HomewayRoom.SafetyOpen(this);return;}
                 int count=Physics.OverlapBoxNonAlloc(center,half,overlaps,leaf.transform.rotation,~0,QueryTriggerInteraction.Ignore);
                 for(int i=0;i<count;i++){
                     Collider hit=overlaps[i];
                     if(hit.transform.IsChildOf(transform))continue;
-                    if(hit.GetComponentInParent<CharacterController>()||hit.GetComponentInParent<MarketThreat>()||hit.attachedRigidbody){SetOpen(true);return;}
+                    if(hit.GetComponentInParent<CharacterController>()||hit.GetComponentInParent<MarketThreat>()||hit.attachedRigidbody){HomewayRoom.SafetyOpen(this);return;}
                 }
                 // A saturated query cannot prove the closing space is clear.
-                if(count==overlaps.Length){SetOpen(true);return;}
+                if(count==overlaps.Length){HomewayRoom.SafetyOpen(this);return;}
             }
             transform.localPosition=next;
         }

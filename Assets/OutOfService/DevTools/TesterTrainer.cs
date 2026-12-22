@@ -73,6 +73,7 @@ namespace OutOfService
 
         void Update()
         {
+            if (HomewayRoom.Active) return;
             var kb = Keyboard.current;
             if (kb != null && kb[ToggleKey].wasPressedThisFrame && !PauseMenu.IsOpen) SetOpen(!open);
             if (open && kb != null && kb.escapeKey.wasPressedThisFrame) SetOpen(false);

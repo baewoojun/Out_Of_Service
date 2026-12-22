@@ -175,6 +175,19 @@ namespace OutOfService
                 stand.gameObject.SetActive(visible);
         }
 
+        internal static State SharedShift(int seed)
+        {
+            var random = new System.Random(seed);
+            var result = new State
+            {
+                choices = new string[Floors], variant = random.Next(3),
+                methods = (Method[])Orders[random.Next(Orders.Length)].Clone()
+            };
+            for (int floor = 0; floor < Floors; floor++)
+                result.choices[floor] = SiteId(floor, random.Next(SitesPerFloor));
+            return result;
+        }
+
         State NewShift()
         {
             var previous = PlayerPrefs.GetString(PreviousKey, "").Split('|');

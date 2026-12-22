@@ -546,6 +546,13 @@ namespace OutOfService
             return blocker >= targetDist - 0.1f;
         }
 
+        // Only the room host advances a shared pursuer. Clients replay its pose.
+        internal void RoomStep(Vector3 destination, bool chasing, bool simulate)
+        {
+            state = chasing ? ThreatState.Chase : ThreatState.Patrol;
+            if (simulate) MoveToward(destination, chasing ? chaseSpeed : patrolSpeed);
+        }
+
         void MoveToward(Vector3 destination, float speed)
         {
             if (navMeshActive)

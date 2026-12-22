@@ -78,7 +78,7 @@ namespace OutOfService
         }
 
         // 두 방향으로 돌려 봐서 문짝 가운데가 플레이어에게서 더 멀어지는 쪽을 고른다 (경첩 방향·좌우 대칭 문 모두 맞음)
-        float SignAwayFromPlayer()
+        float SignAwayFromPlayer(Vector3? actor = null)
         {
             var player = MarketPlayer.Instance;
             if (!player) return 1f;
@@ -89,7 +89,7 @@ namespace OutOfService
             var closedWorld = parentRot * closedRotation;
             // 지금(닫힌) 자세 기준 문짝 가운데를 경첩에서 본 벡터
             var leaf = Quaternion.Inverse(transform.rotation) * (b.center - transform.position);
-            Vector3 p = player.transform.position;
+            Vector3 p = actor ?? player.transform.position;
             Vector3 plus = transform.position + closedWorld * (Swing(Mathf.Abs(openAngle)) * leaf);
             Vector3 minus = transform.position + closedWorld * (Swing(-Mathf.Abs(openAngle)) * leaf);
             float s = (plus - p).sqrMagnitude >= (minus - p).sqrMagnitude ? 1f : -1f;
@@ -147,9 +147,13 @@ namespace OutOfService
             moving = false;
         }
 
-        public void Toggle()
+        internal int OpeningDirection(Vector3 actor) => awayFromPlayer && SignAwayFromPlayer(actor) < 0f ? -1 : 1;
+
+        public void Toggle() => ToggleFrom(null);
+
+        internal void ToggleFrom(int? direction)
         {
-            if (!isOpen && awayFromPlayer) openSign = SignAwayFromPlayer();
+            if (!isOpen && awayFromPlayer) openSign = direction ?? SignAwayFromPlayer();
             isOpen = !isOpen;
             NoiseEvents.Emit(transform.position, 8f, gameObject);
             var clip = isOpen ? openClip : closeClip;

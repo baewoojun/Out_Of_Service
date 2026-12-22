@@ -46,6 +46,10 @@ namespace OutOfService
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             startButton.onClick.AddListener(StartGame);
+            MarketMenuActions.AddAfter(startButton, "Homeway Online", "홈웨이 멀티플레이", () =>
+            {
+                if (leaving < 0f && !controlsOpen) HomewayRoom.Open(screen);
+            });
             if (MarketCheckpoint.CanContinue)
                 MarketMenuActions.AddAfter(startButton, "Continue Market", "저장한 마트 이어하기", () =>
                 {

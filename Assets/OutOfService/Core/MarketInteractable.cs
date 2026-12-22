@@ -35,7 +35,12 @@ namespace OutOfService
             _ => ""
         };
 
-        public void Interact(PlayerInteractor interactor) => Use();
+        public void Interact(PlayerInteractor interactor)
+        {
+            if (HomewayRoom.Online && kind is Kind.Fuse or Kind.Install or Kind.Exit)
+                HomewayRoom.Request(this);
+            else Use();
+        }
 
         internal void RestoreCollected()
         {

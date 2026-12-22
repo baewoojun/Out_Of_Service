@@ -48,7 +48,7 @@ namespace OutOfService
             Current = null;
             CurrentPrompt = null;
             var game = MarketGame.Instance;
-            if (MarketSettings.InputBlocked || PauseMenu.IsReading || !MarketRenderPreparation.IsReady ||
+            if (!HomewayRoom.CanAct || MarketSettings.InputBlocked || PauseMenu.IsReading || !MarketRenderPreparation.IsReady ||
                 (_market && (!_market.isActiveAndEnabled || _market.SeatInputBusy)) ||
                 (Death && Death.IsDead) || (game && (game.failed || game.finished))) return;
 
@@ -63,7 +63,7 @@ namespace OutOfService
             }
 
             bool pressed = _input != null && _input.InteractPressed;
-            if (Current != null && Current.CanInteract(this))
+            if (Current != null && !HomewayRoom.IsHunter && Current.CanInteract(this))
             {
                 CurrentPrompt = WithInteractKey(Current.GetPrompt(this));
                 if (pressed) { LastInteractFrame = Time.frameCount; Current.Interact(this); }
@@ -83,16 +83,17 @@ namespace OutOfService
             if (door && door.isActiveAndEnabled)
             {
                 CurrentPrompt = WithInteractKey(door.isOpen ? "[E] 닫기" : "[E] 열기");
-                if (pressed) { LastInteractFrame = Time.frameCount; door.Toggle(); }
+                if (pressed) { LastInteractFrame = Time.frameCount; if (HomewayRoom.Online) HomewayRoom.Request(door); else door.Toggle(); }
                 return;
             }
             var sliding = surface.GetComponentInParent<MarketSlidingDoor>();
             if (sliding && sliding.isActiveAndEnabled)
             {
                 CurrentPrompt = WithInteractKey(sliding.isOpen ? "[E] 닫기" : "[E] 열기");
-                if (pressed) { LastInteractFrame = Time.frameCount; sliding.Toggle(); }
+                if (pressed) { LastInteractFrame = Time.frameCount; if (HomewayRoom.Online) HomewayRoom.Request(sliding); else sliding.Toggle(); }
                 return;
             }
+            if (HomewayRoom.IsHunter) return;
             var product = surface.GetComponentInParent<MarketProduct>();
             if (!product || !product.isActiveAndEnabled) return;
             CurrentPrompt = WithInteractKey("[E] 상품 들기");

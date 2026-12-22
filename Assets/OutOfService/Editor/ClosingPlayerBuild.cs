@@ -39,7 +39,9 @@ public static class ClosingPlayerBuild
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes=scenes,
                 locationPathName=dir+(complete?"/OutOfService.exe":"/Homeway.exe"),
-                target=BuildTarget.StandaloneWindows64,options=BuildOptions.None,
+                target=BuildTarget.StandaloneWindows64,
+                options=complete && Environment.GetCommandLineArgs().Contains("-homewayScriptsOnly")
+                    ? BuildOptions.BuildScriptsOnly : BuildOptions.None,
                 extraScriptingDefines=new[]{"HOMEWAY_PROFILE"}
             });
             var summary=report.summary;
