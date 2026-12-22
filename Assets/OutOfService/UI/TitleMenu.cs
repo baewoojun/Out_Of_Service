@@ -38,9 +38,11 @@ namespace OutOfService
         Color32[] grainPixels;
         readonly StringBuilder builder = new StringBuilder();
         readonly System.Random random = new System.Random();
+        float nextGrain;
 
         void Awake()
         {
+            ApplyFrameCap();
             Time.timeScale = 1f;
             AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.None;
@@ -184,7 +186,9 @@ namespace OutOfService
 
         void UpdateGrain()
         {
-            if (Time.frameCount % 3 != 0 && grainPixels[0].a != 0) return;
+            // 초당 20번 (예전에는 3프레임마다라 FPS 가 높을수록 텍스처를 더 자주 다시 만들었다)
+            if (Time.unscaledTime < nextGrain && grainPixels[0].a != 0) return;
+            nextGrain = Time.unscaledTime + .05f;
             for (int i = 0; i < grainPixels.Length; i++)
             {
                 // Linear 색 공간이라 아주 작은 값도 눈에 잘 보인다. 알파를 낮게 유지할 것.
@@ -194,6 +198,16 @@ namespace OutOfService
             grainTexture.SetPixels32(grainPixels);
             grainTexture.Apply(false);
             grain.uvRect = new Rect((float)random.NextDouble(), (float)random.NextDouble(), Screen.width / 256f, Screen.height / 256f);
+        }
+
+        // 타이틀과 그 뒤 로딩 화면도 게임 설정의 프레임 제한·수직 동기화를 따른다.
+        // 예전에는 게임 설정이 맵 안에서만 적용되어 타이틀이 제한 없이 수백 FPS 로 돌며 노트북을 데웠다.
+        static void ApplyFrameCap()
+        {
+            var data = MarketSettingsStore.Load(Path.Combine(Application.persistentDataPath, "market-settings-v1.json"), out _);
+            data.Validate();
+            QualitySettings.vSyncCount = data.vSync ? 1 : 0;
+            Application.targetFrameRate = data.vSync || data.frameLimit == 0 ? -1 : data.frameLimit;
         }
 
         static string ControlsText()

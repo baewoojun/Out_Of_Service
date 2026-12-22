@@ -25,6 +25,7 @@ namespace OutOfService
 
         void Awake()
         {
+            useGUILayout = false;   // OnGUI 에 GUILayout 을 쓰지 않는다: 매 프레임 레이아웃 단계를 건너뛴다
             Instance = this;
             Show(message, 7f);
             CreateBloodTexture();

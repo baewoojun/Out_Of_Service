@@ -14,7 +14,12 @@ namespace OutOfService
 
         void Start()
         {
-            face=GetComponent<Renderer>();
+            // 발광(_EMISSION) 키워드가 꺼진 렌즈 재질은 _EmissionColor 를 읽지 않는다: 블록을 넣어도 화면은 그대로이고,
+            // 블록이 붙은 렌더러는 SRP Batcher·GPU Resident Drawer 에서 빠져 하나씩 따로 그려진다 (마트 렌즈 393개). 그런 렌즈는 끈다
+            var lens=GetComponent<Renderer>();
+            var lensMaterial=lens?lens.sharedMaterial:null;
+            if(lensMaterial&&lensMaterial.shader&&lensMaterial.shader.keywordSpace.FindKeyword("_EMISSION").isValid&&!lensMaterial.IsKeywordEnabled("_EMISSION")){enabled=false;return;}
+            face=lens;
             radiance=face.sharedMaterial.GetColor(Emission);
             nominal=Mathf.Max(source.intensity,.001f);
             block=new MaterialPropertyBlock();

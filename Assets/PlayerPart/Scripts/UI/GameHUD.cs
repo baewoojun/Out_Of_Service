@@ -81,6 +81,9 @@ namespace OutOfService.UI
         private Text _fuseText;
         private readonly List<Image> _fuseSlots = new List<Image>();
         private int _fuseShown = -1, _fuseNeedShown = -1;
+        // 퓨즈 글자를 마지막으로 만든 값 (바뀔 때만 다시 만든다)
+        private int _fuseTextHave = -1, _fuseTextNeed = -1, _fuseTextRides = -2, _fuseTextRidesAll = -1, _fuseTextSlots = -1;
+        private bool _fuseTextEnglish;
         private float _fusePulse;
         private Sprite _fuse, _fuseOutline;
 
@@ -283,7 +286,7 @@ namespace OutOfService.UI
             Color c = exhausted ? warnColor : textColor;
             c.a = exhausted ? 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) : 0.85f;
             _staminaFill.color = c;
-            _staminaLabel.text = exhausted ? "숨이 차다" : "스태미나";
+            _staminaLabel.text = Loc.T(exhausted ? "숨이 차다" : "스태미나");   // 번역해서 넣는다: 한국어를 넣으면 영어에서 LocUI 가 매 프레임 다시 바꿔 글자 메시를 두 번 짓는다
             _staminaLabel.color = exhausted ? warnColor : dimColor;
             // 가득 찬 채 1.5초 지나면 숨김 (평소엔 화면을 비워 둠)
             _staminaFullFor = n >= 0.999f && !exhausted ? _staminaFullFor + dt : 0f;
@@ -598,18 +601,27 @@ namespace OutOfService.UI
 
             // 롯데월드 퀴즈 미션이 있으면 다 모은 뒤에는 출구 대신 놀이기구 가동 수를 보여 줌
             var rides = LotteWorld.Gameplay.LWRideMission.Instance;
-            string after = rides == null || rides.StartedCount >= rides.Stages.Length ? "  ·  출구로"
-                : "  ·  놀이기구 " + rides.StartedCount + " / " + rides.Stages.Length;
-            _fuseText.text = all ? "퓨즈 " + have + " / " + need + after : "퓨즈 " + have + " / " + need;
-            _fuseText.color = all ? fuseColor : textColor;
-            // 아이콘 왼쪽에 글자, 뒤에 반투명 판
-            float iconsW = _fuseSlots.Count * 34f + Mathf.Max(0, _fuseSlots.Count - 1) * 8f;
-            _fuseIcons.sizeDelta = new Vector2(iconsW, 32f);
-            var t = (RectTransform)_fuseText.transform;
-            t.anchoredPosition = new Vector2(-iconsW - 14f, -6f);
-            float textW = _fuseText.preferredWidth;
-            var panel = (RectTransform)_fuseGroup.transform.GetChild(0);
-            panel.sizeDelta = new Vector2(iconsW + 14f + textW + 32f, 52f);
+            int ridesOn = rides == null ? -1 : rides.StartedCount, ridesAll = rides == null ? 0 : rides.Stages.Length;
+            bool english = Loc.IsEnglish;
+            // 글자와 판 크기는 값이 바뀔 때만 다시 만든다 (매 프레임 새 문자열을 만들고 글자 메시를 다시 짓지 않게).
+            // 번역(Loc.T)을 먼저 하고 폭을 잰다: 예전에는 한국어 폭으로 판을 만든 뒤 LocUI 가 영어로 바꿔서, 영어에서는 글자가 판 밖으로 나갔다
+            if (have != _fuseTextHave || need != _fuseTextNeed || ridesOn != _fuseTextRides || ridesAll != _fuseTextRidesAll
+                || english != _fuseTextEnglish || _fuseSlots.Count != _fuseTextSlots)
+            {
+                _fuseTextHave = have; _fuseTextNeed = need; _fuseTextRides = ridesOn; _fuseTextRidesAll = ridesAll;
+                _fuseTextEnglish = english; _fuseTextSlots = _fuseSlots.Count;
+                string after = rides == null || ridesOn >= ridesAll ? "  ·  출구로" : "  ·  놀이기구 " + ridesOn + " / " + ridesAll;
+                _fuseText.text = Loc.T(all ? "퓨즈 " + have + " / " + need + after : "퓨즈 " + have + " / " + need);
+                _fuseText.color = all ? fuseColor : textColor;
+                // 아이콘 왼쪽에 글자, 뒤에 반투명 판
+                float iconsW = _fuseSlots.Count * 34f + Mathf.Max(0, _fuseSlots.Count - 1) * 8f;
+                _fuseIcons.sizeDelta = new Vector2(iconsW, 32f);
+                var t = (RectTransform)_fuseText.transform;
+                t.anchoredPosition = new Vector2(-iconsW - 14f, -6f);
+                float textW = _fuseText.preferredWidth;
+                var panel = (RectTransform)_fuseGroup.transform.GetChild(0);
+                panel.sizeDelta = new Vector2(iconsW + 14f + textW + 32f, 52f);
+            }
         }
 
         private void RebuildFuseSlots(int need)

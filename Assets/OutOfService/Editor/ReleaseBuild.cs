@@ -52,7 +52,8 @@ namespace OutOfService.EditorTools
                     scenes = scenes,
                     locationPathName = Path.Combine(folder, "OutOfService.exe"),
                     target = BuildTarget.StandaloneWindows64,
-                    options = BuildOptions.None,
+                    // 데이터를 LZ4HC 로 압축한다: 설치 용량이 절반 아래로 준다(12-08 빌드 6.8 GB 의 zip 이 2.7 GB). 화면·메모리는 그대로
+                    options = BuildOptions.CompressWithLz4HC,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded)
