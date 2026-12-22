@@ -20,7 +20,7 @@ namespace OutOfService
             : 1f;
         internal const string ProgressMessage = "그래픽 준비 중";
         public bool Completed { get; private set; }
-        const int ViewCount = 9;
+        const int ViewCount = 11;
         const int OutputFrameCount = 4;
         const float FenceTimeout = 2f;
         bool ready, captured, restored, playerEnabled, cameraEnabled, torchEnabled;
@@ -97,7 +97,15 @@ namespace OutOfService
                     view.transform.localPosition = cameraPosition;
                     view.transform.localRotation = cameraRotation;
                     if (player.flashlight) player.flashlight.enabled = index != 0;
-                    if(index>=7){
+                    if (index>=9)
+                    {
+                        // The entrance cannot see into the dry-goods aisle. Cover the
+                        // first reveal of wrapped stock and the next cross-aisle through
+                        // the normal camera loop before releasing player input.
+                        view.transform.position = new Vector3(-5.5f,1.62f,index==9?-18.25f:-11.55f);
+                        view.transform.rotation = Quaternion.LookRotation(new Vector3(-.07f,-.015f,1f));
+                    }
+                    else if(index>=7){
                         // New 2F cloth and leather combinations are prepared for all players,
                         // before the loading cover clears, rather than on first aisle entry.
                         view.transform.position=index==7?new Vector3(-45.8f,6.65f,-26):new Vector3(46.5f,6.65f,21);
@@ -140,7 +148,9 @@ namespace OutOfService
                         if (output + 1 < OutputFrameCount) yield return null;
                     }
                 }
-                if (SystemInfo.supportsGraphicsFence)
+                // D3D11 can advertise graphics fences but cannot query an async queue
+                // fence. In that case the four presented warm-up frames above suffice.
+                if (SystemInfo.supportsGraphicsFence && SystemInfo.supportsAsyncCompute)
                 {
                     // Include compute dispatches as well as the camera's raster work.
                     var fence = Graphics.CreateGraphicsFence(GraphicsFenceType.AsyncQueueSynchronisation,

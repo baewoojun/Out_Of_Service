@@ -41,7 +41,7 @@ namespace BunnyMonsterKit
         [Tooltip("켜면 시식을 받아먹는 순간 바로 죽는다 (괴물 모습으로 바뀌며 잡힘 컷신 → 사망 화면). 끄면 웃고 넘어간다")] public bool acceptKills = true;
 
         [Header("입력")]
-        [Tooltip("받기. 게임의 상호작용(E, 조준해서 누르기)과 같이 동작한다")] public Key acceptKey = Key.E;
+        [Tooltip("독립 데모에서 시식 받기. 본편에서는 플레이어 상호작용 키를 사용한다")] public Key acceptKey = Key.E;
         [Tooltip("거절. Q 는 게임에서 아이템 사용 키라 X 를 쓴다")] public Key refuseKey = Key.X;
 
         [Header("대사")]
@@ -201,9 +201,9 @@ namespace BunnyMonsterKit
                     SetAnim(true, false);
                     smileTarget = 0.8f;
                     if (Time.time >= nextLine) Say(offerLines[lineIndex++ % offerLines.Length], 3.0f, 3.6f);
-                    if (KeyDown(refuseKey)) StartCoroutine(Refuse(false));
-                    else if (KeyDown(acceptKey) && FacingMe()) Accept();
-                    else if (d > leaveRange) StartCoroutine(Refuse(true));
+                    if (d > leaveRange || PlayerHidden) StartCoroutine(Refuse(true));
+                    else if (KeyDown(refuseKey)) StartCoroutine(Refuse(false));
+                    else if (MarketPlayer.Instance == null && KeyDown(acceptKey) && FacingMe()) Accept();
                     break;
                 case Phase.Accepted:
                     SetAnim(false, false);
@@ -215,7 +215,10 @@ namespace BunnyMonsterKit
 
         // ------------------------------------------------------------------ 게임 상호작용 (조준 + E, HUD 문구)
         public string GetPrompt(PlayerInteractor interactor) { return interactPrompt; }
-        public bool CanInteract(PlayerInteractor interactor) { return CurrentPhase == Phase.Offering && !GameOver; }
+        public bool CanInteract(PlayerInteractor interactor)
+        {
+            return isActiveAndEnabled && CurrentPhase == Phase.Offering && !GameOver && !PlayerHidden;
+        }
         public void Interact(PlayerInteractor interactor) { Accept(); }
 
         // ------------------------------------------------------------------ 바깥에서 부를 수 있는 것
@@ -519,13 +522,17 @@ namespace BunnyMonsterKit
             bubbleStyle.normal.textColor = CurrentPhase >= Phase.Refusing ? new Color(0.85f, 0.1f, 0.1f) : Color.white;
             float w = 300f, h = 54f;
             if (Time.time <= bubbleUntil) GUI.Box(new Rect(sp.x - w * 0.5f, Screen.height - sp.y - h, w, h), bubble, bubbleStyle);
-            if (showPrompt) GUI.Label(new Rect(sp.x - w * 0.5f, Screen.height - sp.y + 4f, w, 26f), promptText, promptStyle);
+            if (showPrompt)
+            {
+                string prompt = MarketPlayer.Instance == null ? promptText : $"[{refuseKey}] 거절하기";
+                GUI.Label(new Rect(sp.x - w * 0.5f, Screen.height - sp.y + 4f, w, 26f), prompt, promptStyle);
+            }
         }
 
         // ------------------------------------------------------------------ 도우미
         static bool KeyDown(Key key)
         {
-            if (key == Key.None || Keyboard.current == null || MarketSettings.InputBlocked) return false;
+            if (key == Key.None || Keyboard.current == null || MarketSettings.InputBlocked || PauseMenu.IsReading) return false;
             return Keyboard.current[key].wasPressedThisFrame;
         }
 

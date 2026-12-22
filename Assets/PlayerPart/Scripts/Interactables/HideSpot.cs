@@ -15,6 +15,8 @@ namespace OutOfService
         public Transform exitPoint;
         [Tooltip("숨은 동안 시점 회전을 막을지 (좁은 틈으로만 보게)")]
         public bool lockLook;
+        [Tooltip("낮은 매대나 카운터 뒤에서 몸을 낮춰 숨기")]
+        public bool crouchBehindCover;
 
         public AudioSource sfx;
         public AudioClip enterClip;

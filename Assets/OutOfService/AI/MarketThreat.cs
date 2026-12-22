@@ -34,7 +34,7 @@ namespace OutOfService
         [Header("수색 및 순찰")]
         [Tooltip("플레이어를 놓친 뒤 근처를 뒤지는 시간(초)")] public float searchSeconds = 10f;
         [Tooltip("뒤지는 범위(m)")] public float searchRadius = 6f;
-        [Tooltip("이 거리 안에서 숨으면 들킴")] public float catchHideDistance = 4.5f;
+        [Tooltip("이 거리 안에서 숨는 동작을 직접 보면 들킴")] public float catchHideDistance = 4.5f;
         [Tooltip("자체 순찰 반경(m)")] public float patrolRoamRadius = 18f;
 
         [Header("숨으면 잠깐 뒤지다가 떠난다")]
@@ -64,7 +64,7 @@ namespace OutOfService
 
         [Tooltip("켜면 숨은 플레이어는 절대 들키지 않고 공격도 받지 않는다 (눈앞에서 숨어도, 은신처 학습 검사도 없음)")] public bool hidingAlwaysWorks = true;
         bool wasHidden, sawHide;
-        Vector3 lastPlayerPos, lastKnown, searchCenter, searchPoint, repelTarget;
+        Vector3 lastKnown, searchCenter, searchPoint, repelTarget;
         float lastSeenAt = -99f, searchUntil, nextSearchPoint, waitUntil, gimmickUntil = -99f;
         float activeSearchRadius;
         float hintUrgency = 1f;
@@ -260,7 +260,9 @@ namespace OutOfService
 
             if (hidden && !wasHidden)
             {
-                sawHide = !hidingAlwaysWorks && (state == ThreatState.Chase) && FlatDistance(lastPlayerPos) < catchHideDistance;
+                var entry = hiding.EntryEyePosition;
+                sawHide = !hidingAlwaysWorks && state == ThreatState.Chase && sameFloor && FlatDistance(entry) < catchHideDistance &&
+                    WithinView(entry) && (HasLos(player.transform, entry) || HasLos(player.transform, entry - Vector3.up * .42f));
                 if (state == ThreatState.Chase && !sawHide)
                 {
                     hiddenSearch.SearchSeconds = hiddenSearchSeconds;
@@ -268,7 +270,7 @@ namespace OutOfService
                     hiddenSearch.LeaveDistance = hiddenLeaveDistance;
                     hiddenSearch.IgnoreSeconds = hiddenIgnoreSeconds;
                     hiddenSearch.Begin(Flat2D(player.transform.position), Time.time);
-                    BeginSearch(lastPlayerPos);
+                    BeginSearch(lastKnown);
                     searchUntil = Time.time + hiddenSearchSeconds;
                     searchPoint = KeepOutOfHideSpot(searchPoint);
                 }
@@ -278,7 +280,6 @@ namespace OutOfService
                 hiddenSearch.Cancel();
                 sawHide = false;
                 hideInspectTimer = 0f;
-                lastPlayerPos = flatTarget;
             }
             wasHidden = hidden;
             bool concealed = hidden && !sawHide;
@@ -333,7 +334,8 @@ namespace OutOfService
                 return;
             }
 
-            if (!concealed && distance < EffectiveHitRange && Time.time >= nextHit &&
+            float heightDifference = Mathf.Abs(player.transform.position.y - transform.position.y);
+            if (!concealed && heightDifference <= floorTolerance && distance < EffectiveHitRange && Time.time >= nextHit &&
                 (canSee || HasLos(player.transform)))
             {
                 nextHit = Time.time + 2f;
@@ -508,18 +510,26 @@ namespace OutOfService
             nextSearchPoint = Time.time + 14f;
         }
 
-        bool CanSee(Transform target)
+        bool CanSee(Transform target) => WithinView(target.position) && HasLos(target);
+
+        bool WithinView(Vector3 position)
         {
-            Vector3 to = target.position - transform.position;
+            Vector3 to = position - transform.position;
             to.y = 0f;
-            if (to.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, to) > viewHalfAngle) return false;
-            return HasLos(target);
+            return to.sqrMagnitude <= 0.01f || Vector3.Angle(transform.forward, to) <= viewHalfAngle;
         }
 
         bool HasLos(Transform target)
         {
+            var point = hiding != null && hiding.CurrentSpot is { crouchBehindCover: true } && playerController != null
+                ? playerController.StableEyePosition
+                : target.position + Vector3.up;
+            return HasLos(target, point);
+        }
+
+        bool HasLos(Transform target, Vector3 dst)
+        {
             Vector3 eye = transform.position + Vector3.up * (1.55f * EffectiveScale);
-            Vector3 dst = target.position + Vector3.up * 1.0f;
             Vector3 diff = dst - eye;
             float dist = diff.magnitude;
             if (dist < 0.05f) return true;
@@ -562,20 +572,25 @@ namespace OutOfService
             if (IsBlocked(origin, dir, avoidDist))
             {
                 float[] angles = { avoidTurnSign * 35f, -avoidTurnSign * 35f, avoidTurnSign * 75f, -avoidTurnSign * 75f };
+                Vector3 clearDirection = Vector3.zero;
                 for (int i = 0; i < angles.Length; i++)
                 {
                     Vector3 cand = Quaternion.Euler(0f, angles[i], 0f) * dir;
                     if (!IsBlocked(origin, cand, avoidDist * 0.88f))
                     {
                         avoidTurnSign = angles[i] >= 0f ? 1f : -1f;
-                        dir = cand.normalized;
+                        clearDirection = cand;
                         break;
                     }
                 }
+                dir = clearDirection;
             }
 
-            transform.position += dir * speed * Time.deltaTime;
-            FaceTowards(transform.position + dir);
+            if (dir.sqrMagnitude > 0f)
+            {
+                transform.position += dir * speed * Time.deltaTime;
+                FaceTowards(transform.position + dir);
+            }
 
             stuckTimer += Time.deltaTime;
             if (stuckTimer >= 1.4f)

@@ -26,6 +26,9 @@ namespace OutOfService
     [RequireComponent(typeof(PlayerStamina))]
     public class PlayerController : MonoBehaviour
     {
+        const float JumpLandingRecovery = 0.12f;
+        const float MaximumFallSpeed = 36f;
+
         [Header("참조")]
         public Transform cameraPivot;
 
@@ -86,7 +89,7 @@ namespace OutOfService
         [Range(0f, 1f)] public float footstepVolume = 0.55f;
 
         public MoveState State { get; private set; }
-        public bool IsGrounded { get { return _cc.isGrounded || _snapped; } }
+        public bool IsGrounded => _cc && _cc.enabled && _verticalVelocity <= 0f && _cc.isGrounded;
         /// <summary>숨기·섭취·컷신 등으로 이동이 잠겨 있는지</summary>
         public bool IsMovementLocked { get { return _moveLocks.Count > 0; } }
         public bool IsLookLocked { get { return _lookLocks.Count > 0; } }
@@ -126,6 +129,7 @@ namespace OutOfService
         public event System.Action<MoveState> Footstep;
 
         private CharacterController _cc;
+        private bool _coverCrouch;
         private PlayerInputReader _input;
         private PlayerStamina _stamina;
         private CameraMotion _motion;
@@ -137,8 +141,10 @@ namespace OutOfService
         private float _lastStepInterval = 0.5f;
         private float _externalStepUntil = -1f;
         private float _jumpBufferTimer;
+        private float _jumpRecovery;
+        private float _groundStepOffset;
+        private bool _groundJumpAvailable;
         private bool _wasGrounded = true;
-        private bool _snapped;
         private float _landSlow;      // 0 = 정상 속도, 1 = 최대로 느려짐
         private Vector3 _camBaseLocal;
         private float _camBaseY = -1f;
@@ -150,6 +156,7 @@ namespace OutOfService
         private void Awake()
         {
             _cc = GetComponent<CharacterController>();
+            _groundStepOffset = _cc.stepOffset;
             _input = GetComponent<PlayerInputReader>();
             _stamina = GetComponent<PlayerStamina>();
             if (cameraPivot == null && Camera.main != null) cameraPivot = Camera.main.transform;
@@ -185,6 +192,8 @@ namespace OutOfService
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             _horizontalVelocity = Vector3.zero;
+            ResetJump();
+            if (_cc) _cc.stepOffset = _groundStepOffset;
             State = MoveState.Idle;
         }
 
@@ -203,6 +212,7 @@ namespace OutOfService
             _cc.enabled = was;
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0f;
+            ResetJump();
             _wasGrounded = true; // 순간이동을 착지로 치지 않음
             if (_motion != null) _motion.ResetMotion();
         }
@@ -215,6 +225,18 @@ namespace OutOfService
         {
             _cc.enabled = enabled;
             _verticalVelocity = 0f;
+            ResetJump();
+        }
+
+        internal void SetCoverCrouch(bool active) => _coverCrouch = active;
+
+        private void ResetJump()
+        {
+            _jumpBufferTimer = 0f;
+            _jumpRecovery = 0f;
+            _groundJumpAvailable = false;
+            IsJumping = false;
+            AirTime = 0f;
         }
 
         private void Update()
@@ -225,7 +247,7 @@ namespace OutOfService
 
             Vector2 move = IsMovementLocked ? Vector2.zero : _input.Move;
             bool moving = move.sqrMagnitude > 0.01f;
-            bool crouching = !IsMovementLocked && _input.CrouchHeld;
+            bool crouching = _coverCrouch || (!IsMovementLocked && _input.CrouchHeld);
             bool wantsSprint = moving && !crouching && _input.SprintHeld && move.y > 0.1f; // 앞으로 갈 때만 달리기
             bool sprinting = _stamina.Tick(dt, wantsSprint);
 
@@ -244,25 +266,28 @@ namespace OutOfService
 
             Vector3 wishDir = (transform.right * move.x + transform.forward * move.y);
             if (wishDir.sqrMagnitude > 1f) wishDir.Normalize();
-            bool grounded = _cc.enabled && (_cc.isGrounded || _snapped);
+            bool grounded = IsGrounded;
             if (grounded || !_cc.enabled) AirTime = 0f; else AirTime += dt;
 
+            // In the air, steer with the momentum already carried off the ground.
+            // Holding sprint or alternating strafe inputs cannot create new speed.
+            float speedLimit = Mathf.Max(Mathf.Max(walkSpeed, sprintSpeed), crouchSpeed);
+            if (!grounded) speedLimit = Mathf.Min(speedLimit, _horizontalVelocity.magnitude);
             Vector3 targetVel = wishDir * targetSpeed;
-            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, targetVel, AccelFor(targetVel, grounded) * dt);
+            targetVel = Vector3.ClampMagnitude(targetVel, speedLimit);
+            _horizontalVelocity = IsMovementLocked ? Vector3.zero : Vector3.ClampMagnitude(
+                Vector3.MoveTowards(_horizontalVelocity, targetVel, AccelFor(targetVel, grounded) * dt), speedLimit);
 
-            HandleJump(crouching, dt);
+            HandleJump(crouching, grounded, dt);
 
             if (grounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
-            _verticalVelocity += gravity * dt;
+            _verticalVelocity = Mathf.Max(-MaximumFallSpeed, _verticalVelocity + gravity * dt);
 
             float fallSpeed = -_verticalVelocity;
-            _snapped = false;
             if (_cc.enabled)
             {
-                CollisionFlags flags = _cc.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * dt);
-                if ((flags & CollisionFlags.Above) != 0 && _verticalVelocity > 0f) _verticalVelocity = 0f; // 천장에 머리 박음
-                if ((flags & CollisionFlags.Sides) != 0) LoseMomentumAgainstWall();
-                if (!_cc.isGrounded && _wasGrounded && !IsJumping && _verticalVelocity <= 0f) SnapToGround();
+                MoveWithCollision(dt, grounded);
+                if (!IsGrounded && _wasGrounded && !IsJumping && _verticalVelocity <= 0f) SnapToGround();
             }
             CheckLanding(fallSpeed);
 
@@ -291,10 +316,30 @@ namespace OutOfService
             return grounded ? a : a * airControl;
         }
 
-        /// <summary>벽에 막힌 만큼 속도를 버림 — 벽을 따라 미끄러지는 성분만 남김</summary>
-        private void LoseMomentumAgainstWall()
+        private void MoveWithCollision(float dt, bool grounded)
         {
-            Vector3 actual = _cc.velocity;
+            // Bound the per-sweep travel even when a frame stalls or the player falls.
+            float maxDistance = Mathf.Max(0.06f, _cc.radius * 0.45f);
+            float distance = Mathf.Max(_horizontalVelocity.magnitude, Mathf.Abs(_verticalVelocity)) * dt;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(distance / maxDistance));
+            float stepTime = dt / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                float stepOffset = grounded && !IsJumping && _verticalVelocity <= 0f ? _groundStepOffset : 0f;
+                if (_cc.stepOffset != stepOffset) _cc.stepOffset = stepOffset;
+                Vector3 before = transform.position;
+                CollisionFlags flags = _cc.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * stepTime);
+                if ((flags & CollisionFlags.Above) != 0 && _verticalVelocity > 0f) _verticalVelocity = 0f;
+                if ((flags & CollisionFlags.Sides) != 0)
+                    LoseMomentumAgainstWall((transform.position - before) / stepTime);
+                grounded = (flags & CollisionFlags.Below) != 0 && _verticalVelocity <= 0f;
+                if (grounded) _verticalVelocity = -2f;
+            }
+        }
+
+        /// <summary>벽에 막힌 만큼 속도를 버림 — 벽을 따라 미끄러지는 성분만 남김</summary>
+        private void LoseMomentumAgainstWall(Vector3 actual)
+        {
             actual.y = 0f;
             if (actual.sqrMagnitude < _horizontalVelocity.sqrMagnitude)
                 _horizontalVelocity = Vector3.ClampMagnitude(_horizontalVelocity, actual.magnitude);
@@ -315,23 +360,26 @@ namespace OutOfService
             RaycastHit hit;
             if (!Physics.SphereCast(origin, r * 0.95f, Vector3.down, out hit, groundSnapDistance + skin, mask, QueryTriggerInteraction.Ignore)) return;
             if (Vector3.Angle(hit.normal, Vector3.up) > _cc.slopeLimit + 1f) return; // 너무 가파르면 그냥 떨어짐
-            _cc.Move(Vector3.down * (hit.distance + 0.01f));
-            _snapped = true;
-            _verticalVelocity = -2f;
+            if ((_cc.Move(Vector3.down * (hit.distance + 0.01f)) & CollisionFlags.Below) != 0)
+                _verticalVelocity = -2f;
         }
 
-        private void HandleJump(bool crouching, float dt)
+        private void HandleJump(bool crouching, bool grounded, float dt)
         {
             if (_input.JumpPressed && !IsMovementLocked) _jumpBufferTimer = jumpBuffer;
+            else if (IsMovementLocked) _jumpBufferTimer = 0f;
             else _jumpBufferTimer -= dt;
+            if (grounded) _jumpRecovery = Mathf.Max(0f, _jumpRecovery - dt);
             if (_jumpBufferTimer <= 0f) return;
 
-            bool canJump = _cc.enabled && !IsJumping && AirTime <= coyoteTime && !crouching && !IsMovementLocked && jumpHeight > 0f;
+            bool canJump = _cc.enabled && _groundJumpAvailable && _jumpRecovery <= 0f && !IsJumping &&
+                (grounded || AirTime <= coyoteTime) && !crouching && !IsMovementLocked && jumpHeight > 0f;
             if (!canJump) return;
             if (_cc.height < standHeight - 0.05f) return; // 앉았다 일어나는 중
             // 점프는 스태미나를 쓰지 않음 (지쳐 있어도 점프 가능)
 
             _jumpBufferTimer = 0f;
+            _groundJumpAvailable = false;
             _verticalVelocity = Mathf.Sqrt(2f * jumpHeight * -gravity);
             IsJumping = true;
             AirTime = coyoteTime + 0.01f; // 공중에서 또 점프 못 하게
@@ -341,10 +389,15 @@ namespace OutOfService
 
         private void CheckLanding(float fallSpeed)
         {
-            bool grounded = _cc.enabled && (_cc.isGrounded || _snapped);
+            bool grounded = IsGrounded;
+            if (grounded)
+            {
+                if (!_wasGrounded || IsJumping) _jumpRecovery = JumpLandingRecovery;
+                _groundJumpAvailable = true;
+                IsJumping = false;
+            }
             if (grounded && !_wasGrounded && fallSpeed > 1f)
             {
-                IsJumping = false;
                 // 착지 소리 = 소음 (높이 떨어질수록 크게, 앉아서 착지하면 작게)
                 float k = Mathf.Clamp(fallSpeed / 6f, 0.4f, 2f) * (_input.CrouchHeld ? 0.4f : 1f);
                 NoiseEvents.Emit(transform.position, landNoiseRadius * k, gameObject);
@@ -357,7 +410,6 @@ namespace OutOfService
                 _landSlow = Mathf.Max(_landSlow, Mathf.Clamp01((fallSpeed - 5f) / 6f));
                 if (Landed != null) Landed(fallSpeed);
             }
-            else if (grounded) IsJumping = false;
             _wasGrounded = grounded;
         }
 
@@ -390,6 +442,7 @@ namespace OutOfService
             if (!crouching && !seated && _cc.height < standHeight - 0.01f && IsCeilingBlocked()) crouching = true;
 
             float targetH = crouching ? crouchHeight : standHeight;
+            if (_coverCrouch) targetH = Mathf.Min(targetH, .78f);
             float k = 1f - Mathf.Exp(-dt * 4.6f / Mathf.Max(0.02f, crouchTransitionTime)); // crouchTransitionTime 안에 99%
             float newH = Mathf.Lerp(_cc.height, targetH, k);
             if (Mathf.Abs(newH - targetH) < 0.002f) newH = targetH;
@@ -399,6 +452,7 @@ namespace OutOfService
             if (cameraPivot != null)
             {
                 float targetCam = crouching ? crouchCameraY : standCameraY;
+                if (_coverCrouch) targetCam = Mathf.Min(targetCam, .68f);
                 if (_camBaseY < 0f) _camBaseY = cameraPivot.localPosition.y;
                 // 머리가 먼저 출발하고 끝에서 살짝 감속 (SmoothDamp) — 앉고 일어설 때 사람 같은 곡선
                 _camBaseY = Mathf.SmoothDamp(_camBaseY, targetCam, ref _camYVel, crouchTransitionTime * 0.6f, Mathf.Infinity, dt);

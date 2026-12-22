@@ -47,7 +47,10 @@ public static partial class MarketPrototypeBuilderV7
 
     static Material WorkableFullHeightGlass()
     {
-        var mat=RetailSurface("sealed clear low iron mall glass",new(.72f,.84f,.82f,.123f),.05f,.92f);
+        var mat=RetailSurface("sealed clear low iron mall glass",new(.48f,.60f,.57f,.079f),.05f,.77f);
+        // Let the low alpha attenuate direct flashlight reflections on the two glass faces.
+        mat.SetFloat("_BlendModePreserveSpecular",0);
+        mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
         mat.SetFloat("_Surface",1);
         mat.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
         mat.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);

@@ -156,7 +156,7 @@ public static partial class MarketPrototypeBuilderV7
         var edge=ProductFinish("cold counter brushed aluminium header",new(.33f,.35f,.34f),.46f,"Steel");
         var ink=fish?new Color(.12f,.32f,.37f):new Color(.36f,.16f,.14f);
         var facing=ProductFinish(fish?"fishmonger's petrol enamel":"butcher dark red enamel",ink,.36f,"Enamel");
-        Vector3 head=new(x,3.27f,29.9f);
+        Vector3 head=new(x,3.27f,fish?29.9f:29.24f);
         var board=new GameObject(fish?"수산 조명 간판":"정육 조명 간판").transform;
         board.SetParent(area,false);
         board.position=head;

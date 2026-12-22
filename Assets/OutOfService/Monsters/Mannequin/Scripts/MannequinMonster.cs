@@ -50,6 +50,8 @@ namespace OutOfService
         [Tooltip("이보다 멀어지면 포기 (m)")] public float giveUpDistance = 90f;
 
         [Header("놓쳤을 때")]
+        [Tooltip("켜면 다른 마트 괴물과 동일하게 은신에 성공하면 수색 후 돌아간다")]
+        public bool hidingAlwaysWorks = true;
         [Tooltip("숨는 것을 이 거리 안에서 봤으면 끌어낸다 (m)")] public float catchHideDistance = 3.5f;
         [Tooltip("마지막으로 본 자리 근처를 옮겨 다니는 시간 (초)")] public float searchSeconds = 10f;
         // 플레이어가 안 들키고 숨었을 때 찾는 시간 (초). 끝나면 제자리로 돌아간다. 코드 값만 씀
@@ -221,9 +223,20 @@ namespace OutOfService
             float distance = flat.magnitude;
 
             bool hidden = hiding != null && hiding.IsHidden;
-            if (hidden && !wasHidden)
-                sawHide = state == State.Hunting && distance <= catchHideDistance && Time.time - lastLosTime < 0.5f;
-            if (!hidden) sawHide = false;
+            if (hidden != wasHidden)
+            {
+                sawHide = false;
+                if (hidden && !hidingAlwaysWorks && state == State.Hunting)
+                {
+                    Vector3 entry = hiding.EntryEyePosition;
+                    Vector3 head = HeadPosition();
+                    sawHide = Mathf.Abs(entry.y - head.y) <= floorTolerance &&
+                        FlatDistance(entry) <= catchHideDistance && !SightBlocked(head, entry, player);
+                }
+                // Drop the cached line of sight when entry or exit teleports the player.
+                hasLos = false;
+                senseTimer = 0f;
+            }
             wasHidden = hidden;
             bool concealed = hidden && !sawHide;
 
@@ -244,7 +257,7 @@ namespace OutOfService
             switch (state)
             {
                 case State.Dormant:
-                    if (Time.time < canWakeAt) break;
+                    if (concealed || Time.time < canWakeAt) break;
                     // 화면에 한 번 들어오면 가동 (그 순간에는 보고 있으니 굳어 있다가, 시야에서 벗어나면 움직인다)
                     if (wakeOnSight ? Observed(cam, player) : (hasLos && distance <= wakeRange)) Wake();
                     break;

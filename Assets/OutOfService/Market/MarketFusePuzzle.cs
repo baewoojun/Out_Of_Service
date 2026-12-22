@@ -86,6 +86,10 @@ namespace OutOfService
 
         internal void Begin(State restored)
         {
+            var panel = panelStatus ? panelStatus.transform.parent : null;
+            if (panel && panel.parent && panel.parent.name == "Fuse search fixtures")
+                SeatDisplacedFixtureLabels(panel.parent);
+
             state = Valid(restored, sites) ? restored : NewShift();
             if (!CluesEnabled) state.opened = (1 << Floors) - 1;   // 단서가 없으면 퓨즈를 처음부터 꺼내 놓는다
             if (panelStatus) panelStatus.enabled = state.installed;
@@ -108,6 +112,27 @@ namespace OutOfService
                 if (opened) OpenLid(site);
                 ShowEvidence(floor, site);
             }
+        }
+
+        internal static int SeatDisplacedFixtureLabels(Transform fixtures)
+        {
+            int count = 0;
+            foreach (Transform fixture in fixtures)
+            {
+                if (fixture.position.sqrMagnitude < 25f) continue;
+                foreach (Transform label in fixture)
+                {
+                    Vector3 authoredPosition = label.position;
+                    if (Mathf.Abs(authoredPosition.x) > .04f || Mathf.Abs(authoredPosition.z) > .25f ||
+                        authoredPosition.y < .63f || authoredPosition.y > .95f ||
+                        (label.name != "small changeable retail ticket housing" && !label.GetComponent<TextMesh>())) continue;
+
+                    // Older scenes stored fixture-local label coordinates as world coordinates.
+                    label.SetLocalPositionAndRotation(authoredPosition, Quaternion.identity);
+                    count++;
+                }
+            }
+            return count;
         }
 
         // 보관함의 겉모습과 충돌을 끈다 (받침대, 상자, 뚜껑, 걸쇠, 이름표, 봉인·번호표). 오브젝트 자체는 남겨서 위치 기준으로 쓴다.

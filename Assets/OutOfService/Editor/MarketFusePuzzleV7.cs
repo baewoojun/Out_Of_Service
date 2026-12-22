@@ -10,6 +10,14 @@ public static partial class MarketPrototypeBuilderV7
     const string PuzzleFixtureGroup = "Fuse search fixtures";
     const string PuzzleRevision = "Four storage sites with separate chase-readable evidence";
 
+    internal static void SeatFuseFixtureLabels(Transform market)
+    {
+        var fixtures = market.Find(PuzzleFixtureGroup);
+        if (!fixtures) return;
+        int count = MarketFusePuzzle.SeatDisplacedFixtureLabels(fixtures);
+        if (count != 0) Debug.Log($"{market.gameObject.scene.name}: mounted {count} displaced fuse labels and housings on their fixtures.");
+    }
+
     internal static void ApplyMarketFusePuzzle(Transform market)
     {
         var game = market.gameObject.scene.GetRootGameObjects().Select(node => node.GetComponent<MarketGame>())

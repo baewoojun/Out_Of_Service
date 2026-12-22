@@ -13,7 +13,6 @@ namespace OutOfService
         static readonly Color Corridor = new(.25f, .22f, .20f);
         static readonly Color Retail = new(.36f, .20f, .19f);
         static readonly Color Service = new(.26f, .29f, .29f);
-        static readonly Color Amber = new(.92f, .64f, .27f);
         static readonly Color Current = new(.50f, .85f, .74f);
         const float PlanWidth = 750, PlanHeight = 675;
 
@@ -23,8 +22,6 @@ namespace OutOfService
         readonly TextMeshProUGUI positionText;
         readonly Button[] tabs = new Button[3];
         readonly GameObject[] drawings = new GameObject[3];
-        readonly Image[] search = new Image[3];
-        readonly TextMeshProUGUI[] searchLabels = new TextMeshProUGUI[3];
         readonly RectTransform playerDot;
 
         internal bool IsOpen => panel.activeSelf;
@@ -61,15 +58,12 @@ namespace OutOfService
             playerDot.sizeDelta = new Vector2(13, 13);
             playerDot.localRotation = Quaternion.Euler(0, 0, 45);
 
-            Place(Label(sheet, "퓨즈 탐색", 33, Ink, TextAlignmentOptions.MidlineLeft).rectTransform, 837, 174, 325, 47);
-            var guidance = Label(sheet, "표시된 구역의 보관함을 확인하세요.", 24, Muted, TextAlignmentOptions.TopLeft);
-            Place(guidance.rectTransform, 837, 238, 335, 104);
-            Legend(sheet, "탐색 구역", Amber, 482);
-            Legend(sheet, "내 위치", Current, 531);
-            Legend(sheet, "계단 · 직원 공간", Service, 580);
-            Legend(sheet, "매장 · 편의시설", Retail, 629);
+            Legend(sheet, "내 위치", Current, 186);
+            Legend(sheet, "공용 통로", Corridor, 235);
+            Legend(sheet, "계단 · 직원 공간", Service, 284);
+            Legend(sheet, "매장 · 편의시설", Retail, 333);
             positionText = Label(sheet, "", 22, Muted, TextAlignmentOptions.MidlineLeft);
-            Place(positionText.rectTransform, 837, 692, 315, 44);
+            Place(positionText.rectTransform, 837, 403, 315, 44);
             var button = Control(sheet, "닫기  ·  Esc", 837, 765, 335, close);
             button.gameObject.name = "Close market map";
             panel.SetActive(false);
@@ -85,16 +79,10 @@ namespace OutOfService
 
         internal void Select(int floor)
         {
-            var checkpoint = MarketCheckpoint.Instance;
             for (int i = 0; i < drawings.Length; i++)
             {
                 tabs[i].image.color = i == floor ? new Color(.59f, .30f, .23f) : Service;
                 drawings[i].SetActive(i == floor);
-                bool found = checkpoint.HasFuse(i);
-                search[i].color = found ? (MarketDirectory.Search[i].Block.Service ? Service : Retail) :
-                    new Color(.57f, .36f, .17f);
-                searchLabels[i].color = Ink;
-                searchLabels[i].text = MarketDirectory.Search[i].Block.Label + (found ? "" : "\n탐색 구역");
             }
 
             var p = MarketPlayer.Instance.transform.position;
@@ -116,17 +104,16 @@ namespace OutOfService
             drawings[floor] = drawing;
 
             if (floor == 2) Block(root, new MarketDirectory.Block("아트리움", MarketDirectory.Atrium.x,
-                MarketDirectory.Atrium.y, MarketDirectory.Atrium.width, MarketDirectory.Atrium.height), new(.16f, .15f, .14f), out _);
-            foreach (var room in MarketDirectory.Rooms[floor]) Block(root, room, room.Service ? Service : Retail, out _);
+                MarketDirectory.Atrium.y, MarketDirectory.Atrium.width, MarketDirectory.Atrium.height), new(.16f, .15f, .14f));
+            foreach (var room in MarketDirectory.Rooms[floor]) Block(root, room, room.Service ? Service : Retail);
             foreach (var stair in MarketDirectory.Stairs)
                 Block(root, new MarketDirectory.Block("계단", stair.Bounds.x, stair.Bounds.y, stair.Bounds.width,
-                    stair.Bounds.height, true), Service, out _);
-            Block(root, MarketDirectory.Escalators, Service, out _);
-            if (floor == 1) Block(root, new MarketDirectory.Block("정문", -7, -45, 14, 6), Service, out _);
-            search[floor] = Block(root, MarketDirectory.Search[floor].Block, Amber, out searchLabels[floor]);
+                    stair.Bounds.height, true), Service);
+            Block(root, MarketDirectory.Escalators, Service);
+            if (floor == 1) Block(root, new MarketDirectory.Block("정문", -7, -45, 14, 6), Service);
         }
 
-        Image Block(Transform parent, MarketDirectory.Block block, Color color, out TextMeshProUGUI caption)
+        void Block(Transform parent, MarketDirectory.Block block, Color color)
         {
             Rect r = block.Bounds;
             Vector2 corner = MapPoint(r.xMin, r.yMax);
@@ -134,10 +121,9 @@ namespace OutOfService
             float w = r.width * PlanWidth / 100f;
             float h = r.height * PlanHeight / 90f;
             Place(fill.rectTransform, corner.x + 1, -corner.y + 1, w - 2, h - 2);
-            caption = Label(fill.transform, block.Label, w < 67 ? 14 : 20, Ink, TextAlignmentOptions.Center);
+            var caption = Label(fill.transform, block.Label, w < 67 ? 14 : 20, Ink, TextAlignmentOptions.Center);
             caption.textWrappingMode = TextWrappingModes.Normal;
             Place(caption.rectTransform, 1, 0, w - 4, h - 2);
-            return fill;
         }
 
         void Legend(Transform parent, string text, Color color, float y)

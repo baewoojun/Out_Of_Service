@@ -12,6 +12,7 @@ namespace OutOfService
     {
         public bool IsHidden { get { return CurrentSpot != null; } }
         public HideSpot CurrentSpot { get; private set; }
+        public Vector3 EntryEyePosition { get; private set; }
 
         /// <summary>(숨었는지, 장소)</summary>
         public event Action<bool, HideSpot> HiddenChanged;
@@ -29,8 +30,10 @@ namespace OutOfService
         public bool Enter(HideSpot spot)
         {
             if (IsHidden || spot == null || spot.hidePoint == null) return false;
+            EntryEyePosition = _controller.StableEyePosition;
             CurrentSpot = spot;
             _controller.LockMovement(this);
+            _controller.SetCoverCrouch(spot.crouchBehindCover);
             if (spot.lockLook) _controller.LockLook(this);
             _controller.Teleport(spot.hidePoint.position, spot.hidePoint.rotation);
             _controller.SetCollisionEnabled(false);
@@ -48,6 +51,7 @@ namespace OutOfService
             if (!IsHidden) return;
             HideSpot spot = CurrentSpot;
             CurrentSpot = null;
+            _controller.SetCoverCrouch(false);
             Transform exit = spot.exitPoint != null ? spot.exitPoint : spot.transform;
             _controller.SetCollisionEnabled(true);
             _controller.Teleport(exit.position, exit.rotation);

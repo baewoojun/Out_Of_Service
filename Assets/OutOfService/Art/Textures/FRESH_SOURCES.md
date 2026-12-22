@@ -7,6 +7,11 @@ Created with the built-in OpenAI image generation tool for this project on 2026-
 - Fresh tray, meat, fish, shrimp, door and escalator geometry is authored in the project generator.
 - Store fixture reference: [Arneg Korea, Homeplus Gayang](https://www.arneg.co.kr/en/installations/homeplus). Reference only; site photos were not copied into the game.
 
+## Butcher walk-in
+
+- [Beef. It's What's For Dinner. — Rib primal](https://www.beefitswhatsfordinner.com/cuts/cut/2851/rib-primal), checked 2026-12-08. Used to identify the rib cut and exposed bone ends. The reference does not identify a Korean store's stock, dimensions, or hanging layout.
+- The three hanging silhouettes, fat-cap masks, and surface normals are authored for the game. The lean finish reuses the project's existing beef swatch above.
+
 ## Final generation prompts
 
 Fresh atlas:

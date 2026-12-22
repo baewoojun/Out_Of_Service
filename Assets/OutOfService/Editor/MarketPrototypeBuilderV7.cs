@@ -218,11 +218,12 @@ public static partial class MarketPrototypeBuilderV7
         ApplyBasementServiceHandoff(root);
         FitBasementShopLayout(root);
         ClearMarketOpenings(root);
+        Debug.Log(HideSpotSetup.ApplyMarket(root));
         new GameObject("Game Logic").AddComponent<MarketGame>();
         EnsurePlayablePausePrefab(scene);
         ApplyMarketPlayableGrade(root);
         ApplyMarketFusePuzzle(root);
-        FitFloorDirectoryBoards(root);
+        MarketMapOnlyV7.FinishPublicLayout(root);
         ApplyMarketNightVisibility(root);
         new GameObject("Startup render preparation").AddComponent<MarketRenderPreparation>();
         new GameObject("Fluorescent Hum").AddComponent<MarketAmbience>();
@@ -1552,7 +1553,7 @@ public static partial class MarketPrototypeBuilderV7
         }
     }
 
-    static void ColdMist(string name, Vector3 position, Vector3 area, float rate)
+    static ParticleSystem ColdMist(string name, Vector3 position, Vector3 area, float rate)
     {
         GameObject obj = new GameObject(name);
         obj.transform.SetParent(root);
@@ -1570,6 +1571,7 @@ public static partial class MarketPrototypeBuilderV7
         shape.shapeType = ParticleSystemShapeType.Box;
         shape.scale = area;
         system.GetComponent<ParticleSystemRenderer>().sharedMaterial = mistWhite;
+        return system;
     }
 
     static void BuildMeatAndSeafood()
@@ -1627,7 +1629,9 @@ public static partial class MarketPrototypeBuilderV7
                 Box(section + " walk-in metal shelf", new Vector3(x + side * 4.7f, 0.7f + tier * 0.95f, 41.6f),
                     new Vector3(2.6f, 0.08f, 3.2f), shelfTop, area);
             }
-        ColdMist(section + " walk-in cold vapour", new Vector3(x, 2.7f, 41.5f), new Vector3(2.8f, 0.3f, 3.0f), 3f);
+        var coldAir = ColdMist(section + " walk-in cold vapour", new Vector3(x, 2.7f, 41.5f),
+            new Vector3(2.8f, 0.3f, 3.0f), 3f);
+        ConfigureWalkInAir(coldAir, x, seafood ? 1.35f : 1f);
         GameObject lightObject = new GameObject(section + " prep room fluorescent light");
         lightObject.transform.SetParent(area);
         lightObject.transform.position = new Vector3(x, 3.9f, 35.5f);
@@ -2134,10 +2138,6 @@ public static partial class MarketPrototypeBuilderV7
         AddBattery(new Vector3(34, 1f, 22));
         AddBattery(new Vector3(18, 6f, 25));
         AddBattery(new Vector3(-32, 6f, -25));
-        GameObject note = Box("story note - E", new Vector3(4, 1.25f, -36), new Vector3(0.7f, 0.5f, 0.15f), yellow);
-        var interact = note.AddComponent<MarketInteractable>();
-        interact.kind = MarketInteractable.Kind.Note;
-        interact.note = "마감 방송이 멈추지 않는다. 퓨즈 세 개를 찾아 정문 전원을 복구해라.";
     }
 
     static void AddBattery(Vector3 pos)

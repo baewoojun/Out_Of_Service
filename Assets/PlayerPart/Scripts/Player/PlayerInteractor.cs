@@ -7,6 +7,7 @@ namespace OutOfService
     /// HUD 담당은 CurrentPrompt 를 읽어 화면 중앙에 띄우면 된다.
     /// 카메라(CameraPivot)에 붙인다.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     public class PlayerInteractor : MonoBehaviour
     {
         public float interactDistance = 2.2f;
@@ -24,7 +25,10 @@ namespace OutOfService
         /// <summary>마지막으로 E 상호작용을 한 프레임 (놀이기구 탑승과 겹치지 않게)</summary>
         public int LastInteractFrame { get; private set; } = -10;
 
+        private readonly RaycastHit[] _hits = new RaycastHit[16];
         private PlayerInputReader _input;
+        private MarketPlayer _market;
+        private Transform _playerRoot;
 
         private void Awake()
         {
@@ -35,53 +39,109 @@ namespace OutOfService
             Hiding = GetComponentInParent<PlayerHiding>();
             Outfit = GetComponentInParent<PlayerOutfit>();
             _input = GetComponentInParent<PlayerInputReader>();
+            _market = GetComponentInParent<MarketPlayer>();
+            _playerRoot = Controller ? Controller.transform : transform.root;
         }
 
         private void Update()
         {
-            if (Death != null && Death.IsDead)
-            {
-                Current = null;
-                CurrentPrompt = null;
-                return;
-            }
+            Current = null;
+            CurrentPrompt = null;
+            var game = MarketGame.Instance;
+            if (MarketSettings.InputBlocked || PauseMenu.IsReading || !MarketRenderPreparation.IsReady ||
+                (_market && (!_market.isActiveAndEnabled || _market.SeatInputBusy)) ||
+                (Death && Death.IsDead) || (game && (game.failed || game.finished))) return;
 
-            // 놀이기구에 앉아 있거나 방금 타고 내렸으면 E 는 탑승·내리기에만 쓴다
-            if (MarketPlayer.Instance && MarketPlayer.Instance.SeatInputBusy)
-            {
-                Current = null;
-                CurrentPrompt = null;
-                return;
-            }
-
-            // 숨어 있는 동안에는 숨은 장소와만 상호작용 (E 로 나오기)
+            Collider surface = null;
             if (Hiding != null && Hiding.IsHidden)
             {
                 Current = Hiding.CurrentSpot;
             }
             else
             {
-                Current = FindTarget();
+                Current = FindTarget(out surface);
             }
 
-            CurrentPrompt = (Current != null && Current.CanInteract(this)) ? Current.GetPrompt(this) : null;
-
-            if (_input != null && _input.InteractPressed && Current != null && Current.CanInteract(this))
+            bool pressed = _input != null && _input.InteractPressed;
+            if (Current != null && Current.CanInteract(this))
             {
-                LastInteractFrame = Time.frameCount;
-                Current.Interact(this);
+                CurrentPrompt = WithInteractKey(Current.GetPrompt(this));
+                if (pressed) { LastInteractFrame = Time.frameCount; Current.Interact(this); }
+                return;
             }
+
+            if (!_market || (Hiding && Hiding.IsHidden)) return;
+            if (_market.HoldingProduct)
+            {
+                CurrentPrompt = WithInteractKey("[E] 상품 놓기");
+                if (pressed) { LastInteractFrame = Time.frameCount; _market.DropHeld(); }
+                return;
+            }
+
+            if (!surface) return;
+            var door = surface.GetComponentInParent<MarketSwingDoor>();
+            if (door && door.isActiveAndEnabled)
+            {
+                CurrentPrompt = WithInteractKey(door.isOpen ? "[E] 닫기" : "[E] 열기");
+                if (pressed) { LastInteractFrame = Time.frameCount; door.Toggle(); }
+                return;
+            }
+            var sliding = surface.GetComponentInParent<MarketSlidingDoor>();
+            if (sliding && sliding.isActiveAndEnabled)
+            {
+                CurrentPrompt = WithInteractKey(sliding.isOpen ? "[E] 닫기" : "[E] 열기");
+                if (pressed) { LastInteractFrame = Time.frameCount; sliding.Toggle(); }
+                return;
+            }
+            var product = surface.GetComponentInParent<MarketProduct>();
+            if (!product || !product.isActiveAndEnabled) return;
+            CurrentPrompt = WithInteractKey("[E] 상품 들기");
+            if (pressed) { LastInteractFrame = Time.frameCount; _market.PickUp(product); }
         }
 
-        /// <summary>지금 조준한 상호작용 대상 (없으면 null)</summary>
-        public IInteractable FindTarget()
+        public IInteractable FindTarget() => FindTarget(out _);
+
+        private IInteractable FindTarget(out Collider surface)
         {
-            RaycastHit hit;
-            if (Physics.Raycast(transform.position, transform.forward, out hit, interactDistance, interactMask, QueryTriggerInteraction.Collide))
+            var view = _market && _market.viewCamera ? _market.viewCamera.transform : transform;
+            float reach = _market ? Mathf.Max(interactDistance, _market.interactDistance) : interactDistance;
+            int count = Physics.RaycastNonAlloc(view.position, view.forward, _hits, reach, interactMask, QueryTriggerInteraction.Collide);
+            var hits = _hits;
+            // RaycastNonAlloc does not keep the closest hits when the buffer fills.
+            if (count == hits.Length)
             {
-                return hit.collider.GetComponentInParent<IInteractable>();
+                hits = Physics.RaycastAll(view.position, view.forward, reach, interactMask, QueryTriggerInteraction.Collide);
+                count = hits.Length;
             }
-            return null;
+
+            surface = null;
+            IInteractable target = null;
+            float closestDistance = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i];
+                var collider = hit.collider;
+                if (hit.distance > closestDistance || collider.transform.IsChildOf(_playerRoot)) continue;
+                if (hit.distance == closestDistance && surface && collider.isTrigger) continue;
+
+                var candidate = collider.GetComponentInParent<IInteractable>();
+                bool atMarketReach = _market && !_market.HoldingProduct && candidate is MarketInteractable;
+                bool usable = candidate != null && hit.distance <= (atMarketReach ? reach : interactDistance) &&
+                    candidate.CanInteract(this);
+                if (collider.isTrigger && !usable) continue;
+                // A solid wall still blocks objects and interactable triggers behind it.
+                closestDistance = hit.distance;
+                target = usable ? candidate : null;
+                surface = !collider.isTrigger && _market && hit.distance <= _market.interactDistance ? collider : null;
+            }
+            return target;
+        }
+
+        private static string WithInteractKey(string prompt)
+        {
+            if (string.IsNullOrEmpty(prompt) || !prompt.StartsWith("[E]", System.StringComparison.Ordinal))
+                return prompt;
+            return $"[{MarketControls.Label(MarketAction.Interact)}]{prompt.Substring(3)}";
         }
 
         private void OnDrawGizmosSelected()

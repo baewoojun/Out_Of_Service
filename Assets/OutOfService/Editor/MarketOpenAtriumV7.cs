@@ -59,6 +59,23 @@ public static partial class MarketPrototypeBuilderV7
         var portal=market.Find("1F retail ceiling and entry portal");
         if(portal)
         {
+            var crossing = portal.Find("framed department soffit centre crossing");
+            if (crossing && crossing.TryGetComponent<MeshRenderer>(out var soffit))
+            {
+                Bounds b = soffit.bounds;
+                const float rim = xEdge + .12f;
+                if (b.min.x < rim && b.max.x > rim)
+                {
+                    var scale = crossing.localScale;
+                    scale.x *= (b.max.x - rim) / b.size.x;
+                    crossing.localScale = scale;
+                    crossing.position += Vector3.right * (rim - soffit.bounds.min.x);
+                    var finish = RetailSurface("atrium soffit galvanised drop rods", new(.24f, .25f, .24f), .47f, .33f);
+                    foreach (float z in new[] { b.min.z + .23f, b.max.z - .23f })
+                        MerchBox("soffit to slab hanger", new(rim + .44f, (b.max.y + 4.61f) * .5f, z),
+                            new(.038f, 4.61f - b.max.y, .038f), finish, portal);
+                }
+            }
             foreach(var item in portal.Cast<Transform>().ToArray())
             {
                 var p=item.position;
@@ -71,6 +88,15 @@ public static partial class MarketPrototypeBuilderV7
                     item.position=p+Vector3.right*.82f;
             }
         }
+
+        var fittings = market.Find("After-hours shop fittings");
+        if (fittings)
+            foreach (var part in fittings.Cast<Transform>().Where(part => part.position.y > 6f &&
+                Mathf.Abs(part.position.x) < 2.5f && Mathf.Abs(part.position.z) < 2.5f &&
+                (part.name is "atrium cable" or "turnbuckle" or "rolled atrium pendant frame" or
+                    "frosted outer clerestory band" or "anodised radial blades" or "warm downlight annulus" or
+                    "atrium floor pool" or "atrium reflected clerestory")).ToArray())
+                Object.DestroyImmediate(part.gameObject);
 
         foreach(var item in market.Cast<Transform>())
         {
@@ -138,9 +164,12 @@ public static partial class MarketPrototypeBuilderV7
         Debug.Log("Playable market Esc menu uses the tracked PauseMenu prefab; graphics and controls remain behind Settings.");
     }
 
-    static void VerifyAtrium(Transform market)
+    internal static void VerifyAtrium(Transform market)
     {
         var opening=new Bounds(new(0,4.20f,0),new(13.85f,1.40f,19.85f));
+        var soffit = market.Find("1F retail ceiling and entry portal/framed department soffit centre crossing");
+        if (soffit && soffit.TryGetComponent<MeshRenderer>(out var ceiling) && ceiling.bounds.Intersects(opening))
+            throw new InvalidOperationException("The centre crossing soffit projects over the atrium.");
         foreach(var piece in market.Cast<Transform>().Where(t=>t.name is "exposed ceiling beam" or
             "exposed ceiling crossbar" or "ceiling crossbar before escalator" or "ceiling crossbar past escalator" or OpenAtriumTrim))
             if(piece.TryGetComponent<Renderer>(out var renderer) && renderer.bounds.Intersects(opening))

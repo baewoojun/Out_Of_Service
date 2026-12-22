@@ -36,14 +36,6 @@ public static partial class MarketPrototypeBuilderV7
         BuildBasementMall();BuildBasementEscalators();
         BuildAppliances();BuildCustomerService();BuildFamilyRoom();HomewareRetailCorner();
         BuildPublicRestrooms();
-        foreach(float y in new[]{-5f,0f,5f}){
-            string level=y<0?"B1":y<1?"1F":"2F";
-            for(int side=-1;side<=1;side+=2){
-                var p=new Vector3(side*39,y+2.95f,-33.9f);
-                Box(level+" stair direction board",p,new Vector3(4,.55f,.08f),green);
-                Label(side<0?"← 비상계단  B1 · 1F · 2F":"B1 · 1F · 2F  비상계단 →",p+Vector3.back*.06f,Vector3.zero,.21f);
-            }
-        }
     }
 
     static void LocalLamp(string name,Vector3 position,Vector3 aim,Color tint,float intensity,float range,bool shadows=false)

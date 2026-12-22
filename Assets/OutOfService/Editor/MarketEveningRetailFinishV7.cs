@@ -182,11 +182,12 @@ public static partial class MarketPrototypeBuilderV7
         var tone=Addition<Tonemapping>();
         tone.mode.Override(TonemappingMode.ACES);
         var colour=Addition<ColorAdjustments>();
-        colour.postExposure.Override(-.16f);
+        colour.postExposure.Override(.3f);
         colour.saturation.Override(-13f);
-        colour.contrast.Override(5f);
+        colour.contrast.Override(9f);
         var bloom=Addition<Bloom>();
         bloom.threshold.Override(1.23f); bloom.intensity.Override(.24f);
+        bloom.clamp.Override(4f);
         var vignette=Addition<Vignette>();
         vignette.intensity.Override(.21f); vignette.smoothness.Override(.64f);
         foreach(var component in profile.components) EditorUtility.SetDirty(component);

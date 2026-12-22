@@ -6,7 +6,7 @@ namespace OutOfService
     // 기존 플레이어 자리를 지키는 연결층.
     // 이동·시점·스태미나·손전등·인벤토리·1인칭 팔·몸·사망은 플레이어 파트(Assets/PlayerPart)의 컴포넌트가 맡고,
     // 이 컴포넌트는 맵·괴물·놀이기구·컷신이 부르던 이름(MarketPlayer.Instance, TakeDamage, SetSeated, viewCamera …)을 그대로 이어 준다.
-    // 마트 전용 상호작용(문·상품 들기·퓨즈 같은 MarketInteractable)도 여기서 처리한다 (플레이어 파트의 IInteractable 이 없을 때만).
+    // 상품을 손에 들고 조사하는 상태를 관리한다. 주울 대상과 입력은 PlayerInteractor가 결정한다.
     [DefaultExecutionOrder(-50)]
     public class MarketPlayer : MonoBehaviour
     {
@@ -28,25 +28,24 @@ namespace OutOfService
         int seatChangedFrame = -10;
         System.Action leaveSeat;   // 앉아 있는 놀이기구가 알려 준, 바로 내리게 하는 방법
 
+        PlayerInteractor interactor;
         PlayerController controller;
-        PlayerInputReader input;
         PlayerStamina stamina;
         PlayerDeath death;
         PlayerInventory inventory;
-        PlayerInteractor interactor;
         Flashlight torch;
         MarketProduct heldProduct;
         bool inspectLocked;
+        internal bool HoldingProduct => heldProduct != null;
 
         void Awake()
         {
             Instance = this;
+            interactor = GetComponentInChildren<PlayerInteractor>(true);
             controller = GetComponent<PlayerController>();
-            input = GetComponent<PlayerInputReader>();
             stamina = GetComponent<PlayerStamina>();
             death = GetComponent<PlayerDeath>();
             inventory = GetComponent<PlayerInventory>();
-            interactor = GetComponentInChildren<PlayerInteractor>(true);
             torch = GetComponentInChildren<Flashlight>(true);
             if (!viewCamera) viewCamera = GetComponentInChildren<Camera>(true);
             if (!flashlight && torch) flashlight = torch.spotLight;
@@ -106,19 +105,6 @@ namespace OutOfService
             if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame)
                 game?.LoseCaught(FindAnyObjectByType<MarketThreat>()?.transform);
 #endif
-            if (SeatInputBusy || input == null || !input.InteractPressed) return;
-            // 플레이어 파트의 상호작용 대상(아이템 줍기·숨기·열쇠문)이 있으면 그쪽이 E 를 처리한다.
-            if (interactor != null && interactor.Current != null && interactor.Current.CanInteract(interactor)) return;
-            if (heldProduct != null) { DropHeld(); return; }
-            if (!AimHit(out RaycastHit hit)) return;
-            var door = hit.collider.GetComponentInParent<MarketSwingDoor>();
-            var slidingDoor = hit.collider.GetComponentInParent<MarketSlidingDoor>();
-            if (door != null) { door.Toggle(); return; }
-            if (slidingDoor != null) { slidingDoor.Toggle(); return; }
-            var product = hit.collider.GetComponentInParent<MarketProduct>();
-            if (product != null) { heldProduct = product; product.PickUp(viewCamera); return; }
-            var target = hit.collider.GetComponentInParent<MarketInteractable>();
-            if (target != null) target.Use();
         }
 
         bool AimHit(out RaycastHit hit)
@@ -167,9 +153,17 @@ namespace OutOfService
             if (on) controller.LockLook(this); else controller.UnlockLook(this);
         }
 
-        void DropHeld()
+        internal void PickUp(MarketProduct product)
+        {
+            if (HoldingProduct || !viewCamera || !product) return;
+            product.PickUp(viewCamera);
+            heldProduct = product;
+        }
+
+        internal void DropHeld()
         {
             if (heldProduct == null) return;
+            SetInspectLock(false);
             heldProduct.Drop(viewCamera);
             heldProduct = null;
         }

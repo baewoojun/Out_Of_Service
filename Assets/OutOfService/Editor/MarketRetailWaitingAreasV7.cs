@@ -101,9 +101,6 @@ public static partial class MarketPrototypeBuilderV7
             MerchBox("side return instruction backing", new(.735f,1.56f,-.66f), new(.164f,.198f,.023f), m.Frame, group);
             MarketLocalLetter(group, market, "시착 안내", new(.735f,1.591f,-.678f), 0f, .024f, new(.84f,.83f,.77f));
             MarketLocalLetter(group, market, "3벌까지", new(.735f,1.535f,-.678f), 0f, .021f, new(.75f,.76f,.67f));
-            MerchBox("short fitting room coat-hook backing", new(-.77f,1.70f,.32f), new(.039f,.095f,.36f), m.Ash, group);
-            foreach (float z in new[] { .22f,.42f })
-                RailSegment("rounded fitting room bag hook", new(-.75f,1.685f,z), new(-.679f,1.728f,z), .013f, m.Steel, group);
         });
         MergeMapStock(entry, casual ? "casual_fitting_entry" : "fashion_fitting_entry");
 

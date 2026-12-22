@@ -205,6 +205,7 @@ namespace OutOfService.UI
             float targetSize = busy ? 0f : (hasPrompt ? 10f : 5f);
             float s = Mathf.Lerp(_dot.sizeDelta.x, targetSize, 1f - Mathf.Exp(-14f * dt));
             _dot.sizeDelta = new Vector2(s, s);
+            _dotImg.enabled = !PauseMenu.IsMapOpen;
             Color c = textColor; c.a = hasPrompt ? 0.95f : 0.5f;
             _dotImg.color = Color.Lerp(_dotImg.color, c, 1f - Mathf.Exp(-14f * dt));
 

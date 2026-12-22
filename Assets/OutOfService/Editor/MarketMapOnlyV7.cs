@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using OutOfService;
 using UnityEditor;
@@ -12,6 +13,148 @@ internal static class MarketMapOnlyV7
 {
     internal const string Source = "Assets/Scenes/MarketPrototype_v7.unity";
     internal const string Map = "Assets/Scenes/MarketOnly.unity";
+
+    [MenuItem("Out Of Service/Market/Apply Directory and Aisle Cleanup")]
+    public static void ApplyDirectoryAndAisles()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode ||
+            !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        var playable = EditorSceneManager.OpenScene(Source);
+        var market = playable.GetRootGameObjects().Single(go => go.GetComponent<MarketDetailVisibility>()).transform;
+        MarketPrototypeBuilderV7.ClearMarketOpenings(market);
+        MarketPrototypeBuilderV7.VerifyAtrium(market);
+        Debug.Log(HideSpotSetup.ApplyMarket(market));
+        FinishPublicLayout(market);
+        MarketPrototypeBuilderV7.ApplyMarketNightVisibility(market);
+        EditorSceneManager.MarkSceneDirty(playable);
+        if (!EditorSceneManager.SaveScene(playable))
+            throw new InvalidOperationException("Could not save the updated playable market.");
+
+        var map = EditorSceneManager.OpenScene(Map, OpenSceneMode.Additive);
+        try
+        {
+            SceneManager.SetActiveScene(map);
+            var mapRoot = map.GetRootGameObjects().Single().transform;
+            MarketPrototypeBuilderV7.ClearMarketOpenings(mapRoot);
+            MarketPrototypeBuilderV7.VerifyAtrium(mapRoot);
+            HideSpotSetup.RetireDetachedMarketShelters(mapRoot);
+            FinishPublicLayout(mapRoot);
+            MarketPrototypeBuilderV7.ApplyMarketNightVisibility(mapRoot);
+            Validate(map);
+            EditorSceneManager.MarkSceneDirty(map);
+            if (!EditorSceneManager.SaveScene(map))
+                throw new InvalidOperationException("Could not save the updated standalone market.");
+        }
+        finally
+        {
+            SceneManager.SetActiveScene(playable);
+            EditorSceneManager.CloseScene(map, true);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    internal static void FinishPublicLayout(Transform market)
+    {
+        if (!market.Find(MarketExterior.CollisionName))
+        {
+            var shell = new GameObject(MarketExterior.CollisionName);
+            shell.transform.SetParent(market, false);
+            foreach (var bounds in MarketExterior.CollisionBoxes)
+            {
+                var collision = shell.AddComponent<BoxCollider>();
+                collision.center = bounds.center;
+                collision.size = bounds.size;
+            }
+        }
+        MarketPrototypeBuilderV7.SeatFuseFixtureLabels(market);
+        MarketPrototypeBuilderV7.SeatEscalatorDirectionDisplays(market);
+        MarketPrototypeBuilderV7.CleanObsoleteAisleDetails(market);
+        MarketPrototypeBuilderV7.CleanDetachedMarketFixtures(market);
+        MarketPrototypeBuilderV7.FinishBasementFeedback(market);
+        MarketPrototypeBuilderV7.FitFloorDirectoryBoards(market);
+        UsePassivePrint(market);
+
+        // Keep one copy of the coincident trim at storefronts and the top landing.
+        var trim = market.GetComponentsInChildren<MeshRenderer>()
+            .Where(r => r.enabled && (r.name is "window transom internal return" or
+                "landing guard stainless post" or "landing guard anchored shoe"))
+            .Where(r => r.transform.childCount == 0 && r.GetComponents<Component>().Length == 3 &&
+                r.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh)
+            .GroupBy(r => (r.transform.parent, r.name, r.transform.localPosition, r.transform.localRotation,
+                r.transform.localScale, r.GetComponent<MeshFilter>().sharedMesh));
+        int removed = 0;
+        foreach (var copies in trim)
+        {
+            var original = copies.First();
+            foreach (var copy in copies.Skip(1))
+            {
+                if (copy.gameObject.layer != original.gameObject.layer ||
+                    !copy.sharedMaterials.SequenceEqual(original.sharedMaterials)) continue;
+                Object.DestroyImmediate(copy.gameObject);
+                removed++;
+            }
+        }
+        Debug.Log($"{market.gameObject.scene.name}: removed {removed} coincident storefront and landing trim pieces.");
+    }
+
+    static void UsePassivePrint(Transform market)
+    {
+        var worldText = Shader.Find("OutOfService/WorldText");
+        if (!worldText) throw new InvalidOperationException("The market world text shader is unavailable.");
+
+        var textMaterials = new Dictionary<Material, Material>();
+        foreach (var text in market.GetComponentsInChildren<TextMesh>(true))
+        {
+            if (!text.TryGetComponent<MeshRenderer>(out var renderer)) continue;
+            var previous = renderer.sharedMaterial;
+            if (!previous || (previous.shader == worldText && previous.GetFloat("_MinimumIllumination") <= 0f))
+                continue;
+            if (!textMaterials.TryGetValue(previous, out var print))
+            {
+                Texture atlas = previous.mainTexture;
+                if (!atlas && text.font) atlas = text.font.material.mainTexture;
+                if (!atlas) continue;
+                print = new Material(worldText)
+                {
+                    name = "matte market lettering",
+                    mainTexture = atlas
+                };
+                textMaterials.Add(previous, print);
+            }
+            renderer.sharedMaterial = print;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // Printed graphics can share materials with batches of retail fixtures.
+        var papers = new Dictionary<Material, Material>();
+        int printedFaces = 0;
+        foreach (var renderer in market.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var materials = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var material = materials[i];
+                if (!material || !material.name.StartsWith("shop ink ", StringComparison.Ordinal) ||
+                    !material.HasProperty("_EmissionColor") || material.GetColor("_EmissionColor").maxColorComponent <= 0f)
+                    continue;
+                if (!papers.TryGetValue(material, out var paper))
+                {
+                    paper = new Material(material) { name = material.name + " matte print" };
+                    paper.SetColor("_EmissionColor", Color.black);
+                    paper.DisableKeyword("_EMISSION");
+                    papers.Add(material, paper);
+                }
+                materials[i] = paper;
+                changed = true;
+                printedFaces++;
+            }
+            if (changed) renderer.sharedMaterials = materials;
+        }
+        if (textMaterials.Count + printedFaces > 0)
+            Debug.Log($"{market.gameObject.scene.name}: corrected {textMaterials.Count} text materials and {printedFaces} emissive print material slots.");
+    }
 
     [MenuItem("Out Of Service/Market/Apply Finishes to Playable Scene")]
     public static void SavePlayable()
@@ -44,7 +187,9 @@ internal static class MarketMapOnlyV7
                 Object.DestroyImmediate(actor.gameObject);
 
         var instances = market.GetComponentsInChildren<Transform>(true)
-            .Where(node => PrefabUtility.IsOutermostPrefabInstanceRoot(node.gameObject)).ToArray();
+            .Where(node => PrefabUtility.IsOutermostPrefabInstanceRoot(node.gameObject) &&
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(node.gameObject) != OutOfService.Editor.MarketClosingImporter.FileName)
+            .ToArray();
         foreach (var instance in instances)
             PrefabUtility.UnpackPrefabInstance(instance.gameObject, PrefabUnpackMode.Completely,
                 InteractionMode.AutomatedAction);
@@ -109,8 +254,9 @@ internal static class MarketMapOnlyV7
         MarketPrototypeBuilderV7.FitFashionShops(market);
         MarketPrototypeBuilderV7.FitBasementShopLayout(market);
         MarketPrototypeBuilderV7.ClearMarketOpenings(market);
+        Debug.Log(HideSpotSetup.ApplyMarket(market));
         MarketPrototypeBuilderV7.ApplyMarketFusePuzzle(market);
-        MarketPrototypeBuilderV7.FitFloorDirectoryBoards(market);
+        FinishPublicLayout(market);
         MarketPrototypeBuilderV7.ApplyMarketNightVisibility(market);
         foreach (var lens in market.GetComponentsInChildren<MarketLampLens>(true))
             if (!lens.TryGetComponent<Renderer>(out var lensFace) || !lensFace.sharedMaterial || !lens.source)

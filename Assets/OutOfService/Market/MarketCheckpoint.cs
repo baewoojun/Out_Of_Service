@@ -11,8 +11,16 @@ namespace OutOfService
     {
         const int Format = 2;
         const string FileName = "market-checkpoint.json";
+        static readonly string[] FuseIds = { "facilities", "freezer", "fitting" };
 
         [SerializeField] MarketInteractable[] fuses;
+        MarketPlayer boundaryPlayer;
+        PlayerController boundaryController;
+        PlayerHiding boundaryHiding;
+        Vector3 lastSafeFeet;
+        Quaternion lastSafeFacing;
+        bool hasSafeFeet;
+        float nextSafeSample;
         static Record pending;
         internal static MarketCheckpoint Instance { get; private set; }
 
@@ -50,9 +58,13 @@ namespace OutOfService
             pending = null;
             var puzzle = MarketFusePuzzle.Instance;
             if (puzzle) puzzle.Begin(data?.puzzle);
-            if (data == null) return;
             var player = MarketPlayer.Instance;
+            if (!player) return;
             var controller = player.GetComponent<PlayerController>();
+            boundaryPlayer = player;
+            boundaryController = controller;
+            boundaryHiding = player.GetComponent<PlayerHiding>();
+            if (data == null) return;
             if (StandingSpot(player, data.position, out var feet))
                 controller.Teleport(feet, Quaternion.Euler(0, data.yaw, 0));
 
@@ -68,8 +80,36 @@ namespace OutOfService
             game.Show($"저장된 마트 진행을 불러왔습니다. 퓨즈 {game.fuses}/{game.fusesNeeded}", 4f);
         }
 
-        internal bool HasFuse(int floor) => fuses != null && floor >= 0 && floor < fuses.Length &&
-            fuses[floor] && fuses[floor].Collected;
+        void LateUpdate()
+        {
+            var game = MarketGame.Instance;
+            if (!boundaryController || !boundaryController.isActiveAndEnabled || !game || game.finished || game.failed ||
+                !MarketRenderPreparation.IsReady || GameFlow.IsLoading || Time.deltaTime <= 0f ||
+                boundaryPlayer.Seated || (boundaryHiding && boundaryHiding.IsHidden))
+                return;
+
+            var feet = boundaryPlayer.transform.position;
+            if (MarketExterior.IsOutside(feet))
+            {
+                // Use a checked footing on the last visited floor. A moved door or
+                // other obstruction must not trap the player at the recovery point.
+                if (hasSafeFeet && StandingSpot(boundaryPlayer, lastSafeFeet, out var safe))
+                    boundaryController.Teleport(safe, lastSafeFacing);
+                else if (StandingSpot(boundaryPlayer, new Vector3(0, .06f, -38f), out var entrance) ||
+                    StandingSpot(boundaryPlayer, new Vector3(3f, .06f, -37.5f), out entrance))
+                    boundaryController.Teleport(entrance, Quaternion.identity);
+                return;
+            }
+
+            if (Time.time < nextSafeSample || !boundaryController.IsGrounded ||
+                (hasSafeFeet && (feet - lastSafeFeet).sqrMagnitude < .75f * .75f))
+                return;
+            nextSafeSample = Time.time + .35f;
+            if (!StandingSpot(boundaryPlayer, feet, out var standing)) return;
+            lastSafeFeet = standing;
+            lastSafeFacing = boundaryPlayer.transform.rotation;
+            hasSafeFeet = true;
+        }
 
         internal bool TrySave(out string message) => TrySaveAt(SaveFile, out message);
 
@@ -85,7 +125,7 @@ namespace OutOfService
                 return false;
             }
 
-            var ids = new List<string>(MarketDirectory.Search.Length);
+            var ids = new List<string>(FuseIds.Length);
             foreach (var fuse in fuses)
                 if (fuse && fuse.Collected) ids.Add(fuse.CheckpointId);
 
@@ -134,14 +174,14 @@ namespace OutOfService
                 if (data == null || data.version != Format || !Finite(data.position.x) ||
                     !Finite(data.position.y) || !Finite(data.position.z) || !Finite(data.yaw) ||
                     !Finite(data.battery) || data.battery < 0 || data.battery > 1 ||
-                    data.collected == null || data.collected.Length > MarketDirectory.Search.Length ||
+                    data.collected == null || data.collected.Length > FuseIds.Length ||
                     !MarketFusePuzzle.Valid(data.puzzle) || data.puzzle.installed && data.collected.Length != 3)
                     return null;
 
                 var unique = new HashSet<string>();
                 foreach (var id in data.collected)
                 {
-                    int floor = Array.FindIndex(MarketDirectory.Search, zone => zone.Id == id);
+                    int floor = Array.IndexOf(FuseIds, id);
                     if (!unique.Add(id) || floor < 0 || (data.puzzle.opened & (1 << floor)) == 0) return null;
                 }
                 return data;

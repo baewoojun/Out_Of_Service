@@ -1,12 +1,17 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace OutOfService
 {
     public class MarketAmbience : MonoBehaviour
     {
+        void Start()
+        {
+            MarketRestroomAmbience.Install(this);
+        }
+
         void Awake()
         {
+            if (MarketClosingShift.Install(this)) return;
             const int sampleRate = 22050;
             const int count = sampleRate * 2;
             float[] samples = new float[count];
@@ -27,4 +32,3 @@ namespace OutOfService
         }
     }
 }
-

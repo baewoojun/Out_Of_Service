@@ -17,7 +17,6 @@ namespace OutOfService
         static readonly Dictionary<string, int> Extra = new Dictionary<string, int>
         {
             { "MarketPrototype_v7", 14 },
-            { "MarketOnly", 14 },
             { "Map3_LotteWorld", 12 },
             { "Map3_MagicIsland", 10 },
         };
@@ -34,6 +33,7 @@ namespace OutOfService
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (!Extra.TryGetValue(scene.name, out int want) || want <= 0) return;
+            bool market = scene.name == GameFlow.FirstLevelScene;
 
             var anchors = new List<Vector3>();
             var taken = new List<Vector3>();
@@ -68,6 +68,12 @@ namespace OutOfService
                 if (hit.normal.y < 0.97f || hit.point.y > a.y + 0.4f) continue;
                 if (hit.collider.GetComponentInParent<CharacterController>() != null || hit.collider.attachedRigidbody != null) continue;
                 Vector3 p = hit.point;
+                if (market)
+                {
+                    int floor = MarketDirectory.Floor(a.y);
+                    float floorY = (floor - 1) * 5f;
+                    if (Mathf.Abs(p.y - floorY) > 0.22f) continue;
+                }
 
                 // 사람이 설 수 있는 빈자리 (선반 속·벽 속·좁은 틈은 뺀다)
                 if (Physics.CheckCapsule(p + Vector3.up * 0.45f, p + Vector3.up * 1.5f, 0.32f, ~0, QueryTriggerInteraction.Ignore)) continue;
@@ -77,7 +83,10 @@ namespace OutOfService
 
                 bool crowded = false;
                 foreach (Vector3 t in taken)
+                {
+                    if (market && MarketDirectory.Floor(t.y) != MarketDirectory.Floor(p.y)) continue;
                     if ((t - p).sqrMagnitude < MinSpacing * MinSpacing) { crowded = true; break; }
+                }
                 if (crowded) continue;
 
                 Quaternion rot = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);

@@ -12,6 +12,7 @@ namespace OutOfService
     {
         public static PauseMenu Instance { get; private set; }
         public static bool IsOpen => Instance && Instance.open;
+        internal static bool IsMapOpen => Instance && (Instance.map?.IsOpen ?? false);
 
         [SerializeField] CanvasGroup group;
         [SerializeField] TMP_Text objective;

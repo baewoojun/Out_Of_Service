@@ -66,8 +66,8 @@ public static partial class MarketPrototypeBuilderV7
         drive.SetParent(deck,false);drive.localPosition=new Vector3(0,4.8f,5.3f);
         var audio=drive.gameObject.AddComponent<AudioSource>();
         audio.clip=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OutOfService/Art/MallDetails/escalator_drive.wav");
-        audio.spatialBlend=1;audio.dopplerLevel=0;audio.volume=.17f;audio.loop=true;
-        audio.rolloffMode=AudioRolloffMode.Linear;audio.minDistance=.8f;audio.maxDistance=7;
+        audio.spatialBlend=1;audio.dopplerLevel=0;audio.volume=.085f;audio.loop=true;
+        audio.rolloffMode=AudioRolloffMode.Linear;audio.minDistance=.8f;audio.maxDistance=5;
     }
 
     static void EscalatorBoardingSignal(float x,int end,bool boarding)
@@ -307,18 +307,18 @@ public static partial class MarketPrototypeBuilderV7
             for(int i=0;i<=spans;i++){
                 Vector3 p=Vector3.Lerp(a,b,i/(float)spans);
                 MerchBox("landing guard anchored shoe",p+Vector3.up*.027f,new(.119f,.054f,.134f),steel);
-                MerchBox("landing guard stainless post",p+Vector3.up*.534f,new(.047f,1.068f,.044f),steel);
+                MerchBox("landing guard stainless post",p+Vector3.up*.641f,new(.047f,1.282f,.044f),steel);
             }
             for(int i=0;i<spans;i++){
-                Vector3 p=Vector3.Lerp(a,b,(i+.5f)/spans)+Vector3.up*.574f;
-                var panel=Box("clear safety guard at floor opening",p,new(.035f,.942f,length/spans),glazing);
+                Vector3 p=Vector3.Lerp(a,b,(i+.5f)/spans)+Vector3.up*.681f;
+                var panel=Box("clear safety guard at floor opening",p,new(.045f,1.156f,length/spans),glazing);
                 var guard=panel.GetComponent<BoxCollider>();
                 guard.center=Vector3.down*.025f;
-                guard.size=new(1,1.12f,1.002f);
+                guard.size=new(1,1.12f,1.008f);
                 panel.transform.rotation=Quaternion.Euler(0,angle,0);
                 panel.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            RailSegment("landing guard brushed top cap",a+Vector3.up*1.079f,b+Vector3.up*1.079f,.045f,steel,root);
+            RailSegment("landing guard brushed top cap",a+Vector3.up*1.293f,b+Vector3.up*1.293f,.045f,steel,root);
         }
         foreach(float side in new[]{-1,1}){
             float x=EscalatorBankCenter+side*(EscalatorOpeningHalfWidth+.04f);

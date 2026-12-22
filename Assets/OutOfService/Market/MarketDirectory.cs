@@ -7,10 +7,6 @@ namespace OutOfService
 {
     internal static class MarketDirectory
     {
-        internal const string BasementFuse = "facilities";
-        internal const string GroceryFuse = "freezer";
-        internal const string FashionFuse = "fitting";
-
         internal readonly struct Block
         {
             internal readonly string Label;
@@ -25,26 +21,7 @@ namespace OutOfService
             }
         }
 
-        internal readonly struct SearchZone
-        {
-            internal readonly Block Block;
-            internal readonly string Id;
-
-            internal SearchZone(string id, Block block)
-            {
-                Id = id;
-                Block = block;
-            }
-        }
-
         internal static readonly string[] Floors = { "B1", "1F", "2F" };
-
-        internal static readonly SearchZone[] Search =
-        {
-            new(BasementFuse, new("시설 관리실", 32, -23, 16, 14, true)),
-            new(GroceryFuse, new("냉동 창고", 34, 32, 15, 12, true)),
-            new(FashionFuse, new("의류 · 피팅룸", -46, 15, 28, 23))
-        };
 
         internal static readonly Block[][] Rooms =
         {
@@ -56,7 +33,8 @@ namespace OutOfService
                 new("공동창고", -48, -23, 16, 14, true), new("식음료 입고", -48, -3, 16, 14, true),
                 new("매장 비품실", -48, 17, 16, 14, true), new("직원 준비실", 32, 17, 16, 14, true),
                 new("뷰티", -37, -44, 14, 16), new("안경", -17, -44, 14, 16),
-                new("모바일", 3, -44, 14, 16), new("보관", 23, -44, 14, 16)
+                new("모바일", 3, -44, 14, 16), new("보관", 23, -44, 14, 16),
+                new("시설 관리실", 32, -23, 16, 14, true)
             },
             new Block[]
             {
@@ -65,13 +43,13 @@ namespace OutOfService
                 new("가공식품", -18, 4, 26, 16), new("냉장 · 냉동", -18, 24, 26, 18),
                 new("생활용품", 12, -10, 17, 29), new("음료 · 생수", 12, 24, 18, 18),
                 new("가전", 32, -26, 16, 15), new("물품창고", 34, 13, 15, 17, true),
-                new("계산대", -24, -37, 48, 9)
+                new("계산대", -24, -37, 48, 9), new("냉동 창고", 34, 32, 15, 12, true)
             },
             new Block[]
             {
                 new("의류", -47, -31, 34, 41), new("신발 · 잡화", -15, 15, 28, 23),
                 new("고객센터", 11, -30, 18, 16), new("여행용품", 32, -31, 16, 17),
-                new("생활 잡화", 30, 12, 18, 25)
+                new("생활 잡화", 30, 12, 18, 25), new("의류 · 피팅룸", -46, 15, 28, 23)
             }
         };
 

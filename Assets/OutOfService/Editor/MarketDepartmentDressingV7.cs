@@ -370,8 +370,11 @@ public static partial class MarketPrototypeBuilderV7
 
     static void DressingLabel(Transform group, Transform market, DressingMaterials m, string contents, Vector3 point, float width)
     {
-        MerchBox("small changeable retail ticket housing", point, new(width, .136f, .025f), m.Frame, group);
-        MarketLocalLetter(group, market, contents, point + Vector3.back * .015f, 0f, .071f, new(.92f, .90f, .80f));
+        var frame = MerchBox("small changeable retail ticket housing", group.TransformPoint(point),
+            new(width, .136f, .025f), m.Frame, group);
+        frame.transform.rotation = group.rotation;
+        MarketLocalLetter(group, market, contents, group.TransformPoint(point + Vector3.back * .015f),
+            group.eulerAngles.y, .071f, new(.92f, .90f, .80f));
     }
 
     static IEnumerable<Transform> DressingBatchesNear(Transform[] source, Bounds footprint) =>

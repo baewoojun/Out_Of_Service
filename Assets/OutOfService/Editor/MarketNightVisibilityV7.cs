@@ -9,19 +9,36 @@ using UnityEngine.Rendering.Universal;
 public static partial class MarketPrototypeBuilderV7
 {
     const float MarketNightRange = 54f;
-    static readonly Color LotteNightFog = new(.04f, .044f, .06f);
+    const float MarketFogDensity = .038f;
+    static readonly Color MarketNightFog = new(.115f, .139f, .157f);
 
     internal static void ApplyMarketNightVisibility(Transform market)
     {
-        // Map3_LotteWorld at e91ed4806. Keep the indoor market skybox and practical lights.
+        FitClosingShift(market);
+        // Keep unlit aisle edges readable between practical lights.
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = LotteNightFog;
-        RenderSettings.fogDensity = .075f;
+        RenderSettings.fogColor = MarketNightFog;
+        RenderSettings.fogDensity = MarketFogDensity;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new(.04f, .044f, .07f);
-        RenderSettings.ambientEquatorColor = new(.024f, .024f, .036f);
-        RenderSettings.ambientGroundColor = new(.01f, .01f, .012f);
+        RenderSettings.ambientSkyColor = new(.399f, .422f, .441f);
+        RenderSettings.ambientEquatorColor = new(.32f, .338f, .359f);
+        RenderSettings.ambientGroundColor = new(.205f, .218f, .23f);
+
+        var eveningFinish = market.Find(EveningRetail);
+        if (eveningFinish)
+        {
+            foreach (var bay in EveningJunctions)
+            {
+                var junction = eveningFinish.Find("Retail ceiling junction - " + bay.Label);
+                var emitter = junction ? junction.Find("recessed store ceiling shielded emitter") : null;
+                if (!emitter || !emitter.TryGetComponent<Light>(out var light)) continue;
+
+                light.intensity = bay.Power * 1.41f;
+                light.range = 9.5f;
+                light.spotAngle = 115f;
+            }
+        }
 
         foreach (var rootObject in market.gameObject.scene.GetRootGameObjects())
         {
@@ -30,19 +47,7 @@ public static partial class MarketPrototypeBuilderV7
             if (player.viewCamera.clearFlags is CameraClearFlags.SolidColor or CameraClearFlags.Skybox)
             {
                 player.viewCamera.clearFlags = CameraClearFlags.SolidColor;
-                player.viewCamera.backgroundColor = LotteNightFog;
-            }
-        }
-
-        var grade = market.Find("Market calibrated night grade")?.GetComponent<Volume>();
-        if (grade && grade.sharedProfile.TryGet<ColorAdjustments>(out var marketColor))
-        {
-            var source = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Maps/LotteWorld/Look/LW_ParkD.asset");
-            if (source && source.TryGet<ColorAdjustments>(out var lotteColor))
-            {
-                marketColor.postExposure.Override(lotteColor.postExposure.value);
-                marketColor.contrast.Override(Mathf.Min(22f, lotteColor.contrast.value));
-                EditorUtility.SetDirty(marketColor);
+                player.viewCamera.backgroundColor = MarketNightFog;
             }
         }
 
@@ -76,7 +81,7 @@ public static partial class MarketPrototypeBuilderV7
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             details++;
         }
-        Debug.Log($"Market night visibility: fog .075, camera {MarketNightRange} m, half-resolution market AO, {details} fine trim renderers removed from shadow passes.");
+        Debug.Log($"Market night visibility: fog {MarketFogDensity}, camera {MarketNightRange} m, half-resolution market AO, {details} fine trim renderers removed from shadow passes.");
     }
 
     static bool IsFineTrim(string name) =>

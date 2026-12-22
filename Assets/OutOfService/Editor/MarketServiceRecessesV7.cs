@@ -306,7 +306,7 @@ public static partial class MarketPrototypeBuilderV7
         return false;
     }
 
-    static bool DressingGround(Vector3 estimate, out Vector3 foot)
+    internal static bool DressingGround(Vector3 estimate, out Vector3 foot)
     {
         foot = estimate;
         if (!Physics.Raycast(estimate + Vector3.up * .34f, Vector3.down, out var hit, .62f, ~0,

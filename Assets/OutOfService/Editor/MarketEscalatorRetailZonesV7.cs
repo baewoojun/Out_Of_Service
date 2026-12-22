@@ -191,6 +191,90 @@ public static partial class MarketPrototypeBuilderV7
         }
     }
 
+    internal static void SeatEscalatorDirectionDisplays(Transform market)
+    {
+        int adjusted = 0;
+        foreach (var motor in market.GetComponentsInChildren<MarketEscalator>(true))
+        {
+            Transform lane = motor.transform.parent;
+            var parts = lane.Cast<Transform>().ToArray();
+            foreach (int end in new[] { -1, 1 })
+            {
+                var mount = lane.Find(NewelMount + " " + end);
+                if (!mount) continue;
+
+                Vector3 lower = motor.transform.position;
+                float floor = lower.y + (end > 0 ? 5f : 0f);
+                float tipZ = lower.z + end * 6.1f;
+                var cap = parts.Where(part => part.name == "pressed tapered balustrade newel cap" &&
+                    Mathf.Abs(part.position.z - tipZ) < .32f && Mathf.Abs(part.position.y - floor - .146f) < .25f)
+                    .OrderBy(part => Mathf.Abs(part.position.x - mount.position.x)).FirstOrDefault();
+                float railX = cap ? cap.position.x : lower.x + end * .82f;
+                Vector3 seated = new(railX, floor + .301f, tipZ + end * .12f);
+                Vector3 old = mount.position;
+                Vector3 offset = seated - old;
+                if (offset.sqrMagnitude < .0001f) continue;
+
+                mount.position = seated;
+                foreach (var part in parts)
+                    if ((part.name is "escalator newel direction window" or "no entry illuminated bar" or
+                        "boarding chevron" or "direction display casing fastener") &&
+                        Vector3.SqrMagnitude(part.position - old) < .0289f)
+                        part.position += offset;
+                adjusted++;
+            }
+        }
+        if (adjusted > 0) Debug.Log($"{market.gameObject.scene.name}: seated {adjusted} escalator indicators on the correct newel ends.");
+    }
+
+    internal static void CleanObsoleteAisleDetails(Transform market)
+    {
+        int mounted = 0, removed = 0;
+        foreach (var label in market.Cast<Transform>().Where(t => t.name.StartsWith("Sign - ", StringComparison.Ordinal)).ToArray())
+        {
+            if (!label.TryGetComponent<TextMesh>(out var text)) continue;
+            Vector3 p = label.position;
+            if (Mathf.Abs(p.y - 3.5f) < .02f && Mathf.Abs(p.z - 31.8f) < .02f &&
+                (text.text is "물품창고" or "냉동창고"))
+            {
+                string door = text.text == "물품창고" ? "1F stockroom" : "1F freezer";
+                var header = market.Find(door + " sliding door overhead track housing");
+                if (!header || !header.TryGetComponent<MeshRenderer>(out var renderer)) continue;
+                var track = renderer.bounds;
+                var face = new Vector3(p.x, track.center.y, track.min.z - .011f);
+                var ink = RetailSurface("service door graphite nameplate", new(.21f, .243f, .231f), .14f, .22f);
+                var plate = MerchBox("printed room name on the fixed door head", face, new(1.15f, .23f, .026f), ink, market);
+                MarketLocalLetter(plate.transform, market, text.text, face + Vector3.back * .016f, 0, .139f,
+                    new(.88f, .89f, .84f));
+                mounted++;
+            }
+            else if (!(Mathf.Abs(p.y - 7.45f) < .02f && (text.text is "여성의류" or "남성의류" or "아동의류" or "신발 · 잡화")) &&
+                !(Mathf.Abs(p.x - 38f) < .02f && (text.text is "2F  패션 · 고객센터" or "B1  카페 · 식당 · 편의시설")))
+            {
+                continue;
+            }
+            Object.DestroyImmediate(label.gameObject);
+            removed++;
+        }
+
+        // Clear the empty carton left outside the 1F service niche.
+        var alcoves = market.Find("Market service alcoves");
+        if (alcoves)
+            foreach (Transform supplies in alcoves)
+            {
+                Vector3 p = supplies.position;
+                if (supplies.name != "abandoned closing shift supplies" ||
+                    (p - new Vector3(28.25f, .008f, -13.6f)).sqrMagnitude > .02f) continue;
+                var carton = supplies.Find("crushed carton with uneven torn side and bent flaps");
+                if (!carton || carton.GetComponent<Collider>()) continue;
+                Object.DestroyImmediate(carton.gameObject);
+                removed++;
+            }
+
+        if (removed > 0)
+            Debug.Log($"{market.gameObject.scene.name}: cleared {removed} obsolete aisle objects and mounted {mounted} service labels on the fixed door heads.");
+    }
+
     static void FitTravelAccessoryCounter(Transform parent, Transform market, Material wood, Material steel, Material darkFinish)
     {
         var group = NewDressingGroup("2F travel preparation and packing display", parent);
