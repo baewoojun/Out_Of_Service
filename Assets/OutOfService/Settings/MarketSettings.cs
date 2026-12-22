@@ -33,6 +33,8 @@ namespace OutOfService
         bool open,previousAudioPause,previousBackground,automatedReview,quitting;
         string loadWarning="";
         int originalVSync,originalFrameLimit,originalMipLimit;
+        // 품질 단계(PC/Low)가 정한 렌더 배율·텍스처 단계. 처음 실행과 '기본값' 이 이 값을 따른다
+        float tierRenderScale=1;int tierMipLimit;bool lowTier;
         float originalVolume;
         MarketSettingsView menuView;
 
@@ -52,7 +54,13 @@ namespace OutOfService
             automatedReview=Array.Exists(args,a=>a.StartsWith("-")&&(a.EndsWith("Review")||a.EndsWith("Walk")||a.EndsWith("FirstVisit")||a.EndsWith("Study")));
             int profile=Array.IndexOf(args,"-settingsProfile");
             StoragePath=profile>=0&&profile+1<args.Length?Path.GetFullPath(args[profile+1]):Path.Combine(Application.persistentDataPath,"market-settings-v1.json");
-            Current=automatedReview&&profile<0?new MarketSettingsData():MarketSettingsStore.Load(StoragePath,out loadWarning);
+            // 저사양 단계(Low, 내장 그래픽)는 렌더 배율 70%·텍스처 한 단계 낮춤·SSAO 끔을 뜻한다. 저장한 설정이 없으면 그 값으로 시작한다
+            // (예전에는 PC 기준 기본값 100%·원본·SMAA 가 덮어써서 내장 그래픽에서 GPU 시간이 두 배 가까이 들었다)
+            var tierPipeline=UniversalRenderPipeline.asset;
+            lowTier=QualitySettings.names[QualitySettings.GetQualityLevel()]=="Low";
+            tierRenderScale=tierPipeline?tierPipeline.renderScale:1;tierMipLimit=QualitySettings.globalTextureMipmapLimit;
+            Current=(automatedReview&&profile<0)||!File.Exists(StoragePath)?Defaults():MarketSettingsStore.Load(StoragePath,out loadWarning);
+            if(!string.IsNullOrEmpty(loadWarning))Current=Defaults();
             // Existing walk reviews measure uncapped frames. Set that before startup
             // preparation, rather than changing the frame limiter mid-measurement.
             if(automatedReview&&profile<0)Current.frameLimit=0;
@@ -124,7 +132,14 @@ namespace OutOfService
             for(int i=0;i<Draft.bindings.Length;i++)if(i!=listening&&value.Same(Draft.bindings[i])){Status="이미 '"+ActionNames[i]+"'에 사용 중입니다. 다른 키를 선택하세요.";return false;}
             Draft.bindings[listening]=value;listening=-1;Status="키가 변경되었습니다. 적용을 눌러 저장하세요.";return true;
         }
-        public void RestoreDefaults(){Draft=new MarketSettingsData();CancelBinding();Status="기본값을 불러왔습니다. 적용 전까지 저장되지 않습니다.";}
+        /// <summary>처음 실행·'기본값' 의 설정. 저사양 단계에서는 그 단계의 렌더 배율·텍스처 단계와 FXAA 를 쓴다</summary>
+        public MarketSettingsData Defaults()
+        {
+            var data=new MarketSettingsData();
+            if(lowTier){data.renderScale=tierRenderScale;data.textureQuality=tierMipLimit;data.antialiasing=1;}
+            data.Validate();return data;
+        }
+        public void RestoreDefaults(){Draft=Defaults();CancelBinding();Status="기본값을 불러왔습니다. 적용 전까지 저장되지 않습니다.";}
         public bool ApplyDraft()
         {
             if(DisplayPending)return false;
@@ -170,7 +185,10 @@ namespace OutOfService
             var player=MarketPlayer.Instance;
             if(player&&player.viewCamera){
                 player.viewCamera.fieldOfView=data.fieldOfView;
-                MarketRenderProfile.Select(player.viewCamera,runtimePipeline);
+                // 저사양 단계는 SSAO 를 끈 기본 렌더러를 그대로 쓴다 (SSAO 는 깊이·법선을 한 번 더 그려 내장 그래픽에서 프레임당 10ms 넘게 든다)
+                // 깊이 텍스처는 켠다: 롯데월드 물 셰이더가 장면 깊이를 읽는데, SSAO 가 없으면 깊이 텍스처가 만들어지지 않는다 (재 보니 비용 차이 없음)
+                if(lowTier){var lowCamera=player.viewCamera.GetUniversalAdditionalCameraData();lowCamera.SetRenderer(-1);lowCamera.requiresDepthOption=CameraOverrideOption.On;}
+                else MarketRenderProfile.Select(player.viewCamera,runtimePipeline);
                 var camera=player.viewCamera.GetUniversalAdditionalCameraData();
                 camera.antialiasing=data.antialiasing==0?AntialiasingMode.None:data.antialiasing==1?AntialiasingMode.FastApproximateAntialiasing:AntialiasingMode.SubpixelMorphologicalAntiAliasing;
                 camera.antialiasingQuality=AntialiasingQuality.High;
