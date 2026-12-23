@@ -44,7 +44,8 @@ namespace OutOfService
             if(!open)return;InitStyles();var matrix=GUI.matrix;int depth=GUI.depth;GUI.depth=-100;
             float scale=Mathf.Min(Screen.width/1920f,Screen.height/1080f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1920*scale)*.5f,(Screen.height-1080*scale)*.5f,0),Quaternion.identity,Vector3.one*scale);
-            Fill(new Rect(-1920,-1080,5760,3240),new Color(.005f,.009f,.010f,.91f));
+            // 화면 탭에서는 옆으로 게임 화면이 보이게 해서 밝기를 보며 맞춘다
+            Fill(new Rect(-1920,-1080,5760,3240),new Color(.005f,.009f,.010f,tab==0?.25f:.91f));
             Fill(new Rect(330,137,1260,806),new Color(.055f,.075f,.076f,.98f));
             Fill(new Rect(330,137,1260,5),new Color(.70f,.20f,.14f));
             Lbl(new Rect(370,173,800,48),"OUT OF SERVICE  /  설정",heading);
@@ -59,16 +60,18 @@ namespace OutOfService
             if(tab==0){
                 string[] sizes=new string[resolutions.Count];int selected=0;
                 for(int i=0;i<sizes.Length;i++){sizes[i]=resolutions[i].x+" × "+resolutions[i].y;if(resolutions[i].x==Draft.width&&resolutions[i].y==Draft.height)selected=i;}
-                int resolution=Choice(293,"해상도",selected,sizes);if(resolution>=0&&resolution<resolutions.Count){Draft.width=resolutions[resolution].x;Draft.height=resolutions[resolution].y;}
-                Draft.displayMode=Choice(345,"화면 모드",Draft.displayMode,new[]{"창 모드","테두리 없는 전체 화면","전체 화면"});
-                Draft.renderScale=Slider(397,"렌더링 해상도",Draft.renderScale*100,70,120," %",true)/100;
-                Draft.shadowQuality=Choice(449,"그림자 품질",Draft.shadowQuality,new[]{"낮음","보통","높음"});
-                Draft.textureQuality=Choice(501,"텍스처 품질",Draft.textureQuality,new[]{"높음 · 원본","보통","낮음"});
-                Draft.antialiasing=Choice(553,"가장자리 다듬기",Draft.antialiasing,new[]{"끄기","FXAA","SMAA · 높음"});
-                Draft.vSync=Choice(605,"수직 동기화",Draft.vSync?1:0,new[]{"끄기","켜기"})==1;
+                int resolution=Choice(284,"해상도",selected,sizes);if(resolution>=0&&resolution<resolutions.Count){Draft.width=resolutions[resolution].x;Draft.height=resolutions[resolution].y;}
+                Draft.displayMode=Choice(327,"화면 모드",Draft.displayMode,new[]{"창 모드","테두리 없는 전체 화면","전체 화면"});
+                Draft.renderScale=Slider(370,"렌더링 해상도",Draft.renderScale*100,70,120," %",true)/100;
+                Draft.shadowQuality=Choice(413,"그림자 품질",Draft.shadowQuality,new[]{"낮음","보통","높음"});
+                Draft.textureQuality=Choice(456,"텍스처 품질",Draft.textureQuality,new[]{"높음 · 원본","보통","낮음"});
+                Draft.antialiasing=Choice(499,"가장자리 다듬기",Draft.antialiasing,new[]{"끄기","FXAA","SMAA · 높음"});
+                Draft.brightness=Slider(542,"밝기",Draft.brightness*100,50,200," %",true)/100;
+                Draft.cameraShake=Choice(585,"화면 흔들림",Draft.cameraShake?1:0,new[]{"끄기","켜기"})==1;
+                Draft.vSync=Choice(628,"수직 동기화",Draft.vSync?1:0,new[]{"끄기","켜기"})==1;
                 GUI.enabled=!blocked&&!Draft.vSync;
                 int[] caps={0,60,90,120,144,165,240};int cap=System.Array.IndexOf(caps,Draft.frameLimit);
-                Draft.frameLimit=caps[Choice(657,"프레임 제한",cap,new[]{"제한 없음","60 FPS","90 FPS","120 FPS","144 FPS","165 FPS","240 FPS"})];
+                Draft.frameLimit=caps[Choice(671,"프레임 제한",cap,new[]{"제한 없음","60 FPS","90 FPS","120 FPS","144 FPS","165 FPS","240 FPS"})];
                 GUI.enabled=!blocked;
                 Lbl(new Rect(670,721,848,55),"화면 모드·해상도 변경 후 15초 안에 유지하지 않으면 이전 설정으로 복구됩니다.",small);
             }else if(tab==1){

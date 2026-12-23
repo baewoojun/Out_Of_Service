@@ -37,6 +37,21 @@ namespace OutOfService
         float tierRenderScale=1;int tierMipLimit;bool lowTier;
         float originalVolume;
         MarketSettingsView menuView;
+        /// <summary>화면 흔들림 배수: 설정에서 끄면 0</summary>
+        public static float ShakeScale=>Instance&&Instance.Current!=null&&!Instance.Current.cameraShake?0:1;
+        // 밝기는 맵마다 있는 색보정을 덮지 않게, 아무 맵도 쓰지 않는 감마(LiftGammaGain)만 건드린다
+        Volume brightnessVolume;VolumeProfile brightnessProfile;LiftGammaGain brightnessGamma;float shownBrightness=1;
+        void ShowBrightness(float value)
+        {
+            if(!brightnessVolume){
+                if(Mathf.Approximately(value,1))return;
+                var holder=new GameObject("Brightness");holder.transform.SetParent(transform,false);
+                brightnessProfile=ScriptableObject.CreateInstance<VolumeProfile>();brightnessProfile.hideFlags=HideFlags.DontSave;
+                brightnessGamma=brightnessProfile.Add<LiftGammaGain>(false);
+                brightnessVolume=holder.AddComponent<Volume>();brightnessVolume.isGlobal=true;brightnessVolume.priority=1000;brightnessVolume.sharedProfile=brightnessProfile;
+            }
+            shownBrightness=value;brightnessGamma.gamma.Override(new Vector4(1,1,1,value-1));
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset(){Instance=null;}
@@ -91,6 +106,7 @@ namespace OutOfService
         void Update()
         {
             if(!MarketPlayer.Instance||GameFlow.IsLoading||!MarketRenderPreparation.IsReady)return;
+            if(open&&pending==null&&!Mathf.Approximately(shownBrightness,Draft.brightness))ShowBrightness(Draft.brightness);   // 적용 전에도 바로 보여 준다
             var keyboard=Keyboard.current;
             if(open&&listening>=0){
                 if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame){CancelBinding();return;}
@@ -121,7 +137,7 @@ namespace OutOfService
             menuView.enabled=false;
             bool terminal=MarketGame.Instance&&(MarketGame.Instance.failed||MarketGame.Instance.finished);
             Cursor.lockState=terminal?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=terminal;
-            ignoreGameplayUntil=Time.frameCount+1;Draft=Current.Copy();
+            ignoreGameplayUntil=Time.frameCount+1;Draft=Current.Copy();ShowBrightness(Current.brightness);
         }
         public void SetTab(int index){tab=Mathf.Clamp(index,0,2);CancelBinding();}
         public void BeginBinding(MarketAction action){if(!open||DisplayPending)return;listening=(int)action;listenAfter=Time.realtimeSinceStartup+.18f;Status="새 키 또는 마우스 버튼을 누르세요. Esc: 취소";}
@@ -178,7 +194,7 @@ namespace OutOfService
             }
             QualitySettings.vSyncCount=data.vSync?1:0;Application.targetFrameRate=data.frameLimit==0?-1:data.frameLimit;
             QualitySettings.globalTextureMipmapLimit=data.textureQuality;
-            AudioListener.volume=data.masterVolume;
+            AudioListener.volume=data.masterVolume;ShowBrightness(data.brightness);
             foreach(var ambience in FindObjectsByType<MarketAmbience>()){
                 var source=ambience.GetComponent<AudioSource>();if(source)source.volume=.18f*data.ambienceVolume;
             }
@@ -203,7 +219,7 @@ namespace OutOfService
             if(QualitySettings.renderPipeline==runtimePipeline)QualitySettings.renderPipeline=originalQualityPipeline;
             if(!quitting){QualitySettings.vSyncCount=originalVSync;Application.targetFrameRate=originalFrameLimit;QualitySettings.globalTextureMipmapLimit=originalMipLimit;AudioListener.volume=originalVolume;}
             if(buttonNormal)Destroy(buttonNormal);if(buttonHover)Destroy(buttonHover);if(buttonActive)Destroy(buttonActive);
-            if(runtimePipeline)Destroy(runtimePipeline);Instance=null;
+            if(runtimePipeline)Destroy(runtimePipeline);if(brightnessProfile)Destroy(brightnessProfile);Instance=null;
         }
     }
 }

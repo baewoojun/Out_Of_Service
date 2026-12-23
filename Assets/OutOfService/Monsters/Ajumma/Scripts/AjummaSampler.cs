@@ -499,7 +499,7 @@ namespace BunnyMonsterKit
             if (shaking && !CaughtCutscene.Playing)
             {
                 Camera cam = ViewCamera();
-                if (cam != null) cam.transform.position += Random.insideUnitSphere * cameraShake * 0.5f;
+                if (cam != null) cam.transform.position += Random.insideUnitSphere * cameraShake * 0.5f * MarketSettings.ShakeScale;
             }
         }
 

@@ -441,7 +441,7 @@ namespace OutOfService
                 rot = Quaternion.Slerp(lookRot, floorRot, 1f - Mathf.Pow(1f - k, 2f));
             }
 
-            float s = shake * shake;
+            float s = shake * shake * MarketSettings.ShakeScale;
             float n = t * 38f;
             Vector3 offset = new Vector3(Mathf.PerlinNoise(n, 0.1f) - 0.5f, Mathf.PerlinNoise(0.3f, n) - 0.5f, 0f) * 0.09f * s;
             Quaternion jitter = Quaternion.Euler(

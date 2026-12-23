@@ -38,6 +38,10 @@ namespace OutOfService
         /// <summary>난이도: 0 쉬움, 1 보통, 2 어려움 (Difficulty)</summary>
         public int difficulty=1;
         public bool vSync,invertY,pauseOnFocusLoss=true;
+        /// <summary>잡힘 연출·아줌마 추격 때의 화면 흔들림 (걸을 때 흔들림은 CameraMotion.screenShake 가 따로 정한다)</summary>
+        public bool cameraShake=true;
+        /// <summary>화면 밝기: 1 이 원래 밝기. 어두운 곳을 주로 밝힌다</summary>
+        public float brightness=1;
         public float renderScale=1,fieldOfView=75,sensitivity=1,masterVolume=1,ambienceVolume=1;
         public MarketBinding[] bindings=DefaultBindings();
         public static MarketBinding[] DefaultBindings()=>new[]{new MarketBinding(Key.W),new(Key.S),new(Key.A),new(Key.D),new(Key.LeftShift),new(Key.Space),new(Key.E),new(Key.F),new(Key.Digit1),new(Key.Digit2),MarketBinding.Mouse(1),new(Key.R),new(Key.LeftCtrl),new(Key.Q)};
@@ -48,7 +52,7 @@ namespace OutOfService
             frameLimit=Array.IndexOf(new[]{0,60,90,120,144,165,240},frameLimit)>=0?frameLimit:120;
             language=Mathf.Clamp(language,-1,1);difficulty=Mathf.Clamp(difficulty,0,2);shadowQuality=Mathf.Clamp(shadowQuality,0,2);textureQuality=Mathf.Clamp(textureQuality,0,2);antialiasing=Mathf.Clamp(antialiasing,0,2);
             float Safe(float value,float fallback,float min,float max)=>float.IsNaN(value)||float.IsInfinity(value)?fallback:Mathf.Clamp(value,min,max);
-            renderScale=Safe(renderScale,1,.70f,1.20f);fieldOfView=Safe(fieldOfView,75,60,100);sensitivity=Safe(sensitivity,1,.10f,3);
+            renderScale=Safe(renderScale,1,.70f,1.20f);brightness=Safe(brightness,1,.5f,2);fieldOfView=Safe(fieldOfView,75,60,100);sensitivity=Safe(sensitivity,1,.10f,3);
             masterVolume=Safe(masterVolume,1,0,1);ambienceVolume=Safe(ambienceVolume,1,0,1);
             var defaults=DefaultBindings();
             // 예전 저장(동작 수가 적던 때)은 버리지 않고, 새로 생긴 동작만 기본 키로 채운다
