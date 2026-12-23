@@ -65,7 +65,7 @@ namespace OutOfService
 
         public void ShowDeath()
         {
-            Show(deathBackdrop, deathAccent, "사망", "마감 방송은 아직 끝나지 않았다.", "다시 시작");
+            Show(deathBackdrop, deathAccent, "사망", "", "다시 시작");
         }
 
         public void ShowEscape()
@@ -79,7 +79,7 @@ namespace OutOfService
             else if (GameFlow.IsFinalLevel)
                 FinalEnding.Play();   // 마지막 맵 탈출: 에필로그 → 크레딧 → 타이틀
             else
-                Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터가 올라가고, 반복되던 마감 방송이 멈췄다.", "처음부터 다시");
+                Show(escapeBackdrop, escapeAccent, "탈출 성공", "셔터가 올라갔다.", "처음부터 다시");
         }
 
         [Header("다음 맵")]

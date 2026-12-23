@@ -14,7 +14,7 @@ namespace OutOfService
         public bool HasAllFuses => fuses >= fusesNeeded;
         public bool finished;
         public bool failed;
-        public string message = "마감 방송이 반복된다. 출구를 열 방법을 찾아라.";
+        public string message = "출구를 열 방법을 찾아라.";
         float messageUntil;
         GUIStyle titleStyle, bodyStyle, slotStyle;
         public bool showHud = false;
@@ -195,7 +195,7 @@ namespace OutOfService
             {
                 GUI.Box(new Rect(Screen.width / 2 - 230, Screen.height / 2 - 65, 460, 130), "");
                 GUI.Label(new Rect(Screen.width / 2 - 190, Screen.height / 2 - 40, 420, 40), "탈출 성공", titleStyle);
-                GUI.Label(new Rect(Screen.width / 2 - 190, Screen.height / 2 + 5, 420, 35), "마감 방송이 멈췄다. Esc로 커서를 사용할 수 있다.", bodyStyle);
+                GUI.Label(new Rect(Screen.width / 2 - 190, Screen.height / 2 + 5, 420, 35), "Esc로 커서를 사용할 수 있다.", bodyStyle);
             }
             else
             {

@@ -6,18 +6,13 @@ using UnityEngine.EventSystems;
 
 namespace OutOfService
 {
-    // 타이틀 화면. 제목은 고장 난 간판처럼 가끔 깜빡이고,
-    // 아래 줄에서는 마감 방송이 한 글자씩 끝없이 반복된다.
+    // 타이틀 화면. 제목은 고장 난 간판처럼 가끔 깜빡인다.
     public sealed class TitleMenu : MonoBehaviour
     {
-        static string Broadcast => Loc.T(BroadcastKo);
-        const string BroadcastKo = "고객 여러분, 오늘도 저희 매장을 찾아주셔서 감사합니다. 영업이 모두 종료되었습니다…";
-        const string Glitch = "■□▒░▓#%&?";
 
         [SerializeField] CanvasGroup screen;
         [SerializeField] UnityEngine.UI.Image blackout;
         [SerializeField] TMP_Text title;
-        [SerializeField] TMP_Text broadcast;
         [SerializeField] UnityEngine.UI.RawImage grain;
         [SerializeField] UnityEngine.UI.Button startButton;
         [SerializeField] UnityEngine.UI.Button controlsButton;
@@ -31,12 +26,11 @@ namespace OutOfService
         [SerializeField, Range(0f, 1f)] float musicVolume = 0.6f;
         AudioSource music;
 
-        float flickerUntil, nextFlicker, broadcastClock, leaving = -1f;
+        float flickerUntil, nextFlicker, leaving = -1f;
         bool continueLotteWorld, continueUniversity;
         bool controlsOpen;
         Texture2D grainTexture;
         Color32[] grainPixels;
-        readonly StringBuilder builder = new StringBuilder();
         readonly System.Random random = new System.Random();
         float nextGrain;
 
@@ -135,7 +129,6 @@ namespace OutOfService
             float lit = now < flickerUntil ? (Mathf.PerlinNoise(now * 40f, 0f) > 0.5f ? 1f : 0.18f) : 1f;
             title.alpha = lit;
 
-            UpdateBroadcast();
             if (grain) UpdateGrain();
 
             if (controlsOpen && UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
@@ -159,29 +152,6 @@ namespace OutOfService
             if (show && controlsBody) controlsBody.text = ControlsText();
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(show ? controlsCloseButton.gameObject : controlsButton.gameObject);
-        }
-
-        void UpdateBroadcast()
-        {
-            // 한 글자씩 찍히고 → 잠시 멈췄다가 → 꺼지고 → 처음부터 다시.
-            broadcastClock += Time.unscaledDeltaTime;
-            float typing = Broadcast.Length / 14f;
-            float cycle = typing + 3.2f + 1.4f;
-            float t = broadcastClock % cycle;
-            int count = Mathf.Clamp(Mathf.FloorToInt(t * 14f), 0, Broadcast.Length);
-            bool off = t > typing + 3.2f;
-
-            builder.Clear();
-            if (!off)
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    char c = Broadcast[i];
-                    builder.Append(c != ' ' && random.NextDouble() < 0.006 ? Glitch[random.Next(Glitch.Length)] : c);
-                }
-                if (count < Broadcast.Length && (int)(Time.unscaledTime * 3f) % 2 == 0) builder.Append('_');
-            }
-            broadcast.SetText(builder);
         }
 
         void CreateGrain()

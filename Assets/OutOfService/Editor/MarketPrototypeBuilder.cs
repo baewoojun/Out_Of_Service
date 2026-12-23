@@ -257,7 +257,7 @@ public static class MarketPrototypeBuilder
         GameObject note = Box("story note - E", new Vector3(4, 1.25f, -22), new Vector3(0.7f, 0.5f, 0.15f), yellow);
         var interact = note.AddComponent<MarketInteractable>();
         interact.kind = MarketInteractable.Kind.Note;
-        interact.note = "마감 방송이 멈추지 않는다. 퓨즈 세 개를 찾아 정문 전원을 복구해라.";
+        interact.note = "퓨즈 세 개를 찾아 정문 전원을 복구해라.";
     }
 
     static void AddBattery(Vector3 pos)

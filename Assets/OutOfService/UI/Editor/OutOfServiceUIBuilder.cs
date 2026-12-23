@@ -137,10 +137,6 @@ namespace OutOfService.EditorTools
             var hint = Text("Hint", side.transform, "Esc  계속하기      ↑ ↓  선택      Enter  확인", 18, Muted);
             Place(hint.gameObject, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(100, 70), new Vector2(480, 30));
 
-            var quote = Text("Broadcast", panel.transform, "“…오늘도 저희 매장을 찾아주셔서 감사합니다.”", 24, new Color(0.75f, 0.74f, 0.70f, 0.22f), FontStyles.Italic);
-            quote.alignment = TextAlignmentOptions.BottomRight;
-            Place(quote.gameObject, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-90, 70), new Vector2(900, 40));
-
             var menu = root.AddComponent<PauseMenu>();
             Set(menu, "group", group);
             Set(menu, "objective", objective);
@@ -175,7 +171,7 @@ namespace OutOfService.EditorTools
             Place(line, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -212), new Vector2(140, 3));
             var accent = Image(line, Blood);
 
-            var subtitle = Text("Subtitle", center.transform, "마감 방송은 아직 끝나지 않았다.", 28, new Color(0.86f, 0.85f, 0.80f));
+            var subtitle = Text("Subtitle", center.transform, "", 28, new Color(0.86f, 0.85f, 0.80f));
             subtitle.alignment = TextAlignmentOptions.Center;
             Place(subtitle.gameObject, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -246), new Vector2(1200, 44));
 
@@ -244,17 +240,8 @@ namespace OutOfService.EditorTools
             var controls = MenuItem(list, "Controls", "조작 안내", out _);
             var quit = MenuItem(list, "Quit", "게임 종료", out _);
 
-            var strip = Node("BroadcastStrip", screen.transform);
+            var strip = Node("Footer", screen.transform);
             Place(strip, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 84));
-            Image(strip, new Color(0, 0, 0, 0.55f));
-            var speaker = Text("Speaker", strip.transform, "●  매장 방송", 18, Blood, FontStyles.Bold, spacing: 6);
-            Place(speaker.gameObject, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(170, 0), new Vector2(170, 40));
-            speaker.alignment = TextAlignmentOptions.MidlineLeft;
-            var broadcast = Text("Broadcast", strip.transform, "", 22, new Color(0.80f, 0.80f, 0.74f));
-            Place(broadcast.gameObject, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(350, 0), new Vector2(-520, 40));
-            broadcast.alignment = TextAlignmentOptions.MidlineLeft;
-            broadcast.textWrappingMode = TextWrappingModes.NoWrap;
-            broadcast.overflowMode = TextOverflowModes.Ellipsis;
             var version = Text("Version", strip.transform, "SW프로젝트 응용  ·  프로토타입", 16, new Color(Muted.r, Muted.g, Muted.b, 0.7f));
             Place(version.gameObject, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-60, 0), new Vector2(320, 30));
             version.alignment = TextAlignmentOptions.MidlineRight;
@@ -285,7 +272,6 @@ namespace OutOfService.EditorTools
             Set(menu, "screen", screenGroup);
             Set(menu, "blackout", blackout);
             Set(menu, "title", title);
-            Set(menu, "broadcast", broadcast);
             Set(menu, "grain", grain);
             Set(menu, "startButton", start);
             Set(menu, "controlsButton", controls);
