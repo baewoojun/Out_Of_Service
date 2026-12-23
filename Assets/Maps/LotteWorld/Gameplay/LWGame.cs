@@ -21,7 +21,7 @@ namespace LotteWorld.Gameplay
         [Tooltip("씬에 퀴즈 미션(LWRideMission)이 없으면 시작할 때 게시판과 함께 자동으로 놓음")] public bool autoBuildMission = true;
 
         [Tooltip("켜면 놀이기구 퀴즈(LWRideMission)를 풀어야 탈출로가 열림. 끄면 퓨즈만 다 모으면 됨")] public bool useQuiz = false;
-        [TextArea] public string noQuizBoardMemo = "비상 전원 퓨즈 3개를 모두 모으면 놀이기구가 움직이고 지하 통로 셔터가 열린다.";
+        [TextArea] public string noQuizBoardMemo = "비상 전원 퓨즈 3개를 모두 모으면 놀이기구가 움직이고 지하 통로 셔터가 열린다.\n\n실내관에 1개, 다리 건너 매직월드에 2개가 있다.";
 
         LWRideMission mission;
 

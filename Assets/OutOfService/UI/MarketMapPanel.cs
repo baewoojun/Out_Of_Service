@@ -123,6 +123,10 @@ namespace OutOfService
             Place(fill.rectTransform, corner.x + 1, -corner.y + 1, w - 2, h - 2);
             var caption = Label(fill.transform, block.Label, w < 67 ? 14 : 20, Ink, TextAlignmentOptions.Center);
             caption.textWrappingMode = TextWrappingModes.Normal;
+            // 영어 이름이 칸보다 길면 글자를 줄인다 (들어가면 원래 크기 그대로)
+            caption.enableAutoSizing = true;
+            caption.fontSizeMin = 9;
+            caption.fontSizeMax = caption.fontSize;
             Place(caption.rectTransform, 1, 0, w - 4, h - 2);
         }
 

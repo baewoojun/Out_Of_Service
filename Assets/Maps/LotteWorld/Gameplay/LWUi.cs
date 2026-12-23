@@ -73,7 +73,7 @@ namespace LotteWorld.Gameplay
         {
             var rt = Box(parent, "Text", x, y, w, h);
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = Font; t.fontSize = size; t.fontStyle = style; t.color = color; t.alignment = align; t.text = text;
+            t.font = Font; t.fontSize = size; t.fontStyle = style; t.color = color; t.alignment = align; t.text = OutOfService.Loc.T(text);   // 만들 때 바로 번역 (LocUI 를 기다리면 한국어가 잠깐 비친다)
             t.supportRichText = true; t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;

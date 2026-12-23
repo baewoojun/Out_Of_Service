@@ -42,8 +42,10 @@ namespace LotteWorld.Gameplay.EditorTools
         // 시작 자리: 서쪽 성(Bld_NWCastleHalls) 가운데 홀, 큰 양문 4.5 m 안쪽 (x, z). 문(동쪽, 공원 안)을 봄. 문은 LWStartGate 가 엶
         static readonly Vector2 WestGateSpawn = new Vector2(-174.6f, -6.3f);
         const float WestGateYaw = 93.1f;
-        // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 셋 다 어드벤처: 1 회전목마 남쪽(동), 2 해적선 북쪽(서), 3 후룸라이드 옆(가운데 남쪽)
-        static readonly Vector2[] FuseSpots = { new Vector2(85f, -25f), new Vector2(-130f, -38f), new Vector2(-64f, -70f) };
+        // 퓨즈 자리 (월드 x, z). 높이는 바닥을 쏴서 맞춤. 1 회전목마 남쪽(실내 동쪽)만 여기서 정하고, 2·3 은 매직아일랜드(IslandFuseSpots)
+        static readonly Vector2[] FuseSpots = { new Vector2(87.25f, -25f) };
+        // 매직아일랜드 퓨즈 자리 (섬 씬이 안 열려 있어도 놓이게 높이까지 적음): 2 성 앞, 3 스카이드롭 옆. 물체는 실내 씬(LW_Gameplay/Fuses)에 둔다
+        static readonly Vector3[] IslandFuseSpots = { new Vector3(-124f, -5.97f, 228f), new Vector3(-171.2f, -5.97f, 308f) };
         // 괴물 자리 (x, z, 나타나는 퓨즈 수). 토끼는 어드벤처 서쪽에 한 마리, 처음부터 나온다
         static readonly Vector3[] MonsterSpots = { new Vector3(-60f, 20f, 0) };
         // 거북이 괴물 자리 (x, z, 나타나는 퓨즈 수). 어드벤처 동쪽(탈출로 근처)에 한 마리, 처음부터 나온다
@@ -185,7 +187,7 @@ namespace LotteWorld.Gameplay.EditorTools
 
             // 게임 관리자
             var gameGo = new GameObject("Game"); gameGo.transform.SetParent(root.transform, false);
-            var game = gameGo.AddComponent<MarketGame>(); game.fusesNeeded = FuseSpots.Length;
+            var game = gameGo.AddComponent<MarketGame>(); game.fusesNeeded = FuseSpots.Length + IslandFuseSpots.Length;
             var lw = gameGo.AddComponent<LWGame>();
             gameGo.AddComponent<LWStartGate>();
 
@@ -194,11 +196,11 @@ namespace LotteWorld.Gameplay.EditorTools
 
             // 퓨즈
             var fuses = new GameObject("Fuses").transform; fuses.SetParent(root.transform, false);
-            for (int i = 0; i < FuseSpots.Length; i++)
+            for (int i = 0; i < FuseSpots.Length + IslandFuseSpots.Length; i++)
             {
                 var f = (GameObject)PrefabUtility.InstantiatePrefab(fusePf, scene);
                 f.name = "Fuse_" + (i + 1); f.transform.SetParent(fuses, false);
-                f.transform.position = Ground(new Vector3(FuseSpots[i].x, 30f, FuseSpots[i].y));
+                f.transform.position = i < FuseSpots.Length ? Ground(new Vector3(FuseSpots[i].x, 30f, FuseSpots[i].y)) : IslandFuseSpots[i - FuseSpots.Length];
                 log.Add(f.name + " " + f.transform.position.ToString("0.0"));
             }
 
