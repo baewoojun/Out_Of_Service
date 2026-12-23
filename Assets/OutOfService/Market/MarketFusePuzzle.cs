@@ -383,6 +383,7 @@ namespace OutOfService
             PlayMechanism(position, "1");
             NoiseEvents.Emit(position, 7f, MarketPlayer.Instance?.gameObject);
             HudMessage.Show("퓨즈 장착 완료. 정문 전원을 복구했다.");
+            if (MarketCheckpoint.Instance) MarketCheckpoint.Instance.AutoSave();
         }
     }
 }

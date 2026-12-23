@@ -6,6 +6,10 @@ using UnityEngine;
 namespace OutOfService
 {
     // This slot belongs to the single-player market level.
+    //   - 직접 저장(일시정지 메뉴): 저장한 자리에서 이어진다
+    //   - 자동 저장(퓨즈를 줍거나 배전반에 끼울 때): 퓨즈만 남고 마트 입구에서 다시 시작한다 (놀이공원 LWCheckpoint 와 같은 규칙.
+    //     주운 자리에서 되살리면 바로 옆 괴물에게 계속 죽을 수 있어서)
+    //   - 죽고 다시 시작하면 이번 판에서 저장된 것을 되살린다. 놀이공원에 도착하면 기록을 지운다
     [DefaultExecutionOrder(-90)]
     public sealed class MarketCheckpoint : MonoBehaviour
     {
@@ -22,6 +26,7 @@ namespace OutOfService
         bool hasSafeFeet;
         float nextSafeSample;
         static Record pending;
+        static bool runHasSave;   // 이번 판에서 저장했거나 불러온 기록이 있는지 (지난 판 기록이 죽은 뒤 섞여 들어오지 않게)
         internal static MarketCheckpoint Instance { get; private set; }
 
         [Serializable]
@@ -31,6 +36,7 @@ namespace OutOfService
             public Vector3 position;
             public float yaw;
             public float battery;
+            public bool fromEntrance;   // 자동 저장: 자리·건전지는 되살리지 않고 입구에서 시작
             public string[] collected;
             public MarketFusePuzzle.State puzzle;
         }
@@ -47,10 +53,13 @@ namespace OutOfService
         public void Configure(MarketInteractable[] floorFuses) => fuses = floorFuses;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetSession() { pending = null; Instance = null; }
+        static void ResetSession() { pending = null; runHasSave = false; Instance = null; }
 
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnEnable() => MarketGame.FuseCollected += OnFuse;
+        void OnDisable() => MarketGame.FuseCollected -= OnFuse;
+        void OnFuse(int have, int need) => AutoSave();
 
         void Start()
         {
@@ -65,11 +74,14 @@ namespace OutOfService
             boundaryController = controller;
             boundaryHiding = player.GetComponent<PlayerHiding>();
             if (data == null) return;
-            if (StandingSpot(player, data.position, out var feet))
-                controller.Teleport(feet, Quaternion.Euler(0, data.yaw, 0));
+            if (!data.fromEntrance)
+            {
+                if (StandingSpot(player, data.position, out var feet))
+                    controller.Teleport(feet, Quaternion.Euler(0, data.yaw, 0));
 
-            var flashlight = player.GetComponentInChildren<Flashlight>(true);
-            if (flashlight) flashlight.Battery.SetCharge(data.battery);
+                var flashlight = player.GetComponentInChildren<Flashlight>(true);
+                if (flashlight) flashlight.Battery.SetCharge(data.battery);
+            }
             var game = MarketGame.Instance;
             foreach (var fuse in fuses)
                 if (Array.IndexOf(data.collected, fuse.CheckpointId) >= 0)
@@ -126,6 +138,21 @@ namespace OutOfService
                 return false;
             }
 
+            return Write(path, player, position, false, out message);
+        }
+
+        /// <summary>퓨즈를 줍거나 배전반에 끼웠을 때. 서 있는 자리는 따지지 않는다.</summary>
+        internal void AutoSave()
+        {
+            if (HomewayRoom.Online) return;   // 온라인 진행은 싱글 저장과 분리 (TrySaveAt 과 같은 규칙)
+            var game = MarketGame.Instance;
+            var player = MarketPlayer.Instance;
+            if (!game || game.finished || game.failed || !player || !MarketFusePuzzle.Instance) return;
+            Write(SaveFile, player, player.transform.position, true, out _);
+        }
+
+        bool Write(string path, MarketPlayer player, Vector3 position, bool fromEntrance, out string message)
+        {
             var ids = new List<string>(FuseIds.Length);
             foreach (var fuse in fuses)
                 if (fuse && fuse.Collected) ids.Add(fuse.CheckpointId);
@@ -136,6 +163,7 @@ namespace OutOfService
                 position = position,
                 yaw = player.transform.eulerAngles.y,
                 battery = player.Battery,
+                fromEntrance = fromEntrance,
                 collected = ids.ToArray(),
                 puzzle = MarketFusePuzzle.Instance.Snapshot
             };
@@ -146,6 +174,7 @@ namespace OutOfService
                 File.WriteAllText(temp, JsonUtility.ToJson(data, true));
                 if (File.Exists(path)) File.Replace(temp, path, null);
                 else File.Move(temp, path);
+                if (path == SaveFile) runHasSave = true;
                 message = "마트 진행을 저장했습니다.";
                 return true;
             }
@@ -163,6 +192,21 @@ namespace OutOfService
         {
             pending = Read(path);
             return pending != null;
+        }
+
+        /// <summary>죽은 뒤 다시 시작: 이번 판에서 저장된 것이 있으면 다음에 열리는 마트에서 되살린다.</summary>
+        internal static void PrepareRetry() => pending = runHasSave ? Read(SaveFile) : null;
+
+        /// <summary>마트를 열기 직전에 부른다. 되살릴 기록 없이 열면 새 판이다.</summary>
+        internal static void BeginRun() => runHasSave = pending != null;
+
+        /// <summary>마트를 빠져나갔으니 기록을 지운다.</summary>
+        internal static void Clear()
+        {
+            pending = null;
+            runHasSave = false;
+            try { if (File.Exists(SaveFile)) File.Delete(SaveFile); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Debug.LogWarning($"Market checkpoint delete failed: {ex.GetType().Name}"); }
         }
 
         static Record Read(string path)

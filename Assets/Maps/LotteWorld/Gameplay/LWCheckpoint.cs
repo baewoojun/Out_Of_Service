@@ -60,7 +60,11 @@ namespace LotteWorld.Gameplay
             restoreNext = false;
             var data = restore ? Read() : null;
             if (data != null) Restore(data);
-            else Write();   // 롯데월드에 처음 들어옴: 빈 기록 (이어하기를 누르면 여기서부터)
+            else
+            {
+                Write();   // 롯데월드에 처음 들어옴: 빈 기록 (이어하기를 누르면 여기서부터)
+                if (CanContinue) MarketCheckpoint.Clear();   // 마트는 끝났으니 타이틀에 '마트 이어하기'가 남지 않게
+            }
         }
 
         void Restore(Record data)

@@ -57,15 +57,22 @@ namespace OutOfService
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetRun() { runStartedAt = -1f; transition = null; }
 
-        public static void StartGame() { runStartedAt = Time.unscaledTime; Load(FirstLevelScene); }
+        public static void StartGame() { runStartedAt = Time.unscaledTime; MarketCheckpoint.BeginRun(); Load(FirstLevelScene); }
         internal static bool PrepareMarketContinue() => MarketCheckpoint.ContinueFrom(MarketCheckpoint.SaveFile);
         public static void ToTitle() { HomewayRoom.Shutdown(); Load(TitleScene); }
         public static void Restart()
         {
+            if (IsLoading) return;
             // 롯데월드에서 죽으면 주운 퓨즈는 남긴 채 성문부터 다시 (LWCheckpoint)
             if (SceneManager.GetActiveScene().name == LotteWorldScene) LotteWorld.Gameplay.LWCheckpoint.PrepareContinue();
             // 대학교에서 죽으면 주운 퓨즈는 남긴 채 마지막으로 주운 퓨즈 방 앞에서 다시 (UniCheckpoint)
             else if (SceneManager.GetActiveScene().name == UniversityScene) Hanul.UniCheckpoint.PrepareContinue();
+            // 마트에서 죽었으면 이번 판에 주운 퓨즈를 되살린다. 일시정지 메뉴의 다시 시작은 처음부터 (MarketCheckpoint)
+            else if (SceneManager.GetActiveScene().name == FirstLevelScene)
+            {
+                if (MarketGame.Instance && MarketGame.Instance.failed) MarketCheckpoint.PrepareRetry();
+                MarketCheckpoint.BeginRun();
+            }
             Load(SceneManager.GetActiveScene().path);
         }
 
