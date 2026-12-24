@@ -81,11 +81,11 @@ namespace HanulBuild
             string m = kind == 0 ? "blue" : kind == 1 ? "red" : "cream"; k.RBox(m, V(0, .93f, -.36f), V(.98f, 1.82f, .72f), .02f); k.RBox("dark", V(0, .03f, -.36f), V(.9f, .06f, .62f), .004f); k.Box("dark", -.44f, .20f, .66f, 1.72f, -.7225f, -.7205f, "000010"); k.Img("goods", V(-.12f, 1.19f, -.7235f), Vector3.right, Vector3.up, .60f, 1.0f, kind * .02f, .02f, .55f + kind * .02f, .98f); k.Box("glass", -.44f, .20f, .66f, 1.72f, -.740f, -.738f, "000010"); foreach (var (a, b, c, d) in new[] { (-.46f, -.43f, .64f, 1.74f), (.19f, .22f, .64f, 1.74f), (-.46f, .22f, .62f, .655f), (-.46f, .22f, 1.715f, 1.75f) }) B("steel", a, b, c, d, -.745f, -.715f, .003f);
             B("dgrey", .25f, .45f, .95f, 1.62f, -.728f, -.715f, .003f); k.Box(on ? "ledG" : "off", .28f, .42f, 1.50f, 1.57f, -.7295f, -.7285f, "000010"); for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) B("lgrey", .285f + j * .047f, .322f + j * .047f, 1.24f + i * .05f, 1.278f + i * .05f, -.733f, -.727f, .002f); B("steel", .30f, .40f, 1.05f, 1.15f, -.735f, -.727f, .003f); B("dark", -.40f, .16f, .22f, .46f, -.724f, -.70f, .004f); B(m, -.38f, .14f, .24f, .44f, -.729f, -.722f, .004f); k.ColB(-.49f, .49f, 0, 1.84f, -.73f, 0);
         });
-        // ── 엘리베이터 앞 ── real = 나중에 움직이는 문
+        // ── 엘리베이터 앞 ── real = 나중에 움직이는 문. 멈춘 승강기는 벽이 뚫려 있지 않으므로 문짝을 벽면 앞에 세운다 (안쪽에 두면 벽에 묻힌다)
         static void ElevFront(Vector3 p, float yaw, int f, bool real) => At(p, yaw, () =>
         {
             I("elevframe", V(0, 0, 0), 0, () => { foreach (int s in new[] { -1, 1 }) { B("steel", s > 0 ? .55f : -.70f, s > 0 ? .70f : -.55f, 0, 2.25f, -.022f, .10f, .005f); } B("steel", -.55f, .55f, 2.10f, 2.25f, -.022f, .10f, .005f); k.Box("steel", -.55f, .55f, 0, .004f, -.02f, .2f, "000100"); B("steel", .86f, 1.00f, .98f, 1.34f, -.014f, .004f, .003f); foreach (int s in new[] { -1, 1 }) { k.Cyl2("dgrey", V(.93f, 1.16f + s * .065f, -.014f), Vector3.back, .022f, .006f, 14); k.Cyl2("white", V(.93f, 1.16f + s * .065f, -.020f), Vector3.back, .016f, .002f, 12); } B("dark", -.17f, .17f, 2.31f, 2.45f, -.03f, .004f, .004f); }, 0, 0, false);
-            FloorNo(f, V(-1.0f, 1.62f, -.012f), 0, .30f); for (int s = -1; s <= 1; s += 2) I("elevleaf", V(s * .275f, 0, .085f), s < 0 ? 0 : 180, () => { B("lgrey", -.275f, .274f, .006f, 2.10f, -.016f, .016f, .003f); foreach (int q in new[] { -1, 1 }) k.Box("steel", -.22f, .21f, .30f, 1.95f, q < 0 ? -.0172f : .0162f, q < 0 ? -.0162f : .0172f, q < 0 ? "000010" : "000001"); k.ColB(-.275f, .275f, 0, 2.1f, -.03f, .03f); }, 0, 0, true, real ? (s < 0 ? "Elev_L" : "Elev_R") : "ElevLeaf", real ? TagElev : null); if (!real) k.Box("gi", -.55f, .55f, 0, 2.1f, .12f, .121f, "000010");
+            FloorNo(f, V(-1.0f, 1.62f, -.012f), 0, .30f); for (int s = -1; s <= 1; s += 2) I("elevleaf", V(s * .275f, 0, real ? .085f : -.008f), s < 0 ? 0 : 180, () => { B("lgrey", -.275f, .274f, .006f, 2.10f, -.016f, .016f, .003f); foreach (int q in new[] { -1, 1 }) k.Box("steel", -.22f, .21f, .30f, 1.95f, q < 0 ? -.0172f : .0162f, q < 0 ? -.0162f : .0172f, q < 0 ? "000010" : "000001"); k.ColB(-.275f, .275f, 0, 2.1f, -.03f, .03f); }, 0, 0, true, real ? (s < 0 ? "Elev_L" : "Elev_R") : "ElevLeaf", real ? TagElev : null); if (!real) k.Box("gi", -.55f, .55f, 0, 2.1f, .12f, .121f, "000010");
         });
         static void TagElev(GameObject g) => marks.Add(new Mark { type = "elev", go = g, root = curRoot });
 
@@ -169,7 +169,7 @@ namespace HanulBuild
         {
             foreach (var s in S.Where(s => s.n.x < -.9f && Mathf.Abs(s.P(0, 0, -TK).x - 9.2f) < .02f && s.L > 5))
             {
-                foreach (var (z, real) in new[] { (19.9f, true), (22.6f, false) }) { float a = s.S(V(0, 0, z)); ElevFront(s.P(a), s.yaw, h.fl, real); s.Use(a - 1.2f, a + 1.06f); if (!real) Sig(4, 8, 4, 2, s.P(a - .275f, 1.50f, -.0665f), s.yaw, .46f, .002f); }
+                foreach (var (z, real) in new[] { (19.9f, true), (22.6f, false) }) { float a = s.S(V(0, 0, z)); ElevFront(s.P(a), s.yaw, h.fl, real); s.Use(a - 1.2f, a + 1.06f); if (!real) Sig(4, 8, 4, 2, s.P(a - .275f, 1.50f, .0265f), s.yaw, .46f, .002f); }
                 Evac(s.P(s.S(V(0, 0, 21.28f)), 1.62f), s.yaw, h.fl, .62f);
             }
         }
