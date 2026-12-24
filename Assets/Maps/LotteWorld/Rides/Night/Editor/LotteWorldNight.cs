@@ -1027,8 +1027,10 @@ namespace LotteWorld.Night
 
         // NightSnapshot 의 주변광 색·Directional 세기에 배율을 곱해 지금 씬에 적용한다 (밤일 때만).
         // 스냅샷 자체는 바꾸지 않는다. 편집 모드에서는 씬이 변경됨으로 표시된다(저장은 직접).
+        // 안개·주변광(RenderSettings)은 활성 씬의 값이라, 다른 맵(마트·대학교·타이틀)이 열려 있으면 아무것도 하지 않는다.
         public static void ApplyNightLightLevels()
         {
+            if (!IsLotteWorldActive()) return;
             var tod = LoadOrCreateTod();
             if (tod == null || !tod.isNight) return;
             var night = LoadSnap(NightSnapPath);
@@ -1065,6 +1067,12 @@ namespace LotteWorld.Night
                 foreach (var s in dirty) if (s.IsValid()) EditorSceneManager.MarkSceneDirty(s);
             SceneView.RepaintAll();
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
+
+        static bool IsLotteWorldActive()
+        {
+            string path = SceneManager.GetActiveScene().path;
+            return path == Map3Path || path == MagicPath;
         }
 
         static Color Mul(Color c, float m) => new Color(c.r * m, c.g * m, c.b * m, c.a);
