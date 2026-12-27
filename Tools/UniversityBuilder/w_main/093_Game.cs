@@ -117,7 +117,7 @@ namespace HanulBuild
             int nb = 0; foreach (var m in marks.Where(q => q.type == "battery")) { var s = sps.FirstOrDefault(x => x.root == m.root); if (s == null) continue; MakeBattery(s.Game, m.root.TransformPoint(m.p) + Vector3.up * .004f, m.root.eulerAngles.y + m.yaw + K2.Hash(s.id) % 70); nb++; }
             MapNotes(); int nh = MapHides();
 
-            // 정문 셔터: 퓨즈를 다 모으면 말려 올라가고, 바람막이 칸에 들어서면 탈출
+            // 정문 셔터: 퓨즈를 다 모은 뒤 그 앞에 다가서면 말려 올라가며 탈출한다 (UniGame). exitBox 는 셔터가 다른 방법으로 열렸을 때를 위한 것
             var gm = marks.FirstOrDefault(q => q.type == "gate" && q.go);
             if (gm != null)
             {

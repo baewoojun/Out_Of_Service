@@ -116,13 +116,13 @@ namespace OutOfService
 
         void OnGUI()
         {
-            if (GameFlow.IsLoading || !MarketRenderPreparation.IsReady) return;
+            if (GameFlow.IsLoading || !MarketRenderPreparation.IsReady || FinalEnding.Dark >= 1f) return;   // OnGUI 는 엔딩 화면보다 위에 그려진다
             if (!showHud)
             {
                 if (bloodVignette != null && (damageFlash > 0f || damageStacks > 0))
                 {
                     Color previous = GUI.color;
-                    GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(damageStacks * 0.19f + damageFlash));
+                    GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(damageStacks * 0.19f + damageFlash) * (1f - FinalEnding.Dark));
                     GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), bloodVignette, ScaleMode.StretchToFill, true);
                     GUI.color = previous;
                 }
@@ -173,7 +173,7 @@ namespace OutOfService
             if (bloodVignette != null && (damageFlash > 0f || damageStacks > 0))
             {
                 Color previous = GUI.color;
-                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(damageStacks * 0.19f + damageFlash));
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(damageStacks * 0.19f + damageFlash) * (1f - FinalEnding.Dark));
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), bloodVignette, ScaleMode.StretchToFill, true);
                 GUI.color = previous;
             }

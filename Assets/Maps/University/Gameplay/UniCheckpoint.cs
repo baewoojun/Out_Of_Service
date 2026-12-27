@@ -81,7 +81,7 @@ namespace Hanul
                     spot.Fuse.RestoreCollected();
                     collected.Add(id);
                     last = spot;
-                    game.CollectFuse();   // 다 모이면 UniGame 이 전원·엘리베이터·정문을 연다
+                    game.CollectFuse();   // 다 모이면 UniGame 이 전원과 엘리베이터를 켠다
                 }
             }
             finally { Restoring = false; }
